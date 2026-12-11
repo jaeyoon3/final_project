@@ -1,0 +1,75 @@
+{
+  "companyAnalysisId": 3,
+  "version": 1,
+  "asOfDate": "2026-03-10",
+  "summary": "당사는 본사를 거점으로 한국과 DX 부문 산하 해외 9개 지역총괄 및 DS 부문 산하 해외 5개 지역총괄의 생산ㆍ판매법인, SDC 및 Harman 산하 종속기업 등 308개의 종속기업으로 구성된 글로벌 전자 기업입니다.",
+  "sources": [
+    {
+      "sourceId": 2,
+      "title": "사업보고서 (2025.12)",
+      "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820",
+      "rceptNo": "20260310002820",
+      "publishedOn": "2026-03-10",
+      "locator": "1. 사업의 개요",
+      "quote": "당사는 본사를 거점으로 한국과 DX 부문 산하 해외 9개 지역총괄 및 DS 부문 산하 해외 5개 지역총괄의 생산ㆍ판매법인, SDC 및 Harman 산하 종속기업 등 308개의 종속기업으로 구성된 글로벌 전자 기업입니다."
+    }
+  ],
+  "financialMetrics": [
+    {
+      "sourceId": 2,
+      "financialSnapshotId": 1,
+      "rceptNo": "20260310002820",
+      "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820",
+      "fiscalYear": 2025,
+      "accountName": "매출액",
+      "value": "333605938000000",
+      "currency": "KRW",
+      "unit": "원",
+      "scope": "CFS",
+      "periodStart": "2025-01-01",
+      "periodEnd": "2025-12-31"
+    },
+    {
+      "sourceId": null,
+      "financialSnapshotId": 1,
+      "rceptNo": "20250311001085",
+      "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250311001085",
+      "fiscalYear": 2024,
+      "accountName": "매출액",
+      "value": "300870903000000",
+      "currency": "KRW",
+      "unit": "원",
+      "scope": "CFS",
+      "periodStart": "2024-01-01",
+      "periodEnd": "2024-12-31"
+    },
+    {
+      "sourceId": 2,
+      "financialSnapshotId": 1,
+      "rceptNo": "20260310002820",
+      "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260310002820",
+      "fiscalYear": 2025,
+      "accountName": "영업이익",
+      "value": "43601051000000",
+      "currency": "KRW",
+      "unit": "원",
+      "scope": "CFS",
+      "periodStart": "2025-01-01",
+      "periodEnd": "2025-12-31"
+    },
+    {
+      "sourceId": null,
+      "financialSnapshotId": 1,
+      "rceptNo": "20250311001085",
+      "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250311001085",
+      "fiscalYear": 2024,
+      "accountName": "영업이익",
+      "value": "32725961000000",
+      "currency": "KRW",
+      "unit": "원",
+      "scope": "CFS",
+      "periodStart": "2024-01-01",
+      "periodEnd": "2024-12-31"
+    }
+  ]
+}

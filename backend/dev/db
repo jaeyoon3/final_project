@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Manage this project's local MySQL instance. Requires MySQL 9.7 and Python 3 on macOS/Linux."""
+import fcntl
+import hashlib
+import os
+import re
+import secrets
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / ".local/mysql"
+DATA = BASE / "data"
+ADMIN = BASE / "admin.cnf"
+APP = BASE / "app.env"
+AUTH_READY = BASE / "accounts-ready"
+MIGRATIONS = (("001-company-directory", ("companies", "company_sources")),
+              ("002-company-news", ("news_article",)),
+              ("003-company-refresh", ("company_refresh_state",)),
+              ("004-company-financials", ("company_financial_comparisons",)),
+              ("005-company-analysis", ("company_analysis_versions",)),
+              ("006-company-profile", ("company_profile_state",)),
+              ("007-company-disclosure-comparisons", ("company_disclosure_comparisons",)))
+PORT = 33317
+DB = "career_dev"
+APP_USER = "career_app"
+# The project path can exceed the OS limit for a Unix socket pathname.
+suffix = hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:12]
+RUNTIME = Path("/tmp") / f"career-dev-{os.getuid()}-{suffix}"
+SOCKET = RUNTIME / "mysql.sock"
+PID = BASE / "mysqld.pid"
+LOG = BASE / "mysql.log"
+
+
+def create_private_file(path, content):
+    """Create atomically without overwriting the old credential on an interrupted retry."""
+    if path.exists():
+        return
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        stream.write(content.encode())
+    try:
+        os.link(temporary, path)
+    except FileExistsError:
+        pass
+    finally:
+        temporary.unlink()
+
+
+def client(query, database=None):
+    args = ["mysql", f"--defaults-file={ADMIN}", "--no-login-paths", "--connect-timeout=2",
+            "--protocol=socket", f"--socket={SOCKET}", "--batch", "--raw", "--skip-column-names"]
+    if database:
+        args.append(database)
+    result = subprocess.run(args, input=query, text=True, capture_output=True)
+    if result.returncode:
+        # Commands used for checks do not include credentials in their arguments.
+        raise RuntimeError(result.stderr.strip() or "MySQL query failed")
+    return result.stdout.strip()
+
+
+def own_server():
+    if not ADMIN.is_file() or not SOCKET.exists():
+        return False
+    try:
+        directory = client("SELECT @@datadir")
+    except RuntimeError:
+        return False
+    if Path(directory).resolve() != DATA.resolve():
+        raise RuntimeError("A different database is using the project socket")
+    return True
+
+
+def stop_server():
+    if not own_server():
+        return
+    client("SHUTDOWN")
+    for _ in range(150):
+        if not PID.exists() and not SOCKET.exists():
+            return
+        time.sleep(0.1)
+    raise RuntimeError("MySQL is still stopping. Inspect .local/mysql/mysql.log")
+
+
+def prepare():
+    RUNTIME.mkdir(mode=0o700, exist_ok=True)
+    directory = RUNTIME.lstat()
+    if (not stat.S_ISDIR(directory.st_mode) or directory.st_uid != os.getuid()
+            or stat.S_IMODE(directory.st_mode) != 0o700):
+        raise RuntimeError("The project socket directory must be owned by the current user and mode 0700")
+    for binary in ["mysql", "mysqld"]:
+        if not shutil.which(binary):
+            raise RuntimeError(f"{binary} was not found on PATH")
+    for migration, _ in MIGRATIONS:
+        if not (ROOT / "db" / f"{migration}.sql").is_file():
+            raise RuntimeError(f"The project schema is missing: db/{migration}.sql")
+    if DATA.exists() and any(DATA.iterdir()) and (not ADMIN.is_file() or not APP.is_file()):
+        raise RuntimeError("Existing project data has missing credentials. Restore its .local/mysql files together")
+    create_private_file(ADMIN, "[client]\nuser=root\npassword=" + secrets.token_hex(28) + "\n")
+    url = f"jdbc:mysql://127.0.0.1:{PORT}/{DB}?characterEncoding=UTF-8&connectionTimeZone=Asia/Seoul"
+    create_private_file(APP, f"DB_URL={url}\nDB_USER={APP_USER}\nDB_PASSWORD={secrets.token_hex(28)}\n")
+    DATA.mkdir(mode=0o700, exist_ok=True)
+    if not (DATA / "mysql").is_dir():
+        if any(DATA.iterdir()):
+            raise RuntimeError("The project data directory contains a partial initialization. Inspect the MySQL log")
+        subprocess.run(["mysqld", "--no-defaults", "--initialize-insecure", f"--datadir={DATA}",
+                        f"--log-error={LOG}"], check=True)
+
+
+def launch(extra):
+    if PID.is_file():
+        try:
+            os.kill(int(PID.read_text().strip()), 0)
+        except ProcessLookupError:
+            pass
+        else:
+            raise RuntimeError("A project database process already exists but is not responding. Inspect its log")
+    args = ["mysqld", "--no-defaults", "--daemonize", f"--datadir={DATA}", f"--socket={SOCKET}",
+            f"--pid-file={PID}", f"--log-error={LOG}", "--mysqlx=0", "--skip-name-resolve",
+            "--innodb-buffer-pool-size=64M", "--innodb-redo-log-capacity=32M", "--skip-log-bin", *extra]
+    subprocess.run(args, check=True)
+    for _ in range(100):
+        if own_server():
+            return
+        time.sleep(0.1)
+    raise RuntimeError("The project server did not become ready. Inspect .local/mysql/mysql.log")
+
+
+def apply_create_tables(ddl, database, names, prerequisites):
+    # DDL commits one statement at a time. Reconcile an interrupted run without
+    # altering existing tables or assuming that a table name implies the right shape.
+    present = set(client("SHOW TABLES", database).splitlines())
+    if present.isdisjoint(names):
+        client(ddl, database)
+        return
+    reference = "career_schema_check_" + secrets.token_hex(8)
+    client(f"CREATE DATABASE `{reference}` CHARACTER SET utf8mb4")
+    try:
+        client("\n".join([*prerequisites, ddl]), reference)
+        missing = []
+        for name in names:
+            show = f"SHOW CREATE TABLE `{name}`"
+            expected = client(show, reference).split("\t", 1)[1]
+            if name not in present:
+                missing.append(expected)
+                continue
+            actual = client(show, database).split("\t", 1)[1]
+            # The next auto-increment value reflects rows, not the schema.
+            if re.sub(r" AUTO_INCREMENT=\d+", "", actual) != expected:
+                raise RuntimeError(f"Table {name} differs from the initial schema. Review a migration before restarting")
+        for statement in missing:
+            client(statement, database)
+    finally:
+        client(f"DROP DATABASE `{reference}`")
+
+
+def start():
+    prepare()
+    if not AUTH_READY.exists():
+        # Initialize credentials on an owner-only socket before enabling TCP.
+        if not own_server():
+            admin_password = next(v.partition("=")[2] for v in ADMIN.read_text().splitlines() if v.startswith("password="))
+            app_password = next(v.partition("=")[2] for v in APP.read_text().splitlines() if v.startswith("DB_PASSWORD="))
+            with tempfile.NamedTemporaryFile("w", dir=BASE, suffix=".sql") as init:
+                init.write(f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{admin_password}';\n")
+                init.write(f"CREATE DATABASE IF NOT EXISTS {DB} CHARACTER SET utf8mb4;\n")
+                init.write(f"CREATE USER IF NOT EXISTS '{APP_USER}'@'127.0.0.1' IDENTIFIED BY '{app_password}';\n")
+                init.write(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {DB}.* TO '{APP_USER}'@'127.0.0.1';\n")
+                init.flush()
+                launch(["--skip-networking", f"--init-file={init.name}"])
+        count = client(f"SELECT COUNT(*) FROM mysql.user WHERE user='{APP_USER}' AND host='127.0.0.1'")
+        if count != "1" or client("SELECT DATABASE()", DB) != DB:
+            raise RuntimeError("Project account setup is incomplete. Inspect the MySQL log")
+        stop_server()
+        create_private_file(AUTH_READY, "ready\n")
+    if not own_server():
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", PORT))
+            except OSError:
+                raise RuntimeError(f"Loopback port {PORT} is occupied. The other service has been left alone") from None
+        launch(["--bind-address=127.0.0.1", f"--port={PORT}"])
+    prerequisites = []
+    for migration, names in MIGRATIONS:
+        ddl = (ROOT / "db" / f"{migration}.sql").read_bytes()
+        digest = hashlib.sha256(ddl).hexdigest()
+        marker = BASE / f"{migration}.sha256"
+        if marker.is_file():
+            if marker.read_text().strip() != digest:
+                raise RuntimeError(f"{migration} differs from the applied schema. Review a migration before using the existing data")
+        else:
+            apply_create_tables(ddl.decode("utf-8"), DB, names, prerequisites)
+            create_private_file(marker, digest + "\n")
+        prerequisites.append(ddl.decode("utf-8"))
+    status()
+
+
+def status():
+    if not own_server():
+        print("Project MySQL is stopped.")
+        return
+    version, actual_port = client("SELECT VERSION(), @@port").split("\t")
+    print(f"Project MySQL {version} · 127.0.0.1:{actual_port} · {DB}")
+    if (BASE / "001-company-directory.sha256").is_file():
+        print(f"companies rows: {client('SELECT COUNT(*) FROM companies', DB)}")
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in ("start", "stop", "status"):
+        sys.exit("Usage: ./dev/db start|stop|status")
+    command = sys.argv[1]
+    if command != "start" and not BASE.exists():
+        print("Project MySQL is stopped.")
+        return
+    os.umask(0o077)
+    BASE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (BASE / "operation.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if command == "start":
+            start()
+        elif command == "stop":
+            stop_server()
+            print("Project MySQL is stopped.")
+        else:
+            status()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))

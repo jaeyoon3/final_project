@@ -1,0 +1,756 @@
+openapi: 3.1.0
+info:
+  title: 취업지원 플랫폼 기업 API
+  version: 0.1.0
+  description: |
+    기업 검색·상세 화면(S03)의 기업 선택, 정기공시 원문 및 변경 비교, 기업 개황, 재무 비교, 기업 분석 버전 API 계약이다.
+    예시는 가상 데이터다. 개발 서버의 실행 명세는 /v3/api-docs에서 볼 수 있다.
+servers:
+  - url: /api/v1
+security: []
+tags:
+  - name: 기업
+  - name: 기업 재무
+paths:
+  /companies:
+    get:
+      tags: [기업]
+      operationId: searchCompanies
+      summary: DB에서 기업 검색
+      description: |
+        이름의 부분 일치로 검색한다. 검색어가 없으면 필터와 페이지만 적용한다.
+        동명 법인은 별도 항목이다. 이름·내부 ID 오름차순으로 정렬하고 일치 항목이 없으면 빈 페이지를 반환한다.
+        region과 infoType은 팀 기획 F15의 확장 필터이며 함께 지정하면 교집합을 조회한다.
+      parameters:
+        - name: keyword
+          in: query
+          description: 앞뒤 공백을 제거한다. 공백만 있으면 생략으로 처리한다.
+          schema: {type: string, maxLength: 200}
+        - name: region
+          in: query
+          description: 두 자리 시·도 코드. 팀 지원 지역 코드에 없는 값은 400이다.
+          schema: {type: string, pattern: '^[0-9]{2}$'}
+          example: '11'
+        - name: infoType
+          in: query
+          description: 해당 유형의 공개 자료가 있는 기업을 조회한다.
+          schema: {type: string, enum: [PROFILE, DISCLOSURE, NEWS]}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        '200':
+          description: 기업 목록. 범위 밖 페이지도 빈 items와 실제 totalElements를 반환한다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyPage'}
+              examples:
+                found:
+                  value:
+                    items: [{companyId: 42, name: 가상데이터사, corpCode: '00000042', address: null, industryCode: null, homepage: null}]
+                    page: 0
+                    size: 20
+                    totalElements: 1
+                empty:
+                  value: {items: [], page: 0, size: 20, totalElements: 0}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+  /companies/{companyId}:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    get:
+      tags: [기업]
+      operationId: getCompany
+      summary: 기업 상세와 저장된 공시 목록 조회
+      description: 기업 데이터, 저장된 분석 및 최근 공시의 사업 문단 발췌와 원문 경로를 읽는다.
+      responses:
+        '200':
+          description: 저장된 개요, 마지막 확인 결과와 공개 근거
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyDetail'}
+              examples:
+                saved: {$ref: '#/components/examples/StoredReport'}
+                noReports: {$ref: '#/components/examples/DirectoryOnly'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+  /companies/{companyId}/disclosures/{sourceId}/original:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+      - name: sourceId
+        in: path
+        required: true
+        description: 기업 상세의 disclosures에서 선택한 내부 출처 ID.
+        schema: {type: integer, format: int64, minimum: 1}
+        example: 81
+    get:
+      tags: [기업]
+      operationId: getDisclosureOriginal
+      summary: 저장된 정기공시 XML 원문 조회
+      description: 기업과 공시가 일치하면 MySQL에 저장된 원문 전체를 UTF-8로 반환한다.
+      parameters:
+        - name: download
+          in: query
+          description: 기본값 true는 파일로 내려받고 false는 브라우저에서 텍스트로 읽는다.
+          schema: {type: boolean, default: true}
+      responses:
+        '200':
+          description: 저장한 XML을 UTF-8 텍스트로 전달한다.
+          headers:
+            X-Content-Type-Options:
+              schema: {type: string, enum: [nosniff]}
+            Content-Disposition:
+              description: download 값에 따라 attachment 또는 inline을 반환한다.
+              schema: {type: string}
+          content:
+            text/plain:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404':
+          description: 이 기업의 해당 공시에 저장된 원문이 없다. 다른 기업의 출처 ID와 공시 이외의 출처도 포함한다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              example: {code: ERR_NOT_FOUND, message: 저장된 공시 원문을 찾을 수 없습니다., field: null, retryable: false}
+  /companies/{companyId}/refresh:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    post:
+      tags: [기업]
+      operationId: refreshCompany
+      summary: 최근 정기공시 확인 및 저장본 갱신
+      description: |
+        본문 없이 요청한다. 같은 기업의 동시 갱신은 한 번으로 합친다.
+        최근 24시간 안에 성공적으로 확인했으면 캐시를 반환한다. 직전 실제 시도가 실패했으면 재시도를 허용한다.
+        최근 2년 내 접수한 사업·반기·분기보고서와 본문 기재정정 중 최신 유효 공시를 확인한다. 외부 자료 확인 상한은 30초다.
+        새 접수번호의 공시는 별도 출처로 저장한다. 기업 분석은 이미 저장된 값을 읽는다.
+        외부 공급자 장애는 200과 FAILED로 전달한다. 마지막 성공본이 있으면 그 분석과 출처를 함께 반환한다.
+        개인 가이드는 갱신하지 않는다.
+      responses:
+        '200':
+          description: 갱신 결과 또는 캐시. 최초 수집 실패와 정상 무공시를 서로 다른 상태로 돌려준다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyDetail'}
+              examples:
+                updated: {$ref: '#/components/examples/Report'}
+                empty: {$ref: '#/components/examples/NoReports'}
+                firstFailure: {$ref: '#/components/examples/FirstFailure'}
+                failedWithSaved: {$ref: '#/components/examples/FailedWithSaved'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+        '429':
+          description: 우리 서비스의 공개 갱신 요청 제한을 초과했다. Retry-After 초 뒤에 다시 요청한다.
+          headers:
+            Retry-After:
+              required: true
+              schema: {type: integer, minimum: 1}
+              example: 5
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              example: {code: ERR_RATE_LIMITED, message: 잠시 뒤 다시 요청해 주세요., field: null, retryable: true}
+        '503':
+          description: 진행 중인 갱신 결과를 기다릴 수 없다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              example: {code: ERR_REFRESH_PENDING, message: 갱신 결과를 잠시 뒤 다시 확인하세요., field: null, retryable: true}
+  /companies/{companyId}/select:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    post:
+      tags: [기업]
+      operationId: selectCompany
+      summary: 검색에서 선택한 기업의 최신 정기공시와 직전 저장본 비교
+      description: |
+        검색 결과에서 한 기업을 선택할 때 본문 없이 호출한다. 선택마다 OpenDART 목록을 재확인하며
+        같은 접수번호면 저장된 원문과 비교 결과를 재사용한다. 첫 공시에는 요약과 근거를 저장한다.
+        새 보고서는 마지막 성공 비교에 사용한 공시와 대조한다. 처음 비교하지만 이전에 검증한 원문이 있으면 그 원문을 기준으로 삼는다.
+        철회되거나 첨부만 바뀐 기록은 새 보고서 본문에서 제외한다.
+      responses:
+        '200':
+          description: 공시 수집 상태, 비교 상태 및 마지막 성공 비교. 첫 성공 전에는 comparison이 null이다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanySelection'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+        '429':
+          description: 동시 공시 수집 한도에 도달했다. Retry-After 헤더의 초만큼 기다린 뒤 재시도한다.
+          headers:
+            Retry-After: {required: true, schema: {type: integer, minimum: 1}, example: 5}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+        '503':
+          description: 진행 중인 동일 기업 갱신을 기다리지 못했다. 잠시 뒤 같은 기업을 다시 선택한다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+  /companies/{companyId}/disclosure-comparisons:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    get:
+      tags: [기업]
+      operationId: listDisclosureComparisons
+      summary: 저장된 기업 공시 요약·비교 목록
+      responses:
+        '200':
+          description: 해당 기업의 성공한 비교를 최신순으로 조회한다. 아직 성공본이 없으면 빈 배열이다.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/DisclosureComparisonVersion'}}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+  /companies/{companyId}/disclosure-comparisons/{comparisonId}:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+      - name: comparisonId
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      tags: [기업]
+      operationId: getDisclosureComparison
+      summary: 저장 당시의 공시 요약과 변경 근거 조회
+      responses:
+        '200':
+          description: 지정한 기업과 비교 ID에 고정된 결과를 그대로 읽는다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DisclosureComparison'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404':
+          description: 이 기업 소속의 해당 성공 비교가 없다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+  /companies/{companyId}/profile:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    get:
+      tags: [기업]
+      operationId: getCompanyProfile
+      summary: 저장된 기업 개황과 기관별 출처 조회
+      description: OpenDART와 금융위원회의 마지막 시도 상태와 각 기관의 마지막 성공 자료를 반환한다.
+      responses:
+        '200':
+          description: 저장된 조회 결과
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyProfileView'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+  /companies/{companyId}/profile/refresh:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    post:
+      tags: [기업]
+      operationId: refreshCompanyProfile
+      summary: OpenDART·금융위원회 기업 개황 갱신
+      description: 본문 없이 요청한다. OpenDART 법인등록번호 13자리와 일치하는 금융위 자료를 찾는다. 기관별 실패·미설정·불일치는 HTTP 200 응답의 dartStatus와 fscStatus에 표시한다.
+      responses:
+        '200':
+          description: 기관 확인 결과와 최신 성공 자료
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyProfileView'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+  /companies/{companyId}/financials:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    get:
+      tags: [기업 재무]
+      operationId: getCompanyFinancials
+      summary: 저장된 두 사업연도의 매출·영업이익 비교 조회
+      description: 외부 호출 없이 가장 최근에 확인한 재무 스냅샷을 읽는다. 아직 확인한 적이 없으면 comparison이 null이다.
+      responses:
+        '200':
+          description: 저장된 조회 결과
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyFinancialView'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+  /companies/{companyId}/financials/refresh:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    post:
+      tags: [기업 재무]
+      operationId: refreshCompanyFinancials
+      summary: OpenDART 사업보고서 주요계정으로 재무 비교 갱신
+      description: 본문 없이 요청한다. 최신 연도와 바로 전 사업연도를 대조한다. 24시간 안의 성공 확인은 재사용한다. 공급자 오류 또는 최근 자료 부재 시 이전 성공본이 있으면 같은 스냅샷과 출처를 반환한다.
+      responses:
+        '200':
+          description: 기관 확인 결과와 최신 성공 자료
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyFinancialView'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+  /companies/{companyId}/analyses:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    get:
+      tags: [기업]
+      operationId: listCompanyAnalyses
+      summary: 게시된 기업 분석 버전 목록 조회
+      description: 버전 내림차순으로 조회한다. 기업이 존재하고 게시된 분석이 없으면 빈 배열을 반환한다.
+      responses:
+        '200':
+          description: 저장된 조회 결과
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Version'}}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+    post:
+      tags: [기업]
+      operationId: generateCompanyAnalysis
+      summary: 저장된 사업보고서로 기업 분석 생성
+      description: 본문 없이 요청한다. GMS가 선택한 인용을 저장된 원문 발췌와 대조하고 당시 재무 수치를 함께 저장한다. 자료·모델·프롬프트가 같은 입력이면 기존 분석을 반환한다.
+      responses:
+        '200':
+          description: 같은 입력으로 게시된 분석 버전을 반환한다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Analysis'}
+        '201':
+          description: 새 분석 버전을 생성했다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Analysis'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404': {$ref: '#/components/responses/MissingCompany'}
+        '409':
+          description: 동일 입력이 생성 중이거나 생성 중 입력이 변경됐다. ERR_ANALYSIS_IN_PROGRESS 또는 ERR_ANALYSIS_INPUT_CHANGED.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+        '422':
+          description: 인용 가능한 사업보고서가 없다. ERR_ANALYSIS_NO_EVIDENCE.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+        '502':
+          description: GMS 응답의 인용을 원문과 대조할 수 없다. ERR_AI_INVALID_RESULT.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+        '503':
+          description: GMS 설정·연결·응답에 문제가 있다. ERR_AI_UNAVAILABLE.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+  /companies/{companyId}/analyses/{version}:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+      - name: version
+        in: path
+        required: true
+        schema: {type: integer, format: int32, minimum: 1}
+    get:
+      tags: [기업]
+      operationId: getCompanyAnalysis
+      summary: 특정 버전의 기업 분석 조회
+      description: 버전 게시 시점의 요약, 원문 인용, 재무 수치와 출처를 읽는다.
+      responses:
+        '200':
+          description: 저장된 조회 결과
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Analysis'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '404':
+          description: 기업 또는 요청한 분석 버전을 찾을 수 없다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+components:
+  parameters:
+    CompanyId:
+      name: companyId
+      in: path
+      required: true
+      description: 검색 결과에서 받은 내부 companyId. DART 고유번호는 별도 필드다.
+      schema: {type: integer, format: int64, minimum: 1}
+      example: 42
+  responses:
+    InvalidInput:
+      description: 경로 ID나 검색 필터·페이지 입력이 유효하지 않다.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: ERR_INVALID_INPUT, message: 입력값을 확인해 주세요., field: null, retryable: false}
+    MissingCompany:
+      description: 해당 내부 ID의 기업이 없다.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: ERR_NOT_FOUND, message: 기업을 찾을 수 없습니다., field: null, retryable: false}
+  schemas:
+    CompanySelection:
+      type: object
+      required: [companyId, refreshStatus, refreshErrorCode, lastCheckedAt, lastSuccessfulAt, comparisonStatus, comparisonErrorCode, comparison]
+      properties:
+        companyId: {type: integer, format: int64}
+        refreshStatus: {type: string, enum: [UPDATED, UNCHANGED, FAILED]}
+        refreshErrorCode: {type: [string, 'null'], description: 'DART_020(공급처 제한), DART_WITHDRAWN(기존 공시 철회), DART_STALE_LIST(과거 목록) 등의 수집 실패 원인'}
+        lastCheckedAt: {type: [string, 'null'], format: date-time}
+        lastSuccessfulAt: {type: [string, 'null'], format: date-time}
+        comparisonStatus:
+          type: string
+          enum: [UPDATED, CACHED, IN_PROGRESS, NOT_READY, FAILED, SKIPPED]
+          description: |
+            UPDATED는 새 요약·비교 저장, CACHED는 같은 공시의 결과 재사용, IN_PROGRESS는 동일 자료 처리 중이다.
+            NOT_READY는 원문이나 근거 부족, FAILED는 인용 검증·모델 호출·입력 변경 등의 실패다.
+            수집 실패 시 SKIPPED와 마지막 성공 비교를 돌려주며 그 실패 원인은 refreshErrorCode에 담는다.
+        comparisonErrorCode: {type: [string, 'null']}
+        comparison:
+          oneOf: [{$ref: '#/components/schemas/DisclosureComparison'}, {type: 'null'}]
+    DisclosureComparisonVersion:
+      type: object
+      required: [comparisonId, currentRceptNo, previousRceptNo]
+      properties:
+        comparisonId: {type: integer, format: int64}
+        currentRceptNo: {type: string, pattern: '^[0-9]{14}$'}
+        previousRceptNo: {type: [string, 'null'], pattern: '^[0-9]{14}$'}
+    DisclosureComparison:
+      type: object
+      required: [comparisonId, basis, previous, current, issues, assessment, scopeNote]
+      properties:
+        comparisonId: {type: integer, format: int64}
+        basis:
+          type: string
+          enum: [NONE, AMENDMENT, PREVIOUS_SAVED_FILING]
+          description: 최초 요약, 동일 유형·대상기간의 본문 정정, 직전 성공 보관본 대비 비교를 구분한다.
+        previous:
+          oneOf: [{$ref: '#/components/schemas/FilingSummary'}, {type: 'null'}]
+        current: {$ref: '#/components/schemas/FilingSummary'}
+        issues: {type: array, maxItems: 3, items: {$ref: '#/components/schemas/Issue'}}
+        assessment: {type: string, enum: [BASELINE, NO_VERIFIED_CHANGE, CHANGES_REPORTED]}
+        scopeNote: {type: string, description: 공시 발췌 범위와 기간 해석상의 제약}
+    FilingSummary:
+      type: object
+      required: [sourceId, rceptNo, title, publishedOn, sourceUrl, summary, evidence]
+      properties:
+        sourceId: {type: integer, format: int64}
+        rceptNo: {type: string, pattern: '^[0-9]{14}$'}
+        title: {type: string}
+        publishedOn: {type: string, format: date}
+        sourceUrl: {type: string, format: uri}
+        summary: {type: string}
+        evidence: {type: array, items: {$ref: '#/components/schemas/DisclosureComparisonEvidence'}}
+    DisclosureComparisonEvidence:
+      type: object
+      required: [sourceId, sourceUrl, locator, quote]
+      properties:
+        sourceId: {type: integer, format: int64}
+        sourceUrl: {type: string, format: uri}
+        locator: {type: string, description: 공시 본문의 절·문단 위치}
+        quote: {type: string, description: 저장한 해당 공시에서 가져온 문구}
+    Issue:
+      type: object
+      required: [topic, description, previousEvidence, currentEvidence]
+      properties:
+        topic: {type: string}
+        description: {type: string}
+        previousEvidence: {$ref: '#/components/schemas/DisclosureComparisonEvidence'}
+        currentEvidence: {$ref: '#/components/schemas/DisclosureComparisonEvidence'}
+    CompanyProfileView:
+      type: object
+      required: [companyId, corpCode, name, lastAttemptAt, dartStatus, fscStatus, dart, fsc]
+      properties:
+        companyId: {type: integer, format: int64, minimum: 1}
+        corpCode: {type: [string, 'null'], pattern: '^[0-9]{8}$'}
+        name: {type: string}
+        lastAttemptAt: {type: [string, 'null'], description: 최근 시도 시각. 시도 전에는 null이며 오프셋 없는 현지 시각을 반환한다.}
+        dartStatus: {type: string, description: NOT_CHECKED 또는 DART_SAVED 등 최근 OpenDART 처리 결과}
+        fscStatus: {type: string, description: NOT_CHECKED·FSC_MATCHED·FSC_UNMATCHED·FSC_NOT_CONFIGURED·FSC_SKIPPED 등 최근 금융위원회 처리 결과}
+        dart:
+          description: 마지막 성공 OpenDART 개황
+          oneOf: [{$ref: '#/components/schemas/Evidence'}, {type: 'null'}]
+        fsc:
+          description: 법인등록번호가 일치한 마지막 금융위 자료
+          oneOf: [{$ref: '#/components/schemas/Evidence'}, {type: 'null'}]
+    Evidence:
+      type: object
+      required: [sourceId, sourceUrl, fetchedAt, profile]
+      properties:
+        sourceId: {type: integer, format: int64, minimum: 1}
+        sourceUrl: {type: string, format: uri, description: 해당 기관의 공식 자료 안내 주소}
+        fetchedAt: {type: string, description: 출처를 수집한 시각. 오프셋 없는 현지 시각.}
+        profile: {$ref: '#/components/schemas/Profile'}
+    Profile:
+      type: object
+      required: [registrationNumber, legalName, address, homepage, industryCode, industryName, mainBusiness, establishedOn, lastOpenedOn]
+      properties:
+        registrationNumber: {type: string, pattern: '^[0-9]{13}$', description: 법인등록번호}
+        legalName: {type: string}
+        address: {type: [string, 'null']}
+        homepage: {type: [string, 'null']}
+        industryCode: {type: [string, 'null']}
+        industryName: {type: [string, 'null']}
+        mainBusiness: {type: [string, 'null']}
+        establishedOn: {type: [string, 'null'], format: date}
+        lastOpenedOn: {type: [string, 'null'], format: date, description: 금융위 자료 최종 개방일}
+    CompanyFinancialView:
+      type: object
+      required: [companyId, refreshStatus, refreshErrorCode, snapshotId, checkedAt, comparison]
+      properties:
+        companyId: {type: integer, format: int64, minimum: 1}
+        refreshStatus:
+          type: string
+          enum: [NOT_CHECKED, SAVED, UPDATED, UNCHANGED, CACHED, NO_NEW_DATA, FAILED]
+          description: GET은 미확인 또는 저장 상태를 표시한다. POST의 NO_NEW_DATA는 최신 연도 자료가 없어 보존한 성공본을 의미한다.
+        refreshErrorCode: {type: [string, 'null'], description: FAILED일 때 DART_020 등 안전한 오류 코드}
+        snapshotId: {type: [integer, 'null'], format: int64, minimum: 1}
+        checkedAt: {type: [string, 'null'], format: date-time, description: 반환한 스냅샷이 마지막으로 확인된 시각}
+        comparison:
+          oneOf: [{$ref: '#/components/schemas/CompanyFinancialComparison'}, {type: 'null'}]
+    CompanyFinancialComparison:
+      type: object
+      required: [status, scope, currentYear, previousYear, metrics]
+      properties:
+        status: {type: string, enum: [COMPARABLE, PARTIAL, NO_DATA]}
+        scope: {type: [string, 'null'], enum: [CFS, OFS, null], description: 연결(CFS) 또는 별도(OFS). 기준을 하나로 정할 수 없으면 null.}
+        currentYear: {type: [integer, 'null']}
+        previousYear: {type: [integer, 'null']}
+        metrics:
+          type: array
+          description: 연간 매출과 영업이익. 최근 조사 기간에 재무 자료가 없으면 빈 배열.
+          items: {$ref: '#/components/schemas/CompanyFinancialMetric'}
+    CompanyFinancialMetric:
+      type: object
+      required: [key, label, current, previous, difference, changePercent, reason]
+      properties:
+        key: {type: string, enum: [REVENUE, OPERATING_PROFIT]}
+        label: {type: string}
+        current:
+          oneOf: [{$ref: '#/components/schemas/CompanyFinancialPoint'}, {type: 'null'}]
+        previous:
+          oneOf: [{$ref: '#/components/schemas/CompanyFinancialPoint'}, {type: 'null'}]
+        difference: {type: [string, 'null'], pattern: '^-?[0-9]+([.][0-9]+)?$', description: 당기 금액에서 전기 금액을 뺀 값}
+        changePercent: {type: [string, 'null'], pattern: '^-?[0-9]+[.][0-9]{2}$', description: 차이를 전기 금액으로 나눈 백분율. 소수점 둘째 자리까지 반올림한다.}
+        reason: {type: [string, 'null'], enum: [MISSING_ACCOUNT_OR_SCOPE, SCOPE_MISMATCH, CURRENCY_MISMATCH, PERIOD_MISMATCH, ZERO_BASE, null], description: 전기 0이면 증감률만 null이다. 기준·기간·통화가 다르면 차이와 증감률을 모두 비운다.}
+    CompanyFinancialPoint:
+      type: object
+      required: [fiscalYear, scope, currency, unit, periodStart, periodEnd, accountName, amount, rceptNo, sourceUrl]
+      properties:
+        fiscalYear: {type: integer}
+        scope: {type: string, enum: [CFS, OFS]}
+        currency: {type: string, pattern: '^[A-Z]{3}$', example: KRW}
+        unit: {type: string, example: 원}
+        periodStart: {type: [string, 'null'], format: date}
+        periodEnd: {type: [string, 'null'], format: date}
+        accountName: {type: string, description: 공시 원문의 계정명}
+        amount: {type: string, pattern: '^-?[0-9]+([.][0-9]+)?$', description: 원 단위 등 원 통화의 십진 문자열}
+        rceptNo: {type: string, pattern: '^[0-9]{14}$'}
+        sourceUrl: {type: string, format: uri, description: 이 연도의 접수번호를 가진 DART 공개 뷰어}
+    Version:
+      type: object
+      required: [companyAnalysisId, version, asOfDate]
+      properties:
+        companyAnalysisId: {type: integer, format: int64, minimum: 1}
+        version: {type: integer, format: int32, minimum: 1}
+        asOfDate: {type: string, format: date, description: 인용 자료 중 가장 최근 공시일}
+    Company:
+      type: object
+      required: [companyId, name, corpCode, address, industryCode, homepage]
+      properties:
+        companyId: {type: integer, format: int64, minimum: 1}
+        name: {type: string}
+        corpCode: {type: [string, 'null'], pattern: '^[0-9]{8}$', description: DART 고유번호 미확인 시 null}
+        address: {type: [string, 'null']}
+        industryCode: {type: [string, 'null']}
+        homepage: {type: [string, 'null']}
+    CompanyPage:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Company'}}
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1, maximum: 100}
+        totalElements: {type: integer, minimum: 0}
+    CompanyDetail:
+      type: object
+      required: [company, companyDataStatus, refreshStatus, refreshErrorCode, lastCheckedAt, lastSuccessfulAt, disclosures, analysis]
+      properties:
+        company: {$ref: '#/components/schemas/Company'}
+        companyDataStatus:
+          type: string
+          enum: [UNKNOWN, PROFILE_ONLY, SINGLE_REPORT, PARTIAL_FINANCIALS, COMPARABLE_REPORTS]
+          description: |
+            보유한 마지막 성공 자료 기준. UNKNOWN은 미조회 또는 첫 조회 실패,
+            PROFILE_ONLY는 정상 조회 후 기업 개요만 확보, SINGLE_REPORT는 단일 보고서,
+            PARTIAL_FINANCIALS는 일부 재무 자료, COMPARABLE_REPORTS는 비교 가능한 복수 기간이다.
+        refreshStatus:
+          type: string
+          enum: [NOT_CHECKED, UPDATED, UNCHANGED, CACHED, FAILED]
+          description: |
+            미시도, 확인 후 자료 변경, 확인 후 자료 동일, 24시간 내 성공 캐시 반환, 외부 갱신 실패.
+            GET은 저장된 마지막 실제 시도 상태를 읽고 CACHED는 POST가 외부 호출을 생략할 때 사용한다.
+        refreshErrorCode:
+          type: [string, 'null']
+          description: 실패 시 원인 코드. 예를 들어 DART_014는 원문 미제공, DART_020은 공급처 제한, DART_TIMEOUT은 시간 초과다. 성공 시 null이다.
+        lastCheckedAt: {type: [string, 'null'], format: date-time, description: 마지막 실제 확인 시도 시각. 캐시 적중 시 유지}
+        lastSuccessfulAt: {type: [string, 'null'], format: date-time, description: 마지막 성공 확인 시각. 정상 빈 응답도 성공이며 실패 시 유지}
+        disclosures:
+          type: array
+          maxItems: 20
+          description: |
+            DB에 저장된 최근 정기공시 최대 20건. 접수일·접수번호 내림차순으로 반환한다.
+            공개 뷰어와 저장 원문 경로를 각각 반환한다.
+          items:
+            type: object
+            required: [sourceId, rceptNo, title, publishedOn, sourceUrl, originalUrl, businessHeading, businessExcerpt]
+            properties:
+              sourceId: {type: integer, format: int64, minimum: 1}
+              rceptNo: {type: string, pattern: '^[0-9]{14}$'}
+              title: {type: [string, 'null']}
+              publishedOn: {type: [string, 'null'], format: date}
+              sourceUrl: {type: [string, 'null'], format: uri, description: DART에 공개된 보고서의 뷰어 URL}
+              originalUrl: {type: [string, 'null'], format: uri-reference, description: 같은 서버에서 저장 원문을 다운로드할 경로. 원문이 없으면 null.}
+              businessHeading: {type: [string, 'null'], description: 원문에서 발췌한 사업 절 제목}
+              businessExcerpt: {type: [string, 'null'], description: 수집 시 원문에서 추출한 사업 내용}
+        analysis:
+          description: 마지막으로 게시한 분석. 성공한 분석이 없으면 null.
+          oneOf:
+            - $ref: '#/components/schemas/Analysis'
+            - {type: 'null'}
+    Analysis:
+      type: object
+      required: [companyAnalysisId, version, asOfDate, summary, sources, financialMetrics]
+      properties:
+        companyAnalysisId: {type: integer, format: int64, minimum: 1, description: D가 사용 당시의 기업 분석을 식별하는 키}
+        version: {type: integer, minimum: 1}
+        asOfDate: {type: [string, 'null'], format: date, description: 분석 자료의 기준일}
+        summary: {type: string}
+        sources: {type: array, items: {$ref: '#/components/schemas/Source'}}
+        financialMetrics:
+          type: array
+          description: 재무 연동 후 확보한 기간별 지표. 자료가 없으면 빈 배열이다.
+          items: {$ref: '#/components/schemas/CompanyAnalysisMetric'}
+    Source:
+      type: object
+      required: [sourceId, title, sourceUrl, rceptNo, publishedOn, locator, quote]
+      properties:
+        sourceId: {type: integer, format: int64, minimum: 1}
+        title: {type: string}
+        sourceUrl: {type: string, format: uri, description: 인증키 없는 공개 원문 URL}
+        rceptNo: {type: [string, 'null'], pattern: '^[0-9]{14}$', description: DART 자료의 접수번호}
+        publishedOn: {type: [string, 'null'], format: date, description: DART 자료는 접수일}
+        locator: {type: [string, 'null'], description: 원문의 장·절과 문단 또는 표 위치}
+        quote: {type: [string, 'null'], description: 원문에서 직접 확인한 인용}
+    Metric:
+      $ref: '#/components/schemas/CompanyAnalysisMetric'
+    CompanyAnalysisMetric:
+      type: object
+      required: [sourceId, financialSnapshotId, rceptNo, sourceUrl, fiscalYear, accountName, value, currency, unit, scope, periodStart, periodEnd]
+      properties:
+        sourceId: {type: [integer, 'null'], format: int64, minimum: 1, description: 같은 접수번호의 사업보고서가 분석 입력에 있으면 내부 출처 ID를 기록한다.}
+        financialSnapshotId: {type: integer, format: int64, minimum: 1}
+        rceptNo: {type: string, pattern: '^[0-9]{14}$'}
+        sourceUrl: {type: string, format: uri}
+        fiscalYear: {type: integer}
+        accountName: {type: string}
+        value: {type: string, pattern: '^-?[0-9]+([.][0-9]+)?$', description: 정밀도를 보존하기 위한 십진 문자열}
+        currency: {type: string, example: KRW}
+        unit: {type: string, example: 원}
+        scope: {type: string, enum: [CFS, OFS]}
+        periodStart: {type: [string, 'null'], format: date}
+        periodEnd: {type: [string, 'null'], format: date}
+    ApiError:
+      type: object
+      required: [code, message, field, retryable]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        field: {type: [string, 'null']}
+        retryable: {type: boolean}
+  examples:
+    StoredReport:
+      summary: 사업보고서를 적재한 기업
+      value:
+        company: &sampleCompany {companyId: 42, name: 가상데이터사, corpCode: '00000042', address: null, industryCode: null, homepage: null}
+        companyDataStatus: SINGLE_REPORT
+        refreshStatus: NOT_CHECKED
+        refreshErrorCode: null
+        lastCheckedAt: null
+        lastSuccessfulAt: null
+        disclosures: &sampleDisclosures
+          - sourceId: 81
+            rceptNo: '20260331000042'
+            title: 사업보고서(가상)
+            publishedOn: '2026-03-31'
+            sourceUrl: 'https://example.org/filings/20260331000042'
+            originalUrl: /api/v1/companies/42/disclosures/81/original
+            businessHeading: 1. 사업의 개요
+            businessExcerpt: 당사는 기업용 데이터 처리 서비스를 운영한다.
+        analysis: null
+    DirectoryOnly:
+      summary: 기업 목록에만 있는 기업
+      value:
+        company: *sampleCompany
+        companyDataStatus: UNKNOWN
+        refreshStatus: NOT_CHECKED
+        refreshErrorCode: null
+        lastCheckedAt: null
+        lastSuccessfulAt: null
+        disclosures: []
+        analysis: null
+    Report:
+      summary: 공시를 갱신하고 기존에 보관한 분석을 함께 반환하는 예시
+      value:
+        company: *sampleCompany
+        companyDataStatus: SINGLE_REPORT
+        refreshStatus: UPDATED
+        refreshErrorCode: null
+        lastCheckedAt: '2026-12-11T09:00:00+09:00'
+        lastSuccessfulAt: '2026-12-11T09:00:00+09:00'
+        disclosures: *sampleDisclosures
+        analysis: &sampleAnalysis
+          companyAnalysisId: 7
+          version: 1
+          asOfDate: '2025-12-31'
+          summary: 회사가 데이터 처리 서비스의 운영 범위를 공시했다.
+          sources:
+            - {sourceId: 81, title: 사업보고서(가상), sourceUrl: 'https://example.org/filings/20260331000042', rceptNo: '20260331000042', publishedOn: '2026-03-31', locator: 'II. 사업의 내용 · 1문단', quote: '당사는 기업용 데이터 처리 서비스를 운영한다.'}
+          financialMetrics: []
+    NoReports:
+      summary: 정상 조회했지만 대상 기간 공시가 없음
+      value:
+        company: *sampleCompany
+        companyDataStatus: PROFILE_ONLY
+        refreshStatus: UNCHANGED
+        refreshErrorCode: null
+        lastCheckedAt: '2026-12-11T09:00:00+09:00'
+        lastSuccessfulAt: '2026-12-11T09:00:00+09:00'
+        disclosures: []
+        analysis: null
+    FirstFailure:
+      summary: 최초 조회 실패
+      value:
+        company: *sampleCompany
+        companyDataStatus: UNKNOWN
+        refreshStatus: FAILED
+        refreshErrorCode: DART_020
+        lastCheckedAt: '2026-12-11T09:00:00+09:00'
+        lastSuccessfulAt: null
+        disclosures: []
+        analysis: null
+    FailedWithSaved:
+      summary: 외부 장애 발생 후 기존 분석을 반환
+      value:
+        company: *sampleCompany
+        companyDataStatus: SINGLE_REPORT
+        refreshStatus: FAILED
+        refreshErrorCode: DART_020
+        lastCheckedAt: '2026-12-13T09:00:00+09:00'
+        lastSuccessfulAt: '2026-12-11T09:00:00+09:00'
+        disclosures: *sampleDisclosures
+        analysis: *sampleAnalysis

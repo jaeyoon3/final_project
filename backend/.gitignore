@@ -35,3 +35,12 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# Local development database, credentials, and test output
+.env
+.env.*
+!.env.example
+.local/
+__pycache__/
+*.pyc
+.DS_Store

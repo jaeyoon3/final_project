@@ -1,0 +1,46 @@
+-- 팀 SQL의 companies 및 company_sources를 새 개발 스키마에서 사용한다.
+CREATE TABLE companies (
+    company_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    corp_code CHAR(8) CHARACTER SET ascii COLLATE ascii_bin,
+    name VARCHAR(200) NOT NULL,
+    address VARCHAR(500),
+    homepage VARCHAR(500),
+    industry_code VARCHAR(20),
+    region_code CHAR(2),
+    is_managed BOOLEAN NOT NULL DEFAULT FALSE,
+    last_requested_at DATETIME,
+    last_collected_at DATETIME,
+    analysis_status VARCHAR(20),
+    analysis_json JSON,
+    analysis_requested_at DATETIME,
+    analyzed_at DATETIME,
+    UNIQUE KEY uq_companies_corp_code (corp_code),
+    KEY ix_companies_name_id (name, company_id),
+    KEY ix_companies_region (region_code),
+    CHECK (corp_code IS NULL OR REGEXP_LIKE(corp_code, '^[0-9]{8}$'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE company_sources (
+    source_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    previous_source_id BIGINT,
+    source_type VARCHAR(30) NOT NULL,
+    source_subtype VARCHAR(50),
+    external_key VARCHAR(255) NOT NULL,
+    title VARCHAR(300),
+    source_url TEXT,
+    raw_data LONGTEXT,
+    summary TEXT,
+    structured_data JSON,
+    change_summary TEXT,
+    period_start DATE,
+    period_end DATE,
+    published_at DATETIME,
+    fetched_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at DATETIME,
+    process_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    analyzed_at DATETIME,
+    UNIQUE KEY uq_company_sources_external (company_id, source_type, external_key),
+    FOREIGN KEY (company_id) REFERENCES companies (company_id),
+    FOREIGN KEY (previous_source_id) REFERENCES company_sources (source_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

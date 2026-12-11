@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Run one command with the private, project-local database and OpenDART settings."""
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+config = root / ".local/mysql/app.env"
+if len(sys.argv) < 2:
+    sys.exit("Usage: ./dev/run <command> [args...]")
+if not config.is_file():
+    sys.exit("Start the project database first: ./dev/db start")
+
+environment = os.environ.copy()
+for path, allowed in [(config, {"DB_URL", "DB_USER", "DB_PASSWORD"}),
+                      (root / ".env.local", {"OPENDART_API_KEY", "FSC_API_KEY", "GMS_API_KEY", "AI_API_KEY", "AI_MODEL"})]:
+    if not path.is_file():
+        continue
+    for entry in path.read_text().splitlines():
+        key, sep, value = entry.strip().partition("=")
+        if sep and key in allowed:
+            value = value.strip().strip('"').strip("'")
+            if value:
+                environment[key] = value
+try:
+    os.execvpe(sys.argv[1], sys.argv[1:], environment)
+except OSError as exc:
+    sys.exit(f"Cannot run {sys.argv[1]}: {exc.strerror}")
