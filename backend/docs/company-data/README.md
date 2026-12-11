@@ -16,6 +16,8 @@
 
 팀 브랜치는 Java 21, Spring Boot 4.2.0, Gradle Wrapper 9.9.3, MyBatis와 MySQL을 사용한다. 프로젝트 전용 DB 스크립트는 macOS/Linux, Python 3, PATH에서 실행 가능한 MySQL 9.7 `mysqld`·`mysql`을 전제로 한다. 명령은 저장소 루트에서 시작한다.
 
+MySQL JDBC 드라이버는 팀 스타터처럼 Spring Boot가 버전을 관리한다. Boot 4.2.0으로 만든 실행 JAR에는 Connector/J 26.10.0이 포함되며, MySQL 9.7.4에서 기업 데이터 시나리오 6종을 검증했다.
+
 ```sh
 cd backend
 # macOS에서 Java 21 선택. Linux에서는 설치한 JDK 21의 JAVA_HOME을 지정한다.
@@ -54,6 +56,12 @@ SERVER_PORT=8187 ./dev/run java -jar build/libs/enterprise-0.0.1-SNAPSHOT.jar
 5. **가이드 인계** · `GET /api/v1/companies/{id}/analyses/{version}`의 `summary`, `sources[]`, `financialMetrics[]`를 읽는다. 가이드 담당은 `companyAnalysisId`와 `version`을 고정해 저장한다. 지원자 PDF는 B가 관리하는 원본 파일이고, D가 소유권을 확인해 채용공고·기업 분석과 함께 모델에 첨부하는 계약이다.
 
 **두 결과의 ID는 구별한다.** ‘이전 대비 무슨 일이 달라졌나’는 `comparisonId`로 저장한 공시 비교에서, ‘개인 가이드가 어떤 기업 데이터를 사용했나’는 고정한 기업 분석 버전에서 확인한다. `refreshStatus=FAILED` 또는 `comparisonStatus=FAILED/SKIPPED`이면 이번 시도가 실패한 것이다. 본문에 이전 성공 결과가 있으면 마지막 확인 시각 및 오류와 함께 표시한다.
+
+### 개인 가이드에 공시 여러 건 넘기기
+
+저장된 보고서 목록은 기업 상세의 `disclosures[]`에 있다. 보고서마다 `sourceId`, `rceptNo`, `sourceUrl`이 있다. 최신 변화를 설명하려면 기업 선택 응답의 `comparison` 또는 저장된 비교 상세를 함께 사용한다. `previous`와 `current`는 각 보고서의 요약·URL을, `issues[]`는 두 보고서 사이에서 확인한 변화와 양쪽 인용 근거를 담는다.
+
+삼성전자 비교 2번에는 사업보고서와 분기보고서 URL 2개, 검증된 이슈 3개가 있다. 첫 공시는 `assessment=BASELINE`, `previous=null`, `issues=[]`이며 현재 보고서 링크는 남는다. 두 공시를 비교해도 발췌 범위에서 변화를 확인하지 못하면 `NO_VERIFIED_CHANGE`와 빈 이슈 배열을 반환한다. AI에 전달할 때는 URL과 요약·인용문을 함께 넘긴다. 표시용 변경 문장은 `issues[].description`을 사용하면 된다.
 
 ## API 목록
 
