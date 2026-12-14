@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from urllib.error import URLError
 
-from disclosure_flow import ComparisonGms, PeriodicFilings
+from disclosure_flow import ComparisonGms, PeriodicFilings, check_guide_fields, stored_guide_fields
 from refresh_company import request_json
 from smoke_company import main as run_isolated, run_server, wait_until
 
@@ -45,6 +45,8 @@ def check_bootstrap(work, sql, java, env, _):
         assert code == 200 and failed["comparisonStatus"] == "FAILED", failed
         baseline = failed["comparison"]
         assert baseline["assessment"] == "BASELINE" and baseline["current"]["rceptNo"] == original.receipt
+        check_guide_fields(sql, 51, baseline)
+        assert stored_guide_fields(sql, 51, dart.intervening.receipt)[1:] == [None, None]
         assert len(request_json(history)[1]) == 1
 
         dart.filings.insert(0, latest)
@@ -54,6 +56,8 @@ def check_bootstrap(work, sql, java, env, _):
         compared = success["comparison"]
         assert compared["previous"] == baseline["current"] and compared["current"]["rceptNo"] == latest.receipt
         assert compared["assessment"] == "CHANGES_REPORTED" and len(compared["issues"]) == 1
+        check_guide_fields(sql, 51, baseline)
+        check_guide_fields(sql, 51, compared)
         issue = compared["issues"][0]
         assert "한 곳" in issue["previousEvidence"]["quote"] and "세 곳" in issue["currentEvidence"]["quote"]
         versions = request_json(history)[1]

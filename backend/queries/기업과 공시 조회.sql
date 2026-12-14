@@ -12,3 +12,12 @@ JOIN career_dev.company_sources AS s ON s.company_id = c.company_id
 WHERE s.source_type = 'DART_REPORT'
   AND c.corp_code IN ('00266961', '00126380')
 ORDER BY c.company_id, s.published_at DESC;
+
+-- D 가이드 입력 예시. 삼성전자의 마지막 성공 비교에 연결된 공시에서 두 값만 읽는다.
+SELECT JSON_OBJECT('summary', s.summary, 'change_summary', s.change_summary) AS company_report
+FROM career_dev.companies AS c
+JOIN career_dev.company_disclosure_comparisons AS d ON d.company_id = c.company_id
+JOIN career_dev.company_sources AS s ON s.company_id = d.company_id AND s.source_id = d.current_source_id
+WHERE c.corp_code = '00126380' AND d.result_json IS NOT NULL
+ORDER BY d.comparison_id DESC
+LIMIT 1;

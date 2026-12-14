@@ -71,10 +71,16 @@ interface CompanyDisclosureComparisonMapper {
     void reclaim(@Param("key") long key, @Param("token") String token, @Param("now") LocalDateTime now, @Param("previous") Long previous);
 
     @Update("""
-            UPDATE company_disclosure_comparisons SET result_json=#{result},owner_token=NULL
-            WHERE comparison_id=#{key} AND owner_token=#{token} AND result_json IS NULL
+            UPDATE company_disclosure_comparisons c
+            JOIN company_sources s ON s.company_id=c.company_id AND s.source_id=c.current_source_id
+            SET c.result_json=#{result}, c.owner_token=NULL,
+                s.summary=#{summary}, s.change_summary=#{changeSummary,jdbcType=LONGVARCHAR}
+            WHERE c.company_id=#{id} AND c.comparison_id=#{key} AND c.current_source_id=#{sourceId}
+              AND c.owner_token=#{token} AND c.result_json IS NULL AND s.source_type='DART_REPORT'
             """)
-    int publish(@Param("key") long key, @Param("token") String token, @Param("result") String result);
+    int publish(@Param("id") long id, @Param("key") long key, @Param("sourceId") long sourceId,
+                @Param("token") String token, @Param("result") String result,
+                @Param("summary") String summary, @Param("changeSummary") String changeSummary);
 
     @Delete("DELETE FROM company_disclosure_comparisons WHERE comparison_id=#{key} AND owner_token=#{token} AND result_json IS NULL")
     void abandon(@Param("key") long key, @Param("token") String token);

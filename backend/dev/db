@@ -27,7 +27,8 @@ MIGRATIONS = (("001-company-directory", ("companies", "company_sources")),
               ("004-company-financials", ("company_financial_comparisons",)),
               ("005-company-analysis", ("company_analysis_versions",)),
               ("006-company-profile", ("company_profile_state",)),
-              ("007-company-disclosure-comparisons", ("company_disclosure_comparisons",)))
+              ("007-company-disclosure-comparisons", ("company_disclosure_comparisons",)),
+              ("008-company-guide-report", ()))
 PORT = 33317
 DB = "career_dev"
 APP_USER = "career_app"
@@ -196,9 +197,13 @@ def start():
             if marker.read_text().strip() != digest:
                 raise RuntimeError(f"{migration} differs from the applied schema. Review a migration before using the existing data")
         else:
-            apply_create_tables(ddl.decode("utf-8"), DB, names, prerequisites)
+            if names:
+                apply_create_tables(ddl.decode("utf-8"), DB, names, prerequisites)
+            else:
+                client(ddl.decode("utf-8"), DB)
             create_private_file(marker, digest + "\n")
-        prerequisites.append(ddl.decode("utf-8"))
+        if names:
+            prerequisites.append(ddl.decode("utf-8"))
     status()
 
 

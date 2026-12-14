@@ -83,10 +83,47 @@ def check_evidence(base, company_id, cited, filing):
         assert response.status == 200 and response.read() == filing.xml()
 
 
+def stored_guide_fields(sql, company_id, receipt):
+    # HEX preserves Korean text and embedded newlines through mysql's batch output.
+    value = sql(f"""SELECT HEX(JSON_ARRAY(source_id, summary, change_summary))
+                    FROM company_sources WHERE company_id={company_id}
+                      AND source_type='DART_REPORT' AND external_key='{receipt}'""").stdout.strip()
+    assert value, (company_id, receipt)
+    return json.loads(bytes.fromhex(value))
+
+
+def check_guide_fields(sql, company_id, comparison):
+    current = comparison["current"]
+    changes = "\n".join(issue["description"] for issue in comparison["issues"]) or None
+    assert stored_guide_fields(sql, company_id, current["rceptNo"]) == [
+        current["sourceId"], current["summary"], changes]
+
+
+def check_legacy_backfill(sql, company_id, baseline, changed, pending_receipt):
+    # The old service published snapshots but left the two guide columns empty.
+    sql(f"""UPDATE company_sources SET summary=NULL,change_summary=NULL WHERE company_id={company_id}
+              AND source_id IN ({baseline['current']['sourceId']},{changed['current']['sourceId']})""")
+    # A snapshot whose embedded source belongs to a different company must not overwrite this row.
+    receipt = changed["current"]["rceptNo"]
+    sql(f"""INSERT INTO company_sources(company_id,source_type,external_key)
+            VALUES (52,'DART_REPORT','{receipt}');
+            INSERT INTO company_disclosure_comparisons(company_id,current_source_id,claimed_at,result_json)
+            SELECT 52,LAST_INSERT_ID(),NOW(),result_json FROM company_disclosure_comparisons
+            WHERE comparison_id={changed['comparisonId']}""")
+    migration = (Path(__file__).resolve().parents[1] / "db/008-company-guide-report.sql").read_text()
+    for _ in range(2):
+        sql(migration)
+        check_guide_fields(sql, company_id, baseline)
+        check_guide_fields(sql, company_id, changed)
+        assert stored_guide_fields(sql, company_id, pending_receipt)[1:] == [None, None]
+        assert stored_guide_fields(sql, 52, receipt)[1:] == [None, None]
+
+
 class ComparisonGms:
-    def __init__(self):
+    def __init__(self, topics=("시험용 기기",)):
         self.calls = 0
         self.bad_output = False
+        self.topics = topics
 
     @contextlib.contextmanager
     def serve(self):
@@ -102,8 +139,8 @@ class ComparisonGms:
                 assert "시험용 기기" in supplied["previous"][0]["text"]
                 fixture.calls += 1
                 highlights = {"previousSummary": [0], "currentSummary": [0],
-                              "issues": [{"topic": "시험용 기기", "previous": 0,
-                                          "current": 900 if fixture.bad_output else 0}]}
+                              "issues": [{"topic": topic, "previous": 0, "current": 900 if fixture.bad_output else 0}
+                                         for topic in fixture.topics]}
                 body = json.dumps({"status": "completed", "output": [{"type": "message", "content": [
                     {"type": "output_text", "text": json.dumps(highlights, ensure_ascii=False)}]}]}).encode()
                 self.send_response(200)
@@ -133,7 +170,7 @@ def check_flow(work, sql, java, env, _):
     base = "http://127.0.0.1:" + env["SERVER_PORT"] + "/api/v1/companies"
     trace = []
     dart = PeriodicFilings()
-    gms = ComparisonGms()
+    gms = ComparisonGms(("시험용 기기", "국내"))
 
     def snapshot(label, method, url, status=200):
         actual, body = request_json(url, method)
@@ -169,6 +206,7 @@ def check_flow(work, sql, java, env, _):
         assert first["companyId"] == company and baseline["assessment"] == "BASELINE"
         assert baseline["previous"] is None and baseline["issues"] == []
         check_evidence(base, company, baseline["current"], dart.first)
+        check_guide_fields(sql, company, baseline)
         assert dart.documents == [dart.first.receipt] and not gms.calls
 
         same = snapshot("같은 기업 재선택", "POST", select)
@@ -182,8 +220,11 @@ def check_flow(work, sql, java, env, _):
         changed = new["comparison"]
         assert new["refreshErrorCode"] is None and new["comparisonErrorCode"] is None, new
         assert changed["comparisonId"] != baseline["comparisonId"]
-        assert changed["assessment"] == "CHANGES_REPORTED" and len(changed["issues"]) == 1
+        assert changed["assessment"] == "CHANGES_REPORTED"
+        assert [i["topic"] for i in changed["issues"]] == list(gms.topics)
         assert changed["previous"]["summary"] == baseline["current"]["summary"]
+        check_guide_fields(sql, company, changed)
+        check_guide_fields(sql, company, baseline)
         check_evidence(base, company, changed["previous"], dart.first)
         check_evidence(base, company, changed["current"], dart.corrected)
         issue = changed["issues"][0]
@@ -195,6 +236,7 @@ def check_flow(work, sql, java, env, _):
 
         cache = snapshot("정정본 재선택", "POST", select)
         assert cache["comparison"] == changed
+        check_guide_fields(sql, company, changed)
         assert dart.calls["/api/list.json"] == 4 and len(dart.documents) == 2 and gms.calls == 1
 
         dart.mode = "limited"
@@ -202,6 +244,7 @@ def check_flow(work, sql, java, env, _):
         assert failure["refreshStatus"] == "FAILED" and failure["refreshErrorCode"] == "DART_020"
         assert failure["comparisonStatus"] == "SKIPPED" and failure["comparisonErrorCode"] is None
         assert failure["comparison"] == changed and failure["lastSuccessfulAt"] == cache["lastSuccessfulAt"]
+        check_guide_fields(sql, company, changed)
         assert dart.calls["/api/list.json"] == 5 and len(dart.documents) == 2 and gms.calls == 1
 
         saved = snapshot("갱신 실패 후 비교 상세", "GET", history + "/" + str(changed["comparisonId"]))
@@ -224,6 +267,9 @@ def check_flow(work, sql, java, env, _):
         assert snapshot("모델 실패 후 이력", "GET", history) == versions
         assert dart.documents == [dart.first.receipt, dart.corrected.receipt, dart.followup.receipt]
         assert gms.calls == 2
+        check_guide_fields(sql, company, changed)
+        assert stored_guide_fields(sql, company, dart.followup.receipt)[1:] == [None, None]
+        check_legacy_backfill(sql, company, baseline, changed, dart.followup.receipt)
         gms.bad_output = False
         retried = snapshot("같은 접수번호 분석 재시도", "POST", select)
         third = retried["comparison"]
@@ -232,6 +278,7 @@ def check_flow(work, sql, java, env, _):
         assert third["previous"]["summary"] == changed["current"]["summary"]
         check_evidence(base, company, third["previous"], dart.corrected)
         check_evidence(base, company, third["current"], dart.followup)
+        check_guide_fields(sql, company, third)
         assert dart.calls["/api/list.json"] == 7 and len(dart.documents) == 3 and gms.calls == 3
         assert snapshot("재시도 후 고정된 이전 버전", "GET", history + "/" + str(changed["comparisonId"])) == changed
         # Attachment-only corrections leave the current body comparison in place.
@@ -246,10 +293,13 @@ def check_flow(work, sql, java, env, _):
         assert identical["assessment"] == "NO_VERIFIED_CHANGE" and identical["issues"] == []
         check_evidence(base, company, identical["previous"], dart.followup)
         check_evidence(base, company, identical["current"], dart.same_passages)
+        check_guide_fields(sql, company, identical)
+        check_guide_fields(sql, company, third)
         assert identical["comparisonId"] != third["comparisonId"]
         assert dart.calls["/api/list.json"] == 9 and len(dart.documents) == 4 and gms.calls == 3
         print("PASS 동명 검색 → 선택 → 최초 기준본 → 재검색 → [기재정정] 1건으로 최신 공시와 이전 저장 공시 비교")
         print("PASS 철회 제외·양측 근거 원문 일치·이력 고정·동일 접수번호 원문 및 분석 재사용·020 장애 보존")
+        print("PASS D 가이드 요약·변경 요약: 기준본·복수 이슈 순서·동일 문단·실패 보존·재시도·기존 데이터 보완")
         return {"fixture": "격리 MySQL · 가상 공시와 모의 DART/GMS. 실제 법인·실서비스 결과 아님.",
                 "company": name, "corpCode": "00000051", "periodicFilings": [
                     {"receipt": f.receipt, "title": f.title, "remark": f.remark, "excerpt": f.excerpt}

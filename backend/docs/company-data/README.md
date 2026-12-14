@@ -28,7 +28,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 (umask 077 && cp -n .env.example .env.local)
 ```
 
-DB 스크립트가 이 체크아웃의 `backend/.local/` 아래에 전용 데이터와 접속 정보를 만들고 001–007 마이그레이션을 적용한다. 기본 DB는 `127.0.0.1:33317/career_dev`다. 같은 컴퓨터에 다른 체크아웃의 전용 DB가 이미 이 포트를 사용 중이면 실행 중인 DB를 확인한다.
+DB 스크립트가 이 체크아웃의 `backend/.local/` 아래에 전용 데이터와 접속 정보를 만들고 001–008 마이그레이션을 적용한다. 008은 저장된 성공 비교본을 사용해 기존 공시의 가이드용 요약 두 열을 채운다. 기본 DB는 `127.0.0.1:33317/career_dev`다. 같은 컴퓨터에 다른 체크아웃의 전용 DB가 이미 이 포트를 사용 중이면 실행 중인 DB를 확인한다.
 
 | backend/.env.local 설정 | 필요한 작업 |
 |---|---|
@@ -45,7 +45,7 @@ DB 스크립트가 이 체크아웃의 `backend/.local/` 아래에 전용 데이
 SERVER_PORT=8187 ./dev/run java -jar build/libs/enterprise-0.0.1-SNAPSHOT.jar
 ```
 
-자기 컴퓨터에서 [Swagger UI](http://localhost:8187/swagger-ui/index.html)를 열어 **Try it out → Execute**로 호출한다. 이미 저장된 결과만 조회할 때는 외부 API를 호출하지 않는다. DB와 키가 없어도 아래의 실제 응답 파일로 화면과 가이드 입력을 먼저 개발할 수 있다.
+자기 컴퓨터에서 [Swagger UI](http://localhost:8187/swagger-ui/index.html)를 열어 **Try it out → Execute**로 호출한다. 이미 저장된 결과만 조회할 때는 외부 API를 호출하지 않는다. DB와 키가 없어도 아래의 실제 응답 파일로 기업 상세와 공시 비교 화면을 개발할 수 있다.
 
 ## 삼성전자로 따라 하기
 
@@ -53,15 +53,15 @@ SERVER_PORT=8187 ./dev/run java -jar build/libs/enterprise-0.0.1-SNAPSHOT.jar
 2. **선택** · `POST /api/v1/companies/{id}/select`를 본문 없이 호출한다. `comparison.current`는 최신 요약, `previous`는 직전 성공 요약, `issues[]`는 양쪽 공시에서 확인한 변경과 인용이다. 첫 저장에는 이전 요약이 비어 있다. 다시 선택해 접수번호가 같으면 `comparisonStatus=CACHED`다.
 3. **상세·원문** · `GET /api/v1/companies/{id}`의 `disclosures[]`를 읽는다. `sourceUrl`은 DART 공개 뷰어, `originalUrl`은 우리 서버의 저장 XML이다. `originalUrl` 뒤에 `?download=false`를 붙이면 브라우저에서 텍스트로 읽는다.
 4. **기업 분석 준비** · 새 DB에서 법인개황과 두 해의 재무까지 필요하면 먼저 `POST /api/v1/companies/{id}/profile/refresh`, `POST /api/v1/companies/{id}/financials/refresh`를 호출한다. 이어서 `POST /api/v1/companies/{id}/analyses`로 기업 분석을 생성한다. 새 버전은 201, 같은 입력의 기존 버전은 200이다.
-5. **가이드 인계** · `GET /api/v1/companies/{id}/analyses/{version}`의 `summary`, `sources[]`, `financialMetrics[]`를 읽는다. 가이드 담당은 `companyAnalysisId`와 `version`을 고정해 저장한다. 지원자 PDF는 B가 관리하는 원본 파일이고, D가 소유권을 확인해 채용공고·기업 분석과 함께 모델에 첨부하는 계약이다.
+5. **가이드 인계** · 기업 분석 고정 버전은 화면에서 재무와 인용을 조회할 때 사용한다. D의 가이드 입력은 마지막 성공한 비교의 현재 공시에 저장된 `company_sources.summary`와 `change_summary`다. B가 관리하는 지원자 PDF는 원본 파일로 전달한다. [D 입력 계약](https://github.com/jaeyoon3/final_project/blob/dc2d81f577/backend/docs/guide-contract.md)
 
-**두 결과의 ID는 구별한다.** ‘이전 대비 무슨 일이 달라졌나’는 `comparisonId`로 저장한 공시 비교에서, ‘개인 가이드가 어떤 기업 데이터를 사용했나’는 고정한 기업 분석 버전에서 확인한다. `refreshStatus=FAILED` 또는 `comparisonStatus=FAILED/SKIPPED`이면 이번 시도가 실패한 것이다. 본문에 이전 성공 결과가 있으면 마지막 확인 시각 및 오류와 함께 표시한다.
+### 공시 비교와 D 가이드 입력
 
-### 개인 가이드에 공시 여러 건 넘기기
+기업 상세의 `disclosures[]`는 보고서마다 접수번호와 원문 URL을 제공한다. 기업 선택의 `comparison.previous`·`current`에서 직전·최신 보고서를, `issues[]`에서 각 변경점의 양쪽 인용과 출처를 확인한다.
 
-저장된 보고서 목록은 기업 상세의 `disclosures[]`에 있다. 보고서마다 `sourceId`, `rceptNo`, `sourceUrl`이 있다. 최신 변화를 설명하려면 기업 선택 응답의 `comparison` 또는 저장된 비교 상세를 함께 사용한다. `previous`와 `current`는 각 보고서의 요약·URL을, `issues[]`는 두 보고서 사이에서 확인한 변화와 양쪽 인용 근거를 담는다.
+`POST /{id}/select`에서 비교에 성공하면 결과와 두 요약을 한 번에 저장한다. 공시 원문만 갱신하는 `POST /{id}/refresh` 다음에는 기업 선택 단계를 거쳐야 새 공시의 요약이 생긴다. `summary`는 현재 보고서 요약이고 `change_summary`는 검증된 이슈 설명을 순서대로 한 줄씩 이은 값이다. 기준 공시(`BASELINE`)와 검증된 변화가 없는 공시(`NO_VERIFIED_CHANGE`)는 `change_summary=NULL`이다. 새 비교가 실패한 경우 이전 성공본에서 읽는다. 성공본을 찾을 수 없으면 D 입력에서 `company_report`를 비운다. 마지막 성공본 조회 SQL은 [Workbench 예제](../../queries/기업과%20공시%20조회.sql)에 있다.
 
-삼성전자 비교 2번에는 사업보고서와 분기보고서 URL 2개, 검증된 이슈 3개가 있다. 첫 공시는 `assessment=BASELINE`, `previous=null`, `issues=[]`이며 현재 보고서 링크는 남는다. 두 공시를 비교해도 발췌 범위에서 변화를 확인하지 못하면 `NO_VERIFIED_CHANGE`와 빈 이슈 배열을 반환한다. AI에 전달할 때는 URL과 요약·인용문을 함께 넘긴다. 표시용 변경 문장은 `issues[].description`을 사용하면 된다.
+[팀 공통 ERD](erd-team.svg) · [기업 데이터 ERD](erd-company.svg)
 
 ## API 목록
 

@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1370 1030" width="1370" height="1030" role="img" aria-labelledby="title desc">
+<title id="title">회원·인증과 지원 기록</title><desc id="desc">팀 공통 스키마  ·  feat/auth-pdf 의 schema.sql 기준  ·  주요 열과 선언된 외래키</desc>
+<defs>
+<marker id="arrow-blue" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#35659b" stroke-width="1.8"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#177565" stroke-width="1.8"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b46132" stroke-width="1.8"/></marker>
+</defs>
+<rect x="0" y="0" width="1370" height="1030" rx="0" fill="#f6f8fb" stroke="none"/>
+<rect x="0" y="0" width="1370" height="6" rx="0" fill="#177565" stroke="none"/>
+<text x="46" y="54" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="720" font-size="32" fill="#17314a" text-anchor="start">회원·인증과 지원 기록</text>
+<text x="46" y="83" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="17" fill="#52657b" text-anchor="start">팀 공통 스키마  ·  feat/auth-pdf 의 schema.sql 기준  ·  주요 열과 선언된 외래키</text>
+<path d="M 433 221 L 457 221 L 457 777" fill="none" stroke="#b46132" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 457 251 L 503 251" fill="none" stroke="#b46132" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-warm)"/>
+<path d="M 457 508 L 503 508" fill="none" stroke="#b46132" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-warm)"/>
+<path d="M 457 777 L 503 777" fill="none" stroke="#b46132" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-warm)"/>
+<path d="M 433 478 L 478 478 L 478 538" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 478 538 L 503 538" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-green)"/>
+<path d="M 78 478 L 34 478 L 34 777 L 76 777" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-green)"/>
+<path d="M 433 747 L 475 747 L 475 807 L 435 807" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-green)"/>
+<path d="M 860 221 L 883 221 L 883 251" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 883 251 L 933 251" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 860 478 L 904 478 L 904 221" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 904 478 L 904 508" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 904 508 L 933 508" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 904 221 L 933 221" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<rect x="459.0" y="232" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="480.0" y="244" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#b46132" text-anchor="middle">0..N</text>
+<rect x="459.0" y="489" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="480.0" y="501" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#b46132" text-anchor="middle">0..N</text>
+<rect x="459.0" y="758" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="480.0" y="770" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#b46132" text-anchor="middle">0..N</text>
+<rect x="469.5" y="519" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="490.5" y="531" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#177565" text-anchor="middle">0..N</text>
+<rect x="34.0" y="758" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="55" y="770" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#177565" text-anchor="middle">0..N</text>
+<rect x="436.0" y="788" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="457" y="800" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#177565" text-anchor="middle">0..N</text>
+<rect x="887.0" y="232" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="908.0" y="244" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..N</text>
+<rect x="897.5" y="489" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="918.5" y="501" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..N</text>
+<rect x="897.5" y="202" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="918.5" y="214" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..N</text>
+<rect x="78" y="148" width="355" height="186" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="79" y="149" width="353" height="56" rx="6" fill="#fff0e5" stroke="none"/>
+<text x="93" y="169" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#b46132" text-anchor="start">회원 · 계정 상태</text>
+<text x="93" y="195" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">users</text>
+<line x1="78" y1="206" x2="433" y2="206" stroke="#c2cfdb" stroke-width="1"/>
+<text x="92" y="226" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start">PK</text>
+<text x="153" y="227" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">user_id</text>
+<line x1="90" y1="236" x2="421" y2="236" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="256" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start">UQ</text>
+<text x="153" y="257" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">email</text>
+<rect x="79" y="267" width="353" height="29" rx="0" fill="#fef1e8" stroke="none"/>
+<rect x="79" y="267" width="3" height="29" rx="0" fill="#b46132" stroke="none"/>
+<line x1="90" y1="266" x2="421" y2="266" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="286" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start"></text>
+<text x="153" y="287" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">deactivated_at</text>
+<rect x="79" y="297" width="353" height="29" rx="0" fill="#fef1e8" stroke="none"/>
+<rect x="79" y="297" width="3" height="29" rx="0" fill="#b46132" stroke="none"/>
+<line x1="90" y1="296" x2="421" y2="296" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="316" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start"></text>
+<text x="153" y="317" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">token_version</text>
+<rect x="505" y="148" width="355" height="186" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="506" y="149" width="353" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="520" y="169" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">사용자 PDF 원본</text>
+<text x="520" y="195" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">documents</text>
+<line x1="505" y1="206" x2="860" y2="206" stroke="#c2cfdb" stroke-width="1"/>
+<text x="519" y="226" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK</text>
+<text x="580" y="227" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">document_id</text>
+<line x1="517" y1="236" x2="848" y2="236" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="256" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK</text>
+<text x="580" y="257" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">user_id</text>
+<line x1="517" y1="266" x2="848" y2="266" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="286" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="580" y="287" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">file_name</text>
+<line x1="517" y1="296" x2="848" y2="296" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="316" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="580" y="317" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">file_path</text>
+<rect x="935" y="148" width="355" height="126" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="936" y="149" width="353" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="950" y="169" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">지원 건에 연결된 문서 · 복합 기본키</text>
+<text x="950" y="195" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">application_documents</text>
+<line x1="935" y1="206" x2="1290" y2="206" stroke="#c2cfdb" stroke-width="1"/>
+<text x="949" y="226" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK·FK</text>
+<text x="1010" y="227" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">application_id</text>
+<line x1="947" y1="236" x2="1278" y2="236" stroke="#e5ebf0" stroke-width="1"/>
+<text x="949" y="256" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK·FK</text>
+<text x="1010" y="257" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">document_id</text>
+<rect x="78" y="405" width="355" height="156" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="79" y="406" width="353" height="56" rx="6" fill="#e4f3ee" stroke="none"/>
+<text x="93" y="426" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#177565" text-anchor="start">기업 목록</text>
+<text x="93" y="452" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">companies</text>
+<line x1="78" y1="463" x2="433" y2="463" stroke="#c2cfdb" stroke-width="1"/>
+<text x="92" y="483" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">PK</text>
+<text x="153" y="484" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="90" y1="493" x2="421" y2="493" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="513" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start"></text>
+<text x="153" y="514" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">corp_code</text>
+<line x1="90" y1="523" x2="421" y2="523" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="543" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start"></text>
+<text x="153" y="544" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">name</text>
+<rect x="505" y="405" width="355" height="186" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="506" y="406" width="353" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="520" y="426" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">지원 건</text>
+<text x="520" y="452" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">applications</text>
+<line x1="505" y1="463" x2="860" y2="463" stroke="#c2cfdb" stroke-width="1"/>
+<text x="519" y="483" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK</text>
+<text x="580" y="484" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">application_id</text>
+<line x1="517" y1="493" x2="848" y2="493" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="513" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK</text>
+<text x="580" y="514" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">user_id</text>
+<line x1="517" y1="523" x2="848" y2="523" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="543" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK</text>
+<text x="580" y="544" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="517" y1="553" x2="848" y2="553" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="573" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="580" y="574" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">job_title</text>
+<rect x="935" y="405" width="355" height="156" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="936" y="406" width="353" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="950" y="426" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">지원별 AI 가이드</text>
+<text x="950" y="452" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">guides</text>
+<line x1="935" y1="463" x2="1290" y2="463" stroke="#c2cfdb" stroke-width="1"/>
+<text x="949" y="483" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK</text>
+<text x="1010" y="484" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">guide_id</text>
+<line x1="947" y1="493" x2="1278" y2="493" stroke="#e5ebf0" stroke-width="1"/>
+<text x="949" y="513" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK</text>
+<text x="1010" y="514" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">application_id</text>
+<line x1="947" y1="523" x2="1278" y2="523" stroke="#e5ebf0" stroke-width="1"/>
+<text x="949" y="543" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="1010" y="544" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">result_json</text>
+<rect x="78" y="674" width="355" height="216" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="79" y="675" width="353" height="56" rx="6" fill="#e4f3ee" stroke="none"/>
+<text x="93" y="695" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#177565" text-anchor="start">공시·수집 자료</text>
+<text x="93" y="721" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">company_sources</text>
+<line x1="78" y1="732" x2="433" y2="732" stroke="#c2cfdb" stroke-width="1"/>
+<text x="92" y="752" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">PK</text>
+<text x="153" y="753" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">source_id</text>
+<line x1="90" y1="762" x2="421" y2="762" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="782" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">FK</text>
+<text x="153" y="783" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="90" y1="792" x2="421" y2="792" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="812" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">FK?</text>
+<text x="153" y="813" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">previous_source_id</text>
+<rect x="79" y="823" width="353" height="29" rx="0" fill="#e9f6f1" stroke="none"/>
+<rect x="79" y="823" width="3" height="29" rx="0" fill="#177565" stroke="none"/>
+<line x1="90" y1="822" x2="421" y2="822" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="842" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start"></text>
+<text x="153" y="843" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">summary</text>
+<rect x="79" y="853" width="353" height="29" rx="0" fill="#e9f6f1" stroke="none"/>
+<rect x="79" y="853" width="3" height="29" rx="0" fill="#177565" stroke="none"/>
+<line x1="90" y1="852" x2="421" y2="852" stroke="#e5ebf0" stroke-width="1"/>
+<text x="92" y="872" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start"></text>
+<text x="153" y="873" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">change_summary</text>
+<rect x="505" y="674" width="355" height="186" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="506" y="675" width="353" height="56" rx="6" fill="#fff0e5" stroke="none"/>
+<text x="520" y="695" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#b46132" text-anchor="start">비밀번호 재설정</text>
+<text x="520" y="721" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">password_reset</text>
+<line x1="505" y1="732" x2="860" y2="732" stroke="#c2cfdb" stroke-width="1"/>
+<text x="519" y="752" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start">PK</text>
+<text x="580" y="753" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">token_hash</text>
+<line x1="517" y1="762" x2="848" y2="762" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="782" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start">FK</text>
+<text x="580" y="783" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">user_id</text>
+<line x1="517" y1="792" x2="848" y2="792" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="812" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start"></text>
+<text x="580" y="813" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">expires_at</text>
+<line x1="517" y1="822" x2="848" y2="822" stroke="#e5ebf0" stroke-width="1"/>
+<text x="519" y="842" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start"></text>
+<text x="580" y="843" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">used_at</text>
+<rect x="935" y="674" width="355" height="126" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="936" y="675" width="353" height="56" rx="6" fill="#fff0e5" stroke="none"/>
+<text x="950" y="695" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#b46132" text-anchor="start">로그아웃한 액세스 토큰 · 독립 테이블</text>
+<text x="950" y="721" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">revoked_access_tokens</text>
+<line x1="935" y1="732" x2="1290" y2="732" stroke="#c2cfdb" stroke-width="1"/>
+<rect x="936" y="733" width="353" height="29" rx="0" fill="#fef1e8" stroke="none"/>
+<rect x="936" y="733" width="3" height="29" rx="0" fill="#b46132" stroke="none"/>
+<text x="949" y="752" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start">PK</text>
+<text x="1010" y="753" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">token_id</text>
+<rect x="936" y="763" width="353" height="29" rx="0" fill="#fef1e8" stroke="none"/>
+<rect x="936" y="763" width="3" height="29" rx="0" fill="#b46132" stroke="none"/>
+<line x1="947" y1="762" x2="1278" y2="762" stroke="#e5ebf0" stroke-width="1"/>
+<text x="949" y="782" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#b46132" text-anchor="start"></text>
+<text x="1010" y="783" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">expires_at</text>
+<line x1="46" y1="909" x2="1324" y2="909" stroke="#cbd5df" stroke-width="1"/>
+<text x="46" y="940" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="700" font-size="17" fill="#17314a" text-anchor="start">관계 읽기</text>
+<text x="149" y="940" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#334c62" text-anchor="start">화살표는 부모에서 자식의 외래키로 향한다.  0..N은 여러 행, 0..1은 최대 한 행을 뜻한다.</text>
+<text x="46" y="969" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="510" font-size="15" fill="#52657b" text-anchor="start">PK  기본키      FK  필수 외래키      FK?  선택 외래키      UQ  고유 제약</text>
+<text x="46" y="1002" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="520" font-size="16" fill="#30495d" text-anchor="start">탈퇴는 users.deactivated_at에 기록한다. 로그아웃은 현재 JWT의 jti를 token_id로 저장하며 user_id 외래키는 없다.</text>
+</svg>

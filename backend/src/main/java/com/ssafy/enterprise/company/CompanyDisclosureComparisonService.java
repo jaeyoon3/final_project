@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
@@ -149,7 +150,7 @@ public class CompanyDisclosureComparisonService {
             mapper.reclaim(row.comparisonId(), token, now, null);
         }
         var baseline = baseline(row.comparisonId(), prior);
-        if (mapper.publish(row.comparisonId(), token, json.writeValueAsString(baseline)) != 1)
+        if (!saveComparison(id, token, baseline))
             throw new IllegalStateException("기존 저장 공시의 기준 요약을 고정할 수 없습니다.");
         return baseline;
     }
@@ -212,8 +213,15 @@ public class CompanyDisclosureComparisonService {
             mapper.abandon(claim.row().comparisonId(), claim.token());
             return new View(id, "FAILED", "COMPARISON_INPUT_CHANGED", last);
         }
-        int written = mapper.publish(claim.row().comparisonId(), claim.token(), json.writeValueAsString(analysis));
-        return written == 1 ? new View(id, "UPDATED", null, analysis) : new View(id, "IN_PROGRESS", null, last);
+        return saveComparison(id, claim.token(), analysis)
+                ? new View(id, "UPDATED", null, analysis) : new View(id, "IN_PROGRESS", null, last);
+    }
+
+    private boolean saveComparison(long id, String token, Comparison comparison) {
+        String changes = comparison.issues().isEmpty() ? null : comparison.issues().stream()
+                .map(Issue::description).collect(Collectors.joining("\n"));
+        return mapper.publish(id, comparison.comparisonId(), comparison.current().sourceId(), token,
+                json.writeValueAsString(comparison), comparison.current().summary(), changes) > 0;
     }
 
     private Comparison result(CompanyDisclosureComparisonMapper.Row row) {
