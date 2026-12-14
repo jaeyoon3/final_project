@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import com.ssafy.enterprise.guide.dto.GuideGenerationInput.UserDocument;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@Tag("integration")
 @SpringBootTest(properties = {
         "integration.guide.linked-document=true",
         "spring.datasource.url=jdbc:h2:mem:guide_link_test;MODE=MySQL;DB_CLOSE_DELAY=-1"

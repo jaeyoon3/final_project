@@ -1,7 +1,8 @@
-"""Exercise B's HTTP API, A's published Samsung filing, and D's real guide runner.
+"""Exercise B's HTTP API, A's saved filing comparison, and D's real guide runner.
 
 Start the integrated web server and dev/integration-db, then run
 python3 tests/integration_abd.py --storage <same directory the web server uses>
+Add --fixture to use synthetic filings without a Samsung data import.
 Pass --live-key-file <private env file> explicitly for a single GMS run after the stub.
 """
 import argparse
@@ -94,7 +95,7 @@ def new_account():
     return token, int(api('/api/users/me', token=token)['userId'])
 
 
-def create_input(storage):
+def create_input(storage, fixture):
     pdf = fixture_pdf()
     token, user = new_account()
     marker = secrets.token_hex(24)
@@ -112,8 +113,15 @@ def create_input(storage):
     local_file = (storage / stored['path']).resolve()
     check(local_file.is_relative_to(storage) and local_file.read_bytes() == pdf, 'Stored B bytes mismatch')
 
-    companies = api('/api/v1/companies?keyword=' + quote('삼성전자'))
-    company_id = next(int(c['companyId']) for c in companies['items'] if c['corpCode'] == '00126380')
+    if fixture:
+        name = sql(Path(__file__).with_name('integration_abd_company.sql').read_text(encoding='utf-8'))
+        field, expected = 'name', name
+    else:
+        name, field, expected = '삼성전자', 'corpCode', '00126380'
+    companies = api('/api/v1/companies?keyword=' + quote(name))
+    match = next((item for item in companies['items'] if item[field] == expected), None)
+    check(match is not None, 'Company missing. Use --fixture or import the Samsung sample.')
+    company_id = int(match['companyId'])
     company = f'/api/v1/companies/{company_id}'
     api(company)
     report = json.loads(sql(f"""
@@ -131,7 +139,7 @@ def create_input(storage):
           'A HTTP result does not match MySQL report')
 
     application = secrets.randbelow(1 << 44) + 1
-    # Branch C has no endpoint in this integration. Its two fixture writes are the only direct INSERTs.
+    # Branch C has no application endpoint in this integration.
     sql(f"""START TRANSACTION;
         INSERT INTO applications (application_id,user_id,company_id,job_title,posting_text)
         VALUES ({application},{user},{company_id},'{ROLE}','{POSTING}');
@@ -140,7 +148,8 @@ def create_input(storage):
     payload = {'application_id': application, 'target_role': ROLE, 'posting_text': POSTING,
                'user_document': {'document_id': doc_id, 'file_name': FILENAME, 'file_ref': 'F1', 'local_file_path': str(local_file)},
                'company_report': {k: report[k] for k in ['summary', 'change_summary']}}
-    evidence = dict(userId=user, documentId=doc_id, companyId=company_id, applicationId=application,
+    evidence = dict(companyName=name, companyDataSource='synthetic SQL fixture' if fixture else 'saved OpenDART filings',
+                    userId=user, documentId=doc_id, companyId=company_id, applicationId=application,
                     comparisonId=report['comparisonId'], sourceId=report['sourceId'], previousSourceId=report['previousSourceId'],
                     receipt=report['receipt'], sourceUrl=report['sourceUrl'], disclosureIssueCount=len(comparison['issues']),
                     pdfSha256=hashlib.sha256(pdf).hexdigest(), anonymousDocumentStatus=401, otherOwnerDocumentStatus=404,
@@ -239,6 +248,7 @@ def run_d(jar, storage, run_dir, payload, evidence, key, model, *, stub=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--fixture', action='store_true', help='Create a separate synthetic company and saved comparison in career_integration')
     parser.add_argument('--storage', type=Path, required=True)
     parser.add_argument('--jar', type=Path)
     parser.add_argument('--live-key-file', type=Path)
@@ -252,7 +262,7 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix='journey-', dir=root))
     print(f'Evidence directory: {directory}', flush=True)
-    data, pdf, evidence = create_input(args.storage.resolve())
+    data, pdf, evidence = create_input(args.storage.resolve(), args.fixture)
     evidence['guides'] = []
     def record():
         (directory / 'evidence.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n')

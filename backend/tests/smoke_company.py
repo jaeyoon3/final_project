@@ -226,7 +226,7 @@ def main(work, jar=None, samsung_xml=None, check_fn=check):
     java_bin = Path(env["JAVA_HOME"]) / "bin/java" if env.get("JAVA_HOME") else "java"
     javac = Path(env["JAVA_HOME"]) / "bin/javac" if env.get("JAVA_HOME") else "javac"
     subprocess.run([javac, "-d", work, ROOT / "src/main/java/com/ssafy/enterprise/company/DartReportXml.java",
-                    ROOT / "tests/DartReportXmlRegression.java"], check=True)
+                    ROOT / "src/test/java/com/ssafy/enterprise/company/DartReportXmlRegression.java"], check=True)
     subprocess.run([java_bin, "-cp", work, "com.ssafy.enterprise.company.DartReportXmlRegression"], check=True)
     with run_server(db_cmd, work / "mysql.log") as db:
         def sql(statement, check=True):

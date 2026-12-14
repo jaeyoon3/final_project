@@ -1,4 +1,8 @@
-# Backend — D 담당 AI 가이드
+# 취업지원 플랫폼 백엔드
+
+A·B·D 통합 브랜치의 단위 테스트, MySQL 통합 테스트, PDF 가이드 시나리오 실행 방법은 [통합 테스트 안내](docs/integration/README.md#팀원용-테스트)에 정리했다.
+
+## D 담당 AI 가이드
 
 Java 21, Spring Boot 4.2.0, Spring AI 2.1.0을 사용한다.
 1단계에서 GMS Responses API 연결을 확인했고, 2단계에서 가이드 입력·출력 구조를 정리했다.

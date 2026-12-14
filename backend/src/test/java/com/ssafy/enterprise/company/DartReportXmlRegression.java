@@ -9,6 +9,11 @@ import java.util.zip.ZipOutputStream;
 
 public class DartReportXmlRegression {
     public static void main(String[] args) throws Exception {
+        verifyReportRoundTrip();
+        System.out.println("PASS 비표준 공시 XML의 사업 문단 추출과 원문 바이트 보존");
+    }
+
+    static void verifyReportRoundTrip() throws Exception {
         String body = "가상기업은 검색&클라우드 서비스를 개발하고, 표기 <개정 2026>를 포함합니다.";
         String products = "가상기업은 의료용 웨어러블 제품의 생산 설비를 두 곳에 새로 마련했습니다.";
         String unrelated = "감사의견에 관한 이 문장은 사업 관련 비교 자료에 포함하지 않습니다.";
@@ -37,6 +42,5 @@ public class DartReportXmlRegression {
                 || !DartReportXml.storedComparisonPassages("<?xml version=\"1.0\" encoding=\"EUC-KR\"?>" + xml).equals(passages)) {
             throw new AssertionError("선택한 공시 절의 발췌 및 저장 원문 재가공 실패");
         }
-        System.out.println("PASS 비표준 공시 XML의 사업 문단 추출과 원문 바이트 보존");
     }
 }

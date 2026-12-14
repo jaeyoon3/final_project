@@ -37,7 +37,7 @@ if sys.argv[1:] == ["web"]:
         sys.exit("Build the boot jar with ./gradlew bootJar")
     java = Path(os.environ.get("JAVA_HOME", "/usr")) / "bin/java"
     args = [str(java), "-jar", str(jars[0])]
-elif sys.argv[1:] == ["test"]:
+elif sys.argv[1:] in (["test"], ["integrationTest"]):
     mysql_test = root / ".local/mysql/guide-test.env"
     if not mysql_test.is_file():
         sys.exit("Prepare the disposable test DB with ./dev/integration-db prepare-guide-test")
@@ -45,10 +45,10 @@ elif sys.argv[1:] == ["test"]:
         key, _, value = line.partition("=")
         if key in {"GUIDE_MYSQL_TEST_URL", "GUIDE_MYSQL_TEST_USERNAME", "GUIDE_MYSQL_TEST_PASSWORD"}:
             os.environ[key] = value
-    args = ["./gradlew", "test", "--rerun-tasks", "--console=plain"]
+    args = ["./gradlew", sys.argv[1], "--rerun-tasks", "--console=plain"]
 elif len(sys.argv) > 1:
     args = sys.argv[1:]
 else:
-    sys.exit("Usage: ./dev/integration-run web | test | <command> [args...]")
+    sys.exit("Usage: ./dev/integration-run web | test | integrationTest | <command> [args...]")
 run = str(root / "dev/run")
 os.execv(run, [run, *args])

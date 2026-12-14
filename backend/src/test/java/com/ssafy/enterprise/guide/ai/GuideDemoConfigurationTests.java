@@ -1,11 +1,13 @@
 package com.ssafy.enterprise.guide.ai;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("integration")
 class GuideDemoConfigurationTests {
 
     @Test
