@@ -2,7 +2,10 @@
 
 ## DB 적용 순서
 
-기존 B용 DB에서는 `career_dev`를 선택한 뒤 [b-password-reset.sql](../db/b-password-reset.sql)을 한 번 실행한다. 빈 DB에서는 [schema.sql](../db/schema.sql)부터 실행한다. 공통 SQL에 아래 변경이 이미 포함됐다면 다시 적용하지 않는다. 새 코드는 로그인 때도 `users.token_version`을 읽으므로 **서버를 교체하기 전에 DB부터 적용**한다.
+- **빈 DB**에서는 [schema.sql](../db/schema.sql)만 한 번 실행한다. 비밀번호 재설정에 필요한 컬럼과 테이블이 포함되어 있다.
+- **기존 B용 DB**에서는 `career_dev`를 선택하고 `users.token_version`과 `password_reset`이 모두 없을 때만 [b-password-reset.sql](../db/b-password-reset.sql)을 한 번 실행한다. 둘 다 있으면 추가 작업이 없다. 하나만 있으면 누락된 항목의 SQL문만 실행한다.
+
+로그인할 때도 `users.token_version`을 읽으므로 **서버를 교체하기 전에 DB부터 적용**한다.
 
 | ERD 대상 | 타입과 제약 | 의미 |
 |---|---|---|

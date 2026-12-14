@@ -47,7 +47,17 @@ CREATE TABLE `users` (
 	`name`	VARCHAR(50)	NOT NULL	COMMENT '회원 이름',
 	`created_at`	DATETIME	NOT NULL	DEFAULT CURRENT_TIMESTAMP	COMMENT '가입 일시',
     `deactivated_at` DATETIME NULL COMMENT '회원 탈퇴 일시',
+    `token_version` BIGINT NOT NULL DEFAULT 0 COMMENT '비밀번호 재설정 시 증가하는 인증 버전',
 	CONSTRAINT `uq_users_email` UNIQUE (`email`)
+);
+
+CREATE TABLE password_reset (
+    token_hash BINARY(32) NOT NULL PRIMARY KEY COMMENT '일회용 토큰의 SHA-256 해시',
+    user_id BIGINT NOT NULL COMMENT '재설정 대상 회원',
+    expires_at DATETIME NOT NULL COMMENT '링크 만료 시각 (UTC)',
+    used_at DATETIME NULL COMMENT '링크 사용 또는 무효화 시각 (UTC)',
+    CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+    INDEX idx_password_reset_user_expires (user_id, expires_at)
 );
 
 CREATE TABLE `revoked_access_tokens` (
