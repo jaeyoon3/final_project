@@ -58,7 +58,9 @@ cd final_project
 
 ## 기업 검색 성능 측정
 
-법인 120,258곳에서 검색어 4개를 각 25회 조회했다. ‘삼성전자’의 목록 SQL p95는 현재 139.67ms, 이름·ID를 먼저 찾는 후보는 44.51ms였다. 한 글자인 ‘전’에서는 0.57ms에서 0.93ms로 늘었고 전체 건수 조회만 41.17ms가 걸렸다. 현재 API의 삼성전자 응답 p95는 동시 요청 1개에서 188.56ms였다. 다음 단계는 페이지와 필터에서도 결과가 같은지 확인한 뒤 후보 API의 응답시간을 비교하는 것이다. [전체 수치와 측정 방법](backend/docs/integration/company-search-benchmark.md)
+같은 법인 120,258곳에서 현재 API와 후보 API에 검색 조건 8가지를 보냈다. 두 차례 실험의 **본측정 2,560건에서 오류와 응답 차이 0건**이었다. ‘삼성전자’ 단일 요청의 p95는 179.22 → 84.92ms, 새 JVM에서 반복했을 때 181.90 → 88.88ms였다. 공시 필터를 켠 검색에서는 두 번 모두 후보의 p95가 늘어 제품 검색은 기존 매퍼를 유지한다. 별도 실험에서는 **검색 도중 앞쪽에 법인 하나가 추가되면 두 API 모두 다음 페이지에 직전 기업이 다시 나오는 문제**를 재현했다.
+
+[8개 조건의 응답시간·검색 정확성·UX 검토](backend/docs/integration/company-search-http-comparison.md) · [측정 재현 방법](backend/tests/performance/README.md) · [초기 SQL 실험](backend/docs/integration/company-search-benchmark.md)
 
 ## 통합 검증 결과
 

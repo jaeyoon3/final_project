@@ -1,0 +1,325 @@
+{
+  "measured_on": "2026-12-14",
+  "result": "pass",
+  "scope": "Local HTTP contract on fixed datasets (no writes during comparison)",
+  "variants": [
+    "current",
+    "candidate"
+  ],
+  "scenarios_per_dataset": 26,
+  "http_requests_compared": 104,
+  "directory_population_checks": {
+    "populated_region_code": 0,
+    "news_articles": 0,
+    "dart_report_rows": 3,
+    "companies_with_dart_reports": 2,
+    "dart_profile_rows": 1,
+    "fsc_profile_rows": 1
+  },
+  "datasets": [
+    {
+      "dataset": "directory",
+      "companies": 120258,
+      "same_name": "대원산업",
+      "same_name_count": 9,
+      "comparisons": 26,
+      "status_and_full_json_equal": true,
+      "all_success_pages_match_mysql_total_and_ordered_ids": true,
+      "cases": {
+        "default": {
+          "http": 200,
+          "total": 120258,
+          "returned": 20
+        },
+        "blank": {
+          "http": 200,
+          "total": 120258,
+          "returned": 20
+        },
+        "trimmed": {
+          "http": 200,
+          "total": 15,
+          "returned": 15
+        },
+        "tie_left": {
+          "http": 200,
+          "total": 15,
+          "returned": 1,
+          "id": 2248
+        },
+        "tie_right": {
+          "http": 200,
+          "total": 15,
+          "returned": 1,
+          "id": 8602
+        },
+        "last": {
+          "http": 200,
+          "total": 15,
+          "returned": 1
+        },
+        "past_last": {
+          "http": 200,
+          "total": 15,
+          "returned": 0
+        },
+        "max_page": {
+          "http": 200,
+          "total": 120258,
+          "returned": 0
+        },
+        "percent_literal": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "underscore_literal": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "200_codepoints": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "region": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "profile": {
+          "http": 200,
+          "total": 1,
+          "returned": 1
+        },
+        "report": {
+          "http": 200,
+          "total": 2,
+          "returned": 2
+        },
+        "news": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "region_news": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "region_report": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "all_filters": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "negative_page": {
+          "http": 400,
+          "field": "page"
+        },
+        "nonnumeric_page": {
+          "http": 400,
+          "field": "page"
+        },
+        "overflow_page": {
+          "http": 400,
+          "field": "page"
+        },
+        "size_zero": {
+          "http": 400,
+          "field": "size"
+        },
+        "size_large": {
+          "http": 400,
+          "field": "size"
+        },
+        "201_codepoints": {
+          "http": 400,
+          "field": "keyword"
+        },
+        "bad_region": {
+          "http": 400,
+          "field": "region"
+        },
+        "bad_type": {
+          "http": 400,
+          "field": "infoType"
+        }
+      }
+    },
+    {
+      "dataset": "synthetic",
+      "companies": 4,
+      "same_name": "가상산업",
+      "same_name_count": 3,
+      "comparisons": 26,
+      "status_and_full_json_equal": true,
+      "all_success_pages_match_mysql_total_and_ordered_ids": true,
+      "cases": {
+        "default": {
+          "http": 200,
+          "total": 4,
+          "returned": 4
+        },
+        "blank": {
+          "http": 200,
+          "total": 4,
+          "returned": 4
+        },
+        "trimmed": {
+          "http": 200,
+          "total": 3,
+          "returned": 3
+        },
+        "tie_left": {
+          "http": 200,
+          "total": 3,
+          "returned": 1,
+          "id": 71
+        },
+        "tie_right": {
+          "http": 200,
+          "total": 3,
+          "returned": 1,
+          "id": 72
+        },
+        "last": {
+          "http": 200,
+          "total": 3,
+          "returned": 1
+        },
+        "past_last": {
+          "http": 200,
+          "total": 3,
+          "returned": 0
+        },
+        "max_page": {
+          "http": 200,
+          "total": 4,
+          "returned": 0
+        },
+        "percent_literal": {
+          "http": 200,
+          "total": 1,
+          "returned": 1
+        },
+        "underscore_literal": {
+          "http": 200,
+          "total": 1,
+          "returned": 1
+        },
+        "200_codepoints": {
+          "http": 200,
+          "total": 0,
+          "returned": 0
+        },
+        "region": {
+          "http": 200,
+          "total": 2,
+          "returned": 2
+        },
+        "profile": {
+          "http": 200,
+          "total": 2,
+          "returned": 2
+        },
+        "report": {
+          "http": 200,
+          "total": 2,
+          "returned": 2
+        },
+        "news": {
+          "http": 200,
+          "total": 1,
+          "returned": 1
+        },
+        "region_news": {
+          "http": 200,
+          "total": 1,
+          "returned": 1
+        },
+        "region_report": {
+          "http": 200,
+          "total": 1,
+          "returned": 1
+        },
+        "all_filters": {
+          "http": 200,
+          "total": 1,
+          "returned": 1
+        },
+        "negative_page": {
+          "http": 400,
+          "field": "page"
+        },
+        "nonnumeric_page": {
+          "http": 400,
+          "field": "page"
+        },
+        "overflow_page": {
+          "http": 400,
+          "field": "page"
+        },
+        "size_zero": {
+          "http": 400,
+          "field": "size"
+        },
+        "size_large": {
+          "http": 400,
+          "field": "size"
+        },
+        "201_codepoints": {
+          "http": 400,
+          "field": "keyword"
+        },
+        "bad_region": {
+          "http": 400,
+          "field": "region"
+        },
+        "bad_type": {
+          "http": 400,
+          "field": "infoType"
+        }
+      }
+    }
+  ],
+  "additional_offset_observation": {
+    "scope": "Additional experiment on the disposable fixture only, after all fixed-dataset cases",
+    "http_requests": 4,
+    "variants": [
+      "baseline",
+      "candidate"
+    ],
+    "keyword": "가상산업",
+    "size": 1,
+    "first_page_before_insert": {
+      "page": 0,
+      "ids": [
+        71
+      ],
+      "total": 3
+    },
+    "inserted_name": "0가상산업",
+    "inserted_company_id": 74,
+    "db_order_after_insert": [
+      74,
+      71,
+      72,
+      73
+    ],
+    "second_page_after_insert": {
+      "page": 1,
+      "ids": [
+        71
+      ],
+      "total": 4
+    },
+    "same_company_seen_twice": true,
+    "complete_responses_equal_between_variants": true
+  }
+}
