@@ -50,21 +50,51 @@ public class CompanySearchController {
                        @RequestParam(required = false) String infoType,
                        @RequestParam(defaultValue = "0") int page,
                        @RequestParam(defaultValue = "20") int size) {
+        String term = normalizeKeyword(keyword);
+        if (page < 0) throw new InvalidField("page");
+        return service.search(filter(term, region, infoType, size), page, size);
+    }
+
+    @GetMapping("/scroll")
+    @Operation(operationId = "scrollCompanies", summary = "기업 검색 이어보기",
+            description = "첫 요청은 cursor를 생략합니다. 더 보려면 같은 검색어·지역·자료 유형·size와 nextCursor를 전달하세요. "
+                    + "기업명과 ID 순서로 이어 읽으며 전체 건수는 계산하지 않습니다. 커서 오류 시 첫 요청부터 다시 시작하세요.",
+            responses = {
+                @ApiResponse(responseCode = "200", description = "기업 목록과 다음 커서", useReturnTypeSchema = true),
+                @ApiResponse(responseCode = "400", description = "검색 조건이나 커서 오류",
+                        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+            })
+    public CompanySearchService.ScrollPage scroll(
+            @Parameter(description = "회사명 부분 일치", schema = @Schema(maxLength = 200))
+            @RequestParam(defaultValue = "") String keyword,
+            @Parameter(description = "두 자리 시·도 코드") @RequestParam(required = false) String region,
+            @Parameter(description = "보유 자료 유형", schema = @Schema(allowableValues = {"PROFILE", "DISCLOSURE", "NEWS"}))
+            @RequestParam(required = false) String infoType,
+            @Parameter(description = "한 번에 읽을 기업 수", schema = @Schema(minimum = "1", maximum = "100"))
+            @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "직전 응답의 nextCursor", schema = @Schema(maxLength = CompanySearchCursor.MAX_LENGTH))
+            @RequestParam(required = false) String cursor) {
+        return service.scroll(filter(normalizeKeyword(keyword), region, infoType, size), size, cursor);
+    }
+
+    private String normalizeKeyword(String keyword) {
         String term = keyword.strip();
         if (term.codePointCount(0, term.length()) > 200) throw new InvalidField("keyword");
-        if (page < 0) throw new InvalidField("page");
+        return term;
+    }
+
+    private CompanyMapper.Filter filter(String term, String region, String infoType, int size) {
         if (size < 1 || size > 100) throw new InvalidField("size");
         if (region != null && !REGIONS.contains(region)) throw new InvalidField("region");
         if (infoType != null && !TYPES.contains(infoType)) throw new InvalidField("infoType");
-        var filter = new CompanyMapper.Filter(term, region, infoType);
-        return service.search(filter, page, size);
+        return new CompanyMapper.Filter(term, region, infoType);
     }
 
     private static class InvalidField extends RuntimeException {
         InvalidField(String field) { super(field); }
     }
 
-    @ExceptionHandler({InvalidField.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({InvalidField.class, CompanySearchCursor.InvalidCursor.class, MethodArgumentTypeMismatchException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiError invalidInput(Exception ex) {
         String field = ex instanceof MethodArgumentTypeMismatchException mismatch ? mismatch.getName() : ex.getMessage();

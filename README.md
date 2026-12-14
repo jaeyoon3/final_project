@@ -58,6 +58,8 @@ cd final_project
 
 ## 기업 검색 성능 측정
 
+검색 화면이 **다음 결과**를 보여 줄 때는 `GET /api/v1/companies/scroll`을 사용한다. 첫 요청에는 검색 조건과 `size`를 보내고, 다음 요청에는 같은 조건과 응답의 `nextCursor`를 보낸다. `hasNext=false`이면 마지막이다. 검색 조건을 바꾸면 기존 커서를 버린다. **전체 건수**나 **페이지 번호로 바로 이동**하는 화면에서는 `GET /api/v1/companies?page=…`를 사용한다. [이어보기 사용법과 수정 전후 Swagger 캡처](backend/docs/integration/company-search-cursor.md)
+
 같은 법인 120,258곳에서 현재 API와 후보 API에 검색 조건 8가지를 보냈다. 두 차례 실험의 **본측정 2,560건에서 오류와 응답 차이 0건**이었다. ‘삼성전자’ 단일 요청의 p95는 179.22 → 84.92ms, 새 JVM에서 반복했을 때 181.90 → 88.88ms였다. 공시 필터를 켠 검색에서는 두 번 모두 후보의 p95가 늘어 제품 검색은 기존 매퍼를 유지한다. 별도 실험에서는 **검색 도중 앞쪽에 법인 하나가 추가되면 두 API 모두 다음 페이지에 직전 기업이 다시 나오는 문제**를 재현했다.
 
 [8개 조건의 응답시간·검색 정확성·UX 검토](backend/docs/integration/company-search-http-comparison.md) · [측정 재현 방법](backend/tests/performance/README.md) · [초기 SQL 실험](backend/docs/integration/company-search-benchmark.md)

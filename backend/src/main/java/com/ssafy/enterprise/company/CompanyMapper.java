@@ -10,8 +10,10 @@ public interface CompanyMapper {
     record Company(long companyId, String name, String corpCode, String address,
                    String industryCode, String homepage) {}
     record Filter(String keyword, String region, String infoType) {}
+    record SearchAfter(String name, long companyId) {}
 
     void upsert(@Param("rows") List<Entry> rows);
     List<Company> search(@Param("filter") Filter filter, @Param("offset") long offset, @Param("size") int size);
+    List<Company> scroll(@Param("filter") Filter filter, @Param("after") SearchAfter after, @Param("limit") int limit);
     long count(@Param("filter") Filter filter);
 }
