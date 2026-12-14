@@ -1,0 +1,73 @@
+{
+  "codeCommit": "91cce95ef5e4df37ebe3124082e20d7355c706a3",
+  "company": "삼성전자",
+  "filingSourceIds": [
+    2,
+    7
+  ],
+  "applicationSetup": "C SQL fixture",
+  "gradle": {
+    "tests": 150,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "runs": [
+    {
+      "storageMode": "default",
+      "rootRelativeToBackend": "local-data/documents",
+      "otherRootRelativeToBackend": ".local/verification/custom-pdf-store",
+      "guideStorageRootExported": false,
+      "legacyStorageDirExported": false,
+      "documentId": 7,
+      "applicationId": 1950619572922,
+      "uploadStatus": 201,
+      "createStatus": 201,
+      "getStatus": 200,
+      "repeatGetStatus": 200,
+      "anonymousGuideStatus": 401,
+      "otherOwnerGuideStatus": 404,
+      "savedRowsForApplication": 1,
+      "responseJsonEqual": true,
+      "canonicalResponseSha256": "026373d95882b57a56c697b70867b33f3f1ea18ccb2a392885211e6cfcd4a652",
+      "storedRelativeFilename": "career-pdf-2592067167321626534.pdf",
+      "storedBytesMatchUpload": true,
+      "absentFromOtherStorage": true,
+      "pdfSha256": "6e5a6f1bc9badf08c2dce89721db1d9744626c1912307249995c33fe6cb48a9e",
+      "generatedAt": "2026-12-14T06:02:22Z",
+      "guideId": 3628257280939197,
+      "model": "gpt-6-luna",
+      "guidePdfSha256": "6e5a6f1bc9badf08c2dce89721db1d9744626c1912307249995c33fe6cb48a9e",
+      "guidePdfPageCount": 1,
+      "persistedJsonVerified": true
+    },
+    {
+      "storageMode": "custom",
+      "rootRelativeToBackend": ".local/verification/custom-pdf-store",
+      "otherRootRelativeToBackend": "local-data/documents",
+      "guideStorageRootExported": true,
+      "legacyStorageDirExported": false,
+      "documentId": 8,
+      "applicationId": 15305585818246,
+      "uploadStatus": 201,
+      "createStatus": 201,
+      "getStatus": 200,
+      "repeatGetStatus": 200,
+      "anonymousGuideStatus": 401,
+      "otherOwnerGuideStatus": 404,
+      "savedRowsForApplication": 1,
+      "responseJsonEqual": true,
+      "canonicalResponseSha256": "9f979ff318857bea3ccc2decfd08831443377638c3970ac830bfa71ae5aaf528",
+      "storedRelativeFilename": "career-pdf-8105946665991554386.pdf",
+      "storedBytesMatchUpload": true,
+      "absentFromOtherStorage": true,
+      "pdfSha256": "6e5a6f1bc9badf08c2dce89721db1d9744626c1912307249995c33fe6cb48a9e",
+      "generatedAt": "2026-12-14T06:02:24Z",
+      "guideId": 391684172554637,
+      "model": "gpt-6-luna",
+      "guidePdfSha256": "6e5a6f1bc9badf08c2dce89721db1d9744626c1912307249995c33fe6cb48a9e",
+      "guidePdfPageCount": 1,
+      "persistedJsonVerified": true
+    }
+  ]
+}

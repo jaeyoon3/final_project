@@ -2,6 +2,8 @@
 
 가이드 생성과 조회를 처음 사용하는 팀원은 [팀 공유 요약본](guide-http-summary.md)에서 각 기능의 화면, 통과 결과, 사용 순서를 확인할 수 있다. 구현과 저장 결과를 검토할 때는 [팀 공유 상세본](guide-http.md)을 참고한다. 아래는 HTTP API를 연결하기 전의 CLI 검증 기록이다.
 
+PDF 저장 위치가 바뀐 뒤의 검증은 [기본·지정 경로 결과와 통합 과정](pdf-storage.md)에서 확인할 수 있다.
+
 2026년 12월 14일, 삼성전자 공시 두 건과 합성 포트폴리오 PDF 한 장으로 실제 GMS 가이드를 만들었다. MySQL에서 다시 읽은 결과 JSON이 생성 시 반환한 JSON 본문과 일치했다. 반환 객체에 추가되는 `guideId`는 테이블의 기본키로 대조했다.
 
 | 구간 | 실행 경로 | 확인한 결과 |
@@ -62,7 +64,7 @@ export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
 공유용 브랜치를 처음 받은 팀원은 위 웹 서버를 켜 둔 채 다른 터미널의 `backend`에서 아래 명령을 실행한다. 실행마다 가상 기업과 공시 두 건을 넣고, 회원가입·PDF 업로드·공시 비교 조회·모의 모델 호출·가이드 저장 및 재조회를 검증한다. 공시 수집 단계는 미리 저장해 둔 합성 자료로 대신한다. 개인 DB와 외부 API 키는 필요하지 않다. 합성 회원·문서·가이드는 결과를 확인할 수 있도록 전용 통합 DB에 남긴다.
 
 ```sh
-python3 tests/integration_abd.py --fixture --storage .local/verification/documents
+python3 tests/integration_abd.py --fixture
 ```
 
 실제 삼성전자 표본으로 검증하려면 삼성전자 자료가 들어 있는 기존 A 개발 DB를 띄우고, `./dev/integration-db seed-samsung <기존-A-backend-절대경로>`로 표본을 한 번 복사한다. 기존 표본이 있으면 보존한다.
@@ -72,7 +74,7 @@ python3 tests/integration_abd.py --fixture --storage .local/verification/documen
 삼성전자 표본을 준비한 뒤에는 아래 명령으로 합성 회원·PDF와 저장된 공시를 사용해 모의 모델 경로를 재검증한다. 결과와 반환 JSON은 `.local/abd-runs/` 아래에 저장된다.
 
 ```sh
-python3 tests/integration_abd.py --storage .local/verification/documents
+python3 tests/integration_abd.py
 ```
 
 실제 GMS 호출까지 재검증하려면 위 명령에 `--live-key-file <개인-env-파일>`을 추가한다. 모의 호출이 성공하면 같은 입력으로 실제 모델을 한 번 호출한다. 웹·DB 인증 정보와 업로드 원본은 각자의 로컬 보관함에 둔다.

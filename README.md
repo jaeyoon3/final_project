@@ -6,9 +6,31 @@
 
 | 검증 범위 | 결과 | 아래에서 확인할 내용 |
 | --- | --- | --- |
+| 기본·지정 PDF 저장 경로 | 두 경로에서 새로 업로드·생성·재조회 통과 | [캡처·코드 변경·사용 방법](#pdf-저장-경로-통합-검증) |
 | Spring Boot 자동 테스트 | 단위 **69/69**, 통합 **81/81** 통과 · 실패·건너뜀 0 | [기능별 캡처와 개별 테스트 150건](#자동-테스트-150건) |
 | 기업 데이터 회귀 테스트 | 독립 MySQL에서 시나리오 **6/6** 통과 | [공시 정정·기업 식별·재무·분석·장애 복구](#기업-데이터-회귀-테스트) |
 | 서비스 전체 흐름 | 실제 GMS로 생성한 결과와 MySQL 재조회 일치 | [가이드 생성·조회 및 내부 실행 검증](#서비스-전체-흐름) |
+
+## PDF 저장 경로 통합 검증
+
+삼성전자 공시와 새로 업로드한 포트폴리오 PDF로 실제 GMS 가이드를 생성했다. 기본 폴더와 직접 지정한 폴더에서 각각 서버를 실행해 **업로드한 원본 → 가이드 생성 → 저장 결과 두 번 조회**를 확인했다.
+
+| PDF 저장 폴더 (backend 기준) | 문서 ID | 가이드 ID | 업로드 → 생성 → 조회 2회 |
+| --- | ---: | ---: | --- |
+| 기본 `local-data/documents` | 7 | `3628257280939197` | 201 → 201 → 200 · 200 |
+| 직접 지정 `.local/verification/custom-pdf-store` | 8 | `391684172554637` | 201 → 201 → 200 · 200 |
+
+![기본 폴더의 PDF 업로드, 가이드 생성·재조회 결과](backend/docs/integration/test-captures/pdf-storage-default.png)
+
+![지정 폴더의 PDF 업로드, 가이드 생성·재조회 결과](backend/docs/integration/test-captures/pdf-storage-custom.png)
+
+**통과 결과** · 두 실행 모두 원본 PDF 해시가 가이드에 기록된 값과 일치했다. 생성·재조회 응답과 MySQL 저장값을 대조했고, 각 파일은 지정된 보관함 한 곳에서만 발견됐다. 변경 후 기존 Gradle 테스트도 150/150건 통과했다. [검증값과 해시](backend/docs/integration/pdf-storage-evidence.json)
+
+**코드 변경** · B의 저장 경로 변경을 병합하고, 통합 실행기에서 이전 폴더를 강제로 지정하던 코드를 제거했다. 업로드와 가이드가 같은 Spring 설정을 사용한다. [변경 전후와 통합 과정](backend/docs/integration/pdf-storage.md#코드-변경과-통합)
+
+![저장 경로 설정과 통합 실행기 변경 코드](backend/docs/integration/test-captures/pdf-storage-diff.png)
+
+**사용 방법** · 기본 실행은 `./dev/integration-run guide-api`이고, 다른 폴더를 쓸 때는 서버를 시작하기 전에 `GUIDE_STORAGE_ROOT`를 지정한다. [두 경로를 재현하는 명령](backend/docs/integration/pdf-storage.md#팀원이-다시-실행하는-방법)
 
 ## 전체 테스트 실행
 
@@ -67,7 +89,7 @@ HTTP API 연결에 앞서 B의 파일 보관함, A의 공시 비교, D의 생성
 **사용 방법** · `./dev/integration-run web`으로 18194 서버를 띄운 뒤 다른 터미널에서 아래 명령을 실행한다. 이 명령은 합성 회원·PDF·공시와 로컬 모의 모델을 사용하므로 외부 키 없이 실행할 수 있다.
 
 ```sh
-python3 tests/integration_abd.py --fixture --storage .local/verification/documents
+python3 tests/integration_abd.py --fixture
 ```
 
 ## 자동 테스트 150건
