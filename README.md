@@ -34,7 +34,7 @@ MySQL은 기본 `127.0.0.1:3306`, 웹은 `127.0.0.1:18196`을 사용한다. 설�
 | 환경 | 확인한 결과 |
 | --- | --- |
 | macOS · MySQL 9.7.4 | 공백이 있는 새 체크아웃에서 전용 계정으로 두 번 실행했다. 공시 1건의 ID와 원문 SHA-256이 같았고 중간에 추가한 기업도 남았다. 일반 모드에서는 Swagger와 XML을 각각 두 번 열고, Ctrl+C 후 서버 종료와 포트 해제를 확인했다. |
-| Windows Server 2025 · GitHub Actions | 빈 네이티브 MySQL에서 PowerShell로 두 번 실행했다. 두 번 모두 검색·상세·공시 XML·Swagger를 열었고 중간에 추가한 기업과 샘플 공시 ID가 보존됐다. [Windows 실행 로그](https://github.com/jaeyoon3/final_project/actions/runs/49235403872) |
+| Windows Server 2025 · GitHub Actions | 빈 네이티브 MySQL에서 PowerShell 7로 첫 실행, 기본 Windows PowerShell 5.1로 재실행했다. 두 셸에서 검색·상세·공시 XML·Swagger 조회와 한글 성공 문구를 확인했다. 중간에 추가한 기업과 샘플 공시 ID도 유지됐다. [Windows 실행 로그](https://github.com/jaeyoon3/final_project/actions/runs/49236118276) |
 | 백엔드 회귀 | 통합 전용 MySQL을 사용하는 Gradle 테스트 150건 통과, 실패·건너뜀 0건. |
 
 아래는 macOS의 임시 포트에서 Swagger로 연습 기업 상세를 조회한 화면이다. 응답 코드 200과 저장된 공시의 `rceptNo`, `originalUrl`을 확인할 수 있다.
