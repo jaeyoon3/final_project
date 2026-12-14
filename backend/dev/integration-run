@@ -17,8 +17,7 @@ connection = dict(line.split("=", 1) for line in db.read_text().splitlines() if 
 if connection.get("DB_URL", "").split("?", 1)[0] != "jdbc:mysql://127.0.0.1:33318/career_integration":
     sys.exit("Expected career_integration on 127.0.0.1:33318")
 private = root / ".local/verification"
-documents = private / "documents"
-documents.mkdir(parents=True, exist_ok=True)
+private.mkdir(parents=True, exist_ok=True)
 config = private / "runtime.env"
 with (private / "runtime.lock").open("a") as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
@@ -28,7 +27,6 @@ with (private / "runtime.lock").open("a") as lock:
         temporary.write_text(f"JWT_SECRET_BASE64={secret}\n")
         temporary.replace(config)
     os.environ["JWT_SECRET_BASE64"] = config.read_text().strip().split("=", 1)[1]
-os.environ["DOCUMENT_STORAGE_DIR"] = str(documents)
 os.environ["SERVER_ADDRESS"] = "127.0.0.1"
 os.environ["SERVER_PORT"] = "18194"
 if sys.argv[1:] in (["web"], ["guide-api"]):

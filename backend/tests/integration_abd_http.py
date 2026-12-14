@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from integration_abd import BACKEND, api, check, create_input, sql, verify_saved_guide
+from integration_abd import BACKEND, api, check, create_input, default_storage, sql, verify_saved_guide
 
 
 def write_json(path, value):
@@ -21,7 +21,8 @@ def write_json(path, value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=18195)
-    parser.add_argument('--storage', type=Path, default=BACKEND / '.local/verification/documents')
+    parser.add_argument('--storage', type=Path, default=default_storage(), help='PDF directory used by the web server')
+    parser.add_argument('--other-storage', type=Path, help='Second directory that must not receive this uploaded PDF')
     parser.add_argument('--fixture', action='store_true', help='Use separate synthetic company filings')
     args = parser.parse_args()
     os.umask(0o077)
@@ -33,6 +34,8 @@ def main():
           and 'get' in spec.get('/api/v1/guides/{guide_id}', {}), 'Guide HTTP API unavailable')
 
     storage = args.storage.resolve()
+    other_storage = args.other_storage.resolve() if args.other_storage else None
+    check(other_storage != storage, 'The two storage roots must be different')
     payload, _, evidence, token, second_token = create_input(storage, args.fixture, http)
     # The server resolves the original file from the owned document link.
     payload['user_document'] = {'document_id': evidence['documentId'], 'file_ref': 'F1'}
@@ -59,6 +62,11 @@ def main():
     http(get, expect=401)
     http(get, token=second_token, expect=404)
     check(sql(count_query) == '1', 'Unexpected number of saved guides after retrieval')
+
+    if other_storage is not None:
+        check(not os.path.lexists(other_storage / evidence['storedRelativeFilename']),
+              'Uploaded PDF also exists in the other storage root')
+        evidence['absentFromOtherStorage'] = True
 
     canonical = json.dumps(created, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
     evidence.update(

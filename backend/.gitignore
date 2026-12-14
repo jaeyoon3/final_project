@@ -50,3 +50,4 @@ __pycache__/
 *.pyc
 .DS_Store
 /local-documents/
+/local-data/documents/

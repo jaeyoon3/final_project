@@ -1,7 +1,8 @@
 """Exercise B's HTTP API, A's saved filing comparison, and D's real guide runner.
 
 Start the integrated web server and dev/integration-db, then run
-python3 tests/integration_abd.py --storage <same directory the web server uses>
+python3 tests/integration_abd.py
+For a custom server root, export GUIDE_STORAGE_ROOT in both terminals or pass --storage.
 Add --fixture to use synthetic filings without a Samsung data import.
 Pass --live-key-file <private env file> explicitly for a single GMS run after the stub.
 """
@@ -27,6 +28,12 @@ ROLE = 'Backend Engineer'
 POSTING = 'Design Java and MySQL APIs. Explain your experience with retries and automated tests.'
 FILENAME = 'synthetic-portfolio.pdf'
 QUOTE = 'Built a Java order API with MySQL and idempotency keys.'
+
+
+def default_storage():
+    # The launcher starts Spring in backend, including when the configured path is relative.
+    folder = os.environ.get('GUIDE_STORAGE_ROOT', os.environ.get('DOCUMENT_STORAGE_DIR', 'local-data/documents'))
+    return BACKEND / folder
 
 
 def check(condition, message):
@@ -110,7 +117,9 @@ def create_input(storage, fixture, http=api):
     http(path, token=second_token, expect=404)
     stored = json.loads(sql(f"SELECT JSON_OBJECT('owner', user_id, 'name', file_name, 'path', file_path) FROM documents WHERE document_id={doc_id};"))
     check(stored['owner'] == user and stored['name'] == FILENAME, 'Document ownership or name mismatch')
-    local_file = (storage / stored['path']).resolve()
+    relative_name = stored['path']
+    check(bool(relative_name) and Path(relative_name).name == relative_name, 'Expected a storage-relative filename')
+    local_file = (storage / relative_name).resolve()
     check(local_file.is_relative_to(storage) and local_file.read_bytes() == pdf, 'Stored B bytes mismatch')
 
     if fixture:
@@ -152,6 +161,7 @@ def create_input(storage, fixture, http=api):
                     userId=user, documentId=doc_id, companyId=company_id, applicationId=application,
                     comparisonId=report['comparisonId'], sourceId=report['sourceId'], previousSourceId=report['previousSourceId'],
                     receipt=report['receipt'], sourceUrl=report['sourceUrl'], disclosureIssueCount=len(comparison['issues']),
+                    uploadStatus=201, storedRelativeFilename=relative_name, storedBytesMatchUpload=True,
                     pdfSha256=hashlib.sha256(pdf).hexdigest(), anonymousDocumentStatus=401, otherOwnerDocumentStatus=404,
                     applicationCreation='C SQL fixture', guideCreation='D GuideDemoRunner')
     return payload, pdf, evidence, token, second_token
@@ -216,7 +226,7 @@ def run_d(jar, storage, run_dir, payload, evidence, key, model, *, stub=None):
     runtime = env_file(private_runtime) if private_runtime.is_file() else {}
     proc_env = {**os.environ, **runtime, **db, 'DB_USERNAME': db['DB_USER'], 'GMS_KEY': key, 'GMS_MODEL': model,
                 'GUIDE_INPUT': str(input_file), 'GUIDE_OUTPUT': str(output_file),
-                'GUIDE_STORAGE_ROOT': str(storage), 'DOCUMENT_STORAGE_DIR': str(storage)}
+                'GUIDE_STORAGE_ROOT': str(storage)}
     java = Path(os.environ['JAVA_HOME']) / 'bin/java' if os.environ.get('JAVA_HOME') else 'java'
     cmd = [str(java), '-jar', str(jar), '--spring.profiles.active=gms,mysql,gms-guide-demo',
            '--spring.main.web-application-type=none', '--integration.guide.linked-document=true']
@@ -253,7 +263,7 @@ def verify_saved_guide(result, payload, evidence, mode):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fixture', action='store_true', help='Create a separate synthetic company and saved comparison in career_integration')
-    parser.add_argument('--storage', type=Path, required=True)
+    parser.add_argument('--storage', type=Path, default=default_storage(), help='PDF directory used by the web server')
     parser.add_argument('--jar', type=Path)
     parser.add_argument('--live-key-file', type=Path)
     parser.add_argument('--live-model', default='gpt-6-luna')
