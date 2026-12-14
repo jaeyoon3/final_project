@@ -29,6 +29,18 @@ MySQL은 기본 `127.0.0.1:3306`, 웹은 `127.0.0.1:18196`을 사용한다. 설�
 
 같은 이름의 DB에 기존 테이블이 있고 실행 기록이 없으면 초기화가 중단된다. 프로젝트용 MySQL 인스턴스를 지정하거나 기존 DB의 용도를 먼저 확인한다. 실제 GMS로 PDF 가이드를 생성하는 절차는 [서비스 전체 흐름](#서비스-전체-흐름)에 있다.
 
+### 첫 실행과 재실행 검증
+
+| 환경 | 확인한 결과 |
+| --- | --- |
+| macOS · MySQL 9.7.4 | 공백이 있는 새 체크아웃에서 전용 계정으로 두 번 실행했다. 공시 1건의 ID와 원문 SHA-256이 같았고 중간에 추가한 기업도 남았다. 일반 모드에서는 Swagger와 XML을 각각 두 번 열고, Ctrl+C 후 서버 종료와 포트 해제를 확인했다. |
+| Windows Server 2025 · GitHub Actions | 빈 네이티브 MySQL에서 PowerShell로 두 번 실행했다. 두 번 모두 검색·상세·공시 XML·Swagger를 열었고 중간에 추가한 기업과 샘플 공시 ID가 보존됐다. [Windows 실행 로그](https://github.com/jaeyoon3/final_project/actions/runs/49235403872) |
+| 백엔드 회귀 | 통합 전용 MySQL을 사용하는 Gradle 테스트 150건 통과, 실패·건너뜀 0건. |
+
+아래는 macOS의 임시 포트에서 Swagger로 연습 기업 상세를 조회한 화면이다. 응답 코드 200과 저장된 공시의 `rceptNo`, `originalUrl`을 확인할 수 있다.
+
+![연습 기업 상세 조회와 공시 원문 주소](backend/docs/integration/test-captures/team-quickstart-swagger.png)
+
 ## 기업 검색 성능 측정
 
 법인 120,258곳에서 검색어 4개를 각 25회 조회했다. ‘삼성전자’의 목록 SQL p95는 현재 139.67ms, 이름·ID를 먼저 찾는 후보는 44.51ms였다. 한 글자인 ‘전’에서는 0.57ms에서 0.93ms로 늘었고 전체 건수 조회만 41.17ms가 걸렸다. 현재 API의 삼성전자 응답 p95는 동시 요청 1개에서 188.56ms였다. 다음 단계는 페이지와 필터에서도 결과가 같은지 확인한 뒤 후보 API의 응답시간을 비교하는 것이다. [전체 수치와 측정 방법](backend/docs/integration/company-search-benchmark.md)
