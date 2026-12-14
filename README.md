@@ -2,11 +2,13 @@
 
 지원자가 올린 포트폴리오 PDF와 지원 기업의 공시를 바탕으로 추천 경험과 면접 질문을 만든다. 이 브랜치에서는 **B의 로그인·문서 업로드 → A의 기업 검색·공시 비교 → D의 가이드 생성·저장·조회**를 한 서버에서 검증했다. C의 지원 건 생성과 문서 연결은 테스트 SQL로 준비했다.
 
-[가이드 사용 요약](backend/docs/integration/guide-http-summary.md) · [요청·응답 및 DB 대조 상세본](backend/docs/integration/guide-http.md) · [기업 데이터 API 명세](backend/docs/company-data/companies.openapi.yaml)
+## QuickStart
 
-## 팀원용 첫 실행
+**목표**　내 컴퓨터의 Swagger에서 연습 기업을 검색하고 저장된 공시 XML을 열어 본다. 샘플에는 OpenDART·금융위·GMS 키가 필요 없다. Git, JDK 21, 실행 중인 로컬 MySQL을 준비한다. 첫 실행 때 Gradle Wrapper가 인터넷에서 빌드 도구와 의존성을 받는다.
 
-로컬 MySQL을 켜고 JDK 21을 준비한다. 처음이라면 아래 명령으로 팀 실행 도구가 있는 브랜치를 받는다. Gradle은 저장소의 Wrapper가 받으므로 첫 실행에는 인터넷 연결이 필요하다.
+### 팀원용 첫 실행
+
+처음 받는 팀원은 다음 두 줄을 실행한다. 이미 `feat/team-quickstart`를 사용한다면 기존 저장소의 루트에서 `git pull --ff-only`로 업데이트한 뒤 아래 실행 명령으로 넘어간다.
 
 ```sh
 git clone --branch feat/team-quickstart https://github.com/jaeyoon3/final_project.git
@@ -18,16 +20,29 @@ cd final_project
 | macOS 터미널 | `./dev/start` |
 | Windows PowerShell | `.\dev\start.ps1` |
 
-로컬 MySQL 계정의 비밀번호를 입력하면 `career_team_dev` DB와 연습 기업·공시가 준비된다. 기본 계정은 `root`다. 다른 계정도 이 DB를 만들고 테이블을 구성하고 읽고 쓸 권한이 있으면 사용할 수 있다. **샘플 기업을 열 때는 Docker 설치나 OpenDART·금융위·GMS 키 발급이 필요 없다.**
+터미널에 로컬 MySQL 비밀번호를 입력한다. 입력한 글자는 화면에 표시되지 않는다. 기본 계정은 `root`이며, `career_team_dev`를 생성하고 테이블을 구성하고 읽고 쓸 권한이 있는 계정도 사용할 수 있다. Docker 없이 이 전용 DB에 연습 기업과 공시를 준비한다.
 
 1. 터미널에 **검증 통과**가 뜨면 [로컬 Swagger](http://127.0.0.1:18196/swagger-ui/index.html)를 연다.
-2. `GET /api/v1/companies`에서 **Try it out**을 누르고 `keyword`에 **팀연습전자**를 넣는다.
-3. 응답의 `companyId`로 `GET /api/v1/companies/{companyId}`를 실행한다. `disclosures`에서 접수번호 `TEAM-DEMO-0001`의 `originalUrl`을 연다. 터미널에 표시된 **공시 원문** 링크로도 같은 합성 XML을 읽을 수 있다.
+2. `GET /api/v1/companies`에서 **Try it out**을 누르고 `keyword`에 **팀연습전자**를 넣어 **Execute**한다. 응답의 `items`에서 기업명과 `companyId`를 확인한다.
+3. 이 ID로 `GET /api/v1/companies/{companyId}`를 실행한다. `disclosures`에 접수번호 `TEAM-DEMO-0001`이 보이면 터미널의 **공시 원문** 링크를 연다. 브라우저에 표시된 XML에서 `팀연습전자`를 찾으면 완료다.
 4. 서버는 `Ctrl+C`로 종료한다. 다음 실행에서도 추가한 데이터와 샘플 ID가 유지된다. 기본 설정에서는 재시작 후 다시 로그인해야 한다.
 
-MySQL은 기본 `127.0.0.1:3306`, 웹은 `127.0.0.1:18196`을 사용한다. 설정은 macOS에서 `export TEAM_DB_USER=계정명`, PowerShell에서 `$env:TEAM_DB_USER='계정명'` 형식으로 실행 전에 지정한다. DB 포트는 `TEAM_DB_PORT`, 웹 포트는 `TEAM_HTTP_PORT`다. 자동 검증은 `TEAM_SMOKE_ONLY=true`로 실행하면 조회까지 확인한 후 종료한다. 이때 비밀번호가 있는 계정은 `TEAM_DB_PASSWORD`도 실행 환경으로 전달한다. 개인 키와 비밀번호는 저장소에 넣지 않는다.
+<details>
+<summary>실행이 막힐 때 · 연결 설정과 오류별 확인 방법</summary>
 
-같은 이름의 DB에 기존 테이블이 있고 실행 기록이 없으면 초기화가 중단된다. 프로젝트용 MySQL 인스턴스를 지정하거나 기존 DB의 용도를 먼저 확인한다. 실제 GMS로 PDF 가이드를 생성하는 절차는 [서비스 전체 흐름](#서비스-전체-흐름)에 있다.
+| 현상 | 확인할 곳 |
+| --- | --- |
+| MySQL에 연결할 수 없음 | MySQL 서버가 실행 중인지 확인한다. 기본 주소는 `127.0.0.1:3306`이다. 다른 포트라면 `TEAM_DB_PORT`를 지정한다. |
+| MySQL 오류 1045 또는 1044 | 1045는 입력한 계정·비밀번호와 TCP 접속 허용 여부를, 1044는 `career_team_dev`에 대한 계정 권한을 확인한다. 계정명은 `TEAM_DB_USER`로 설정한다. |
+| HTTP 포트를 열 수 없음 | `TEAM_HTTP_PORT`를 빈 포트로 바꾼 뒤 다시 실행한다. 터미널이 출력하는 Swagger 링크에는 새 포트가 반영된다. |
+| 실행기는 통과했는데 Swagger가 열리지 않음 | 일반 실행 터미널이 열려 있는지, `TEAM_SMOKE_ONLY`가 설정돼 있는지 확인한다. `true`면 자체 검증 직후 서버가 종료된다. |
+| 기존 DB 객체가 있어 초기화 중단 | 같은 이름의 스키마에 도구가 만들지 않은 테이블이 있는지 확인한다. 기존 자료가 필요하다면 별도 로컬 MySQL 인스턴스를 준비하고 `TEAM_DB_PORT`로 선택한다. |
+
+설정 예시로 macOS는 `export TEAM_HTTP_PORT=18197`, PowerShell은 `$env:TEAM_HTTP_PORT='18197'`을 실행한 뒤 평소 실행 명령을 다시 사용한다. 비대화형 검증에서 비밀번호가 필요한 경우 `TEAM_DB_PASSWORD`를 비공개 실행 환경으로 전달한다.
+
+</details>
+
+실제 GMS와 PDF로 지원 가이드를 만들 때는 [가이드 생성·재조회](#서비스-전체-흐름)를 따른다. [가이드 사용 요약](backend/docs/integration/guide-http-summary.md) · [요청·응답과 DB 대조](backend/docs/integration/guide-http.md) · [기업 데이터 API 명세](backend/docs/company-data/companies.openapi.yaml)
 
 ### 첫 실행과 재실행 검증
 
