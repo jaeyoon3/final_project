@@ -1,6 +1,18 @@
-# 취업지원 플랫폼 · A/B/D 통합 검증
+# 취업지원 플랫폼 · 기업 검색 이어보기
 
 지원자가 올린 포트폴리오 PDF와 지원 기업의 공시를 바탕으로 추천 경험과 면접 질문을 만든다. 이 브랜치에서는 **B의 로그인·문서 업로드 → A의 기업 검색·공시 비교 → D의 가이드 생성·저장·조회**를 한 서버에서 검증했다. C의 지원 건 생성과 문서 연결은 테스트 SQL로 준비했다.
+
+## 이 브랜치에서 확인할 변경
+
+기업 검색에서 첫 화면을 읽은 뒤 앞쪽에 새 법인이 들어오면, 페이지 번호로 불러온 두 번째 화면에 방금 본 법인이 다시 나타났다. 새 API `GET /api/v1/companies/scroll`은 마지막으로 보여 준 기업명과 ID에서 이어 읽는다. 같은 이름의 법인도 순서대로 볼 수 있다.
+
+| 팀원이 확인할 것 | 검증 결과와 자료 |
+| --- | --- |
+| 같은 조건에서 무엇이 달라졌나 | ID 71을 본 뒤 앞에 ID 74를 추가했다. 기존 ‘다음’은 다시 71을 반환했고 이어보기는 72, 73을 차례로 반환했다. [Swagger 전후 캡처 8장과 실행법](backend/docs/integration/company-search-cursor.md#수정-전후-swagger-비교) |
+| 사용자에게 언제 빨라졌나 | 120,258개 법인에서 ‘삼성전자’ 첫 페이지의 단일 요청 p95는 181.63 → 46.52ms, 재측정은 209.39 → 46.32ms였다. ‘전’의 첫 화면은 동시 작업자 4명 재측정에서 51.98 → 66.94ms로 늘었다. [조건별 그래프·원시 표본·깊은 페이지 비용](backend/docs/integration/company-scroll-performance.md) |
+| 어떤 코드를 보고 화면에 붙이나 | 연속 스크롤에는 `hasNext`와 `nextCursor`를 사용한다. 전체 건수 표시와 페이지 번호 이동에는 기존 API를 사용한다. [담당 코드·검증 기록](backend/docs/integration/company-search-cursor.md#코드와-검증-기록) · [OpenAPI 명세](backend/docs/company-data/companies.openapi.yaml) |
+
+기준은 `feat/team-quickstart`의 `a66f5df`다. 기업 검색 기능과 재현 자료는 `b685eca`에 들어 있다. [기준 커밋](https://github.com/jaeyoon3/final_project/commit/a66f5df42f3e2c838f011485dea9b8ff4235edc7) · [브랜치 변경 전체](https://github.com/jaeyoon3/final_project/compare/a66f5df42f3e2c838f011485dea9b8ff4235edc7...feat/company-search-cursor)
 
 ## QuickStart
 
@@ -8,11 +20,19 @@
 
 ### 팀원용 첫 실행
 
-처음 받는 팀원은 다음 두 줄을 실행한다. 이미 `feat/team-quickstart`를 사용한다면 기존 저장소의 루트에서 `git pull --ff-only`로 업데이트한 뒤 아래 실행 명령으로 넘어간다.
+처음 받는 팀원은 다음 두 줄로 검색 기능 브랜치를 받는다.
 
 ```sh
-git clone --branch feat/team-quickstart https://github.com/jaeyoon3/final_project.git
+git clone --branch feat/company-search-cursor https://github.com/jaeyoon3/final_project.git
 cd final_project
+```
+
+이미 다른 브랜치를 받아 둔 팀원은 기존 저장소 루트에서 다음 명령을 실행한다.
+
+```sh
+git fetch origin refs/heads/feat/company-search-cursor:refs/remotes/origin/feat/company-search-cursor
+git switch feat/company-search-cursor
+git pull --ff-only origin feat/company-search-cursor
 ```
 
 | 터미널 | 저장소 루트에서 실행 |
@@ -25,7 +45,8 @@ cd final_project
 1. 터미널에 **검증 통과**가 뜨면 [로컬 Swagger](http://127.0.0.1:18196/swagger-ui/index.html)를 연다.
 2. `GET /api/v1/companies`에서 **Try it out**을 누르고 `keyword`에 **팀연습전자**를 넣어 **Execute**한다. 응답의 `items`에서 기업명과 `companyId`를 확인한다.
 3. 이 ID로 `GET /api/v1/companies/{companyId}`를 실행한다. `disclosures`에 접수번호 `TEAM-DEMO-0001`이 보이면 터미널의 **공시 원문** 링크를 연다. 브라우저에 표시된 XML에서 `팀연습전자`를 찾으면 완료다.
-4. 서버는 `Ctrl+C`로 종료한다. 다음 실행에서도 추가한 데이터와 샘플 ID가 유지된다. 기본 설정에서는 재시작 후 다시 로그인해야 한다.
+4. `GET /api/v1/companies/scroll`에서 같은 검색어와 `size=1`을 입력하고 `cursor`를 비워 둔다. 기본 샘플은 법인 한 곳이므로 `items`에 한 곳, `hasNext=false`, `nextCursor=null`이 보인다. 세 법인을 차례로 읽고 중복 여부를 확인하려면 [임시 DB 재현 절차](backend/docs/integration/company-search-cursor.md#다시-실행하기)를 따른다.
+5. 서버는 `Ctrl+C`로 종료한다. 다음 실행에서도 추가한 데이터와 샘플 ID가 유지된다. 기본 설정에서는 재시작 후 다시 로그인해야 한다.
 
 <details>
 <summary>실행이 막힐 때 · 연결 설정과 오류별 확인 방법</summary>
@@ -50,7 +71,7 @@ cd final_project
 | --- | --- |
 | macOS · MySQL 9.7.4 | 공백이 있는 새 체크아웃에서 전용 계정으로 두 번 실행했다. 공시 1건의 ID와 원문 SHA-256이 같았고 중간에 추가한 기업도 남았다. 일반 모드에서는 Swagger와 XML을 각각 두 번 열고, Ctrl+C 후 서버 종료와 포트 해제를 확인했다. |
 | Windows Server 2025 · GitHub Actions | 빈 네이티브 MySQL에서 PowerShell 7로 첫 실행, 기본 Windows PowerShell 5.1로 재실행했다. 두 셸에서 검색·상세·공시 XML·Swagger 조회와 한글 성공 문구를 확인했다. 중간에 추가한 기업과 샘플 공시 ID도 유지됐다. [Windows 실행 로그](https://github.com/jaeyoon3/final_project/actions/runs/49236118276) |
-| 백엔드 회귀 | 통합 전용 MySQL을 사용하는 Gradle 테스트 150건 통과, 실패·건너뜀 0건. |
+| 검색 기능 브랜치 · macOS | 통합 전용 MySQL을 사용하는 Gradle 테스트 154건 통과, 실패·오류·건너뜀 0건. 위 Windows 로그는 QuickStart 실행기를 검증한 기록이다. |
 
 아래는 macOS의 임시 포트에서 Swagger로 연습 기업 상세를 조회한 화면이다. 응답 코드 200과 저장된 공시의 `rceptNo`, `originalUrl`을 확인할 수 있다.
 
@@ -69,7 +90,7 @@ cd final_project
 | 검증 범위 | 결과 | 아래에서 확인할 내용 |
 | --- | --- | --- |
 | 기본·지정 PDF 저장 경로 | 두 경로에서 새로 업로드·생성·재조회 통과 | [캡처·코드 변경·사용 방법](#pdf-저장-경로-통합-검증) |
-| Spring Boot 자동 테스트 | 단위 **69/69**, 통합 **81/81** 통과 · 실패·건너뜀 0 | [기능별 캡처와 개별 테스트 150건](#자동-테스트-150건) |
+| Spring Boot 자동 테스트 | **154/154** 통과 · 기존 150건과 이어보기 4건 | [기존 150건의 개별 목록](#자동-테스트-150건) · [추가 4건과 재검증](backend/docs/integration/company-search-cursor.md#코드와-검증-기록) |
 | 기업 데이터 회귀 테스트 | 독립 MySQL에서 시나리오 **6/6** 통과 | [공시 정정·기업 식별·재무·분석·장애 복구](#기업-데이터-회귀-테스트) |
 | 서비스 전체 흐름 | 실제 GMS로 생성한 결과와 MySQL 재조회 일치 | [가이드 생성·조회 및 내부 실행 검증](#서비스-전체-흐름) |
 
@@ -96,7 +117,7 @@ cd final_project
 
 ## 전체 테스트 실행
 
-기준 환경은 JDK 21, 로컬 MySQL 서버·클라이언트, Python 3.9 이상이다. Gradle Wrapper는 저장소에 포함되어 있다. 저장소 루트에서 아래 명령을 실행하면 테스트 전용 MySQL이 준비되고 자동 테스트 150건이 실행된다. 이 과정에서 외부 모델 사용료는 발생하지 않는다.
+기준 환경은 JDK 21, 로컬 MySQL 서버·클라이언트, Python 3.9 이상이다. Gradle Wrapper는 저장소에 포함되어 있다. 저장소 루트에서 아래 명령을 실행하면 테스트 전용 MySQL이 준비되고 이 브랜치의 자동 테스트 154건이 실행된다. 이 과정에서 외부 모델 사용료는 발생하지 않는다.
 
 ```sh
 cd backend

@@ -46,7 +46,24 @@ MySQL은 두 API 모두 이름, 기업 ID 순으로 정렬한다. 이름이 같�
 
 별도 임시 DB에서도 동일 지역의 `Cafe`와 `café`에 공시를 넣고 검색했다. ID 71의 공시 두 건이 하나의 법인으로 나왔고, 이를 읽은 뒤 해당 법인과 공시를 삭제해도 기존 커서로 ID 72를 읽었다. 실제 `/v3/api-docs`의 필수 응답 필드와 마지막 커서의 null 허용 여부도 대조했다. Gradle 회귀 테스트는 커서 경계·조건·최대 길이 검사를 포함해 **154건 통과**, 실패·건너뜀 0건이다.
 
-### 다시 실행하기
+## 코드와 검증 기록
+
+| 검토할 부분 | 코드에서 확인할 결정 |
+| --- | --- |
+| 요청과 오류 | [컨트롤러](../../src/main/java/com/ssafy/enterprise/company/CompanySearchController.java)가 기존 검색과 같은 조건을 받고 잘못된 커서는 400으로 돌려준다. [OpenAPI](../company-data/companies.openapi.yaml)에 응답 필드와 종료 조건을 기록했다. |
+| 다음 묶음의 시작점 | [서비스](../../src/main/java/com/ssafy/enterprise/company/CompanySearchService.java)는 요청 크기보다 한 행 더 조회한다. 다음 행이 있으면 **사용자에게 실제로 돌려준 마지막 행**으로 커서를 만든다. |
+| 같은 이름과 검색 조건 변경 | [커서 구현](../../src/main/java/com/ssafy/enterprise/company/CompanySearchCursor.java)이 이름과 ID를 함께 보관한다. 서명에는 검색 조건과 페이지 크기가 들어간다. 경계 행이 삭제돼도 그 행을 다시 조회할 필요가 없다. |
+| MyBatis가 실제로 실행한 쿼리 | [매퍼 SQL](../../src/main/resources/mapper/CompanyMapper.xml)의 `scroll`과 [JAR 실행 SQL 기록](company-scroll-sql.json)을 함께 본다. 이 변경에는 DB 마이그레이션이 없다. |
+
+2026년 12월 14일 `a66f5df`에서 분기한 기능 커밋 `b685eca`를 다시 검증했다. 결과를 확인하는 순서는 다음과 같다.
+
+1. **Gradle 회귀** — JUnit XML 20개 스위트에서 154건 통과, 실패·오류·건너뜀 각 0건이었다. 기존 150건에 [커서 단위 테스트 4건](../../src/test/java/com/ssafy/enterprise/company/CompanySearchScrollTests.java)이 추가됐다. 네 건은 마지막 표시 행에서 이어 읽기, 정확히 찬 마지막 묶음과 빈 결과 종료, 회사명 최대 길이 왕복, 검색 조건 또는 크기가 달라지면 SQL 실행 전 거절하는 경우다.
+2. **HTTP 재현** — 별도 임시 MySQL과 구·신 JAR로 8개 화면 시나리오를 재실행했다. ID 74 삽입 후 실제 DB 순서는 `74, 71, 72, 73`이었다. 응답 상태·내용, 기존 번호 검색과의 일치 여부, 두 JAR의 SHA-256이 [캡처 당시의 기록](company-scroll-evidence.json)과 모두 같았다. 이미지를 다시 찍지는 않았으며 위 8장은 첫 검증 때의 실제 Swagger 화면이다.
+3. **성능 원자료 대조** — 예비 1회와 최종 2회의 HTTP 표본에서 중앙값과 p95를 다시 계산해 기록값과 대조했다. 최종 두 회차의 본측정은 2,240건, 준비 요청은 168건이다. 기업 목록과 순서, JAR 해시를 함께 확인했다. [조건별 시간·재현 명령·측정 한계](company-scroll-performance.md)
+
+화면 연결 전에는 팀원이 아래 명령과 Swagger로 API를 시험할 수 있다. 연속 탐색 중 앞에 새로 들어온 법인은 목록을 새로 고칠 때 보인다. 사용자가 처음부터 특정 페이지로 건너뛰어야 하면 기존 번호 검색에서 한 번에 읽는다. Vue 화면에서의 렌더링 시간과 실제 사용자 행동은 이번 측정 범위 밖이다.
+
+## 다시 실행하기
 
 macOS에서 JDK 21, 네이티브 MySQL 서버·클라이언트와 Python을 준비한다. `backend`에서 다음 명령을 실행하면 임시 DB에 가상 기업을 만들고 검증 후 정리한다. 설치된 Docker나 외부 서비스 API 키는 필요하지 않다.
 
@@ -56,3 +73,15 @@ python3 tests/verify_company_scroll.py --out build/company-scroll-evidence.json
 ```
 
 수정 전 JAR를 보관했다면 `--before-jar /path/to/before.jar`를 추가해 예전 앱의 Swagger와 새 앱을 비교한다. 이전 JAR 없이 실행할 때는 현재 앱의 두 경로를 비교한다. 실제 Swagger 캡처가 필요하면 Node에서 `playwright`와 Chromium을 사용할 수 있게 준비하고 `--screenshots build/cursor-captures`를 추가한다. 시스템 Chrome을 사용할 때는 `CHROME_EXECUTABLE`에 실행 파일 경로를 지정할 수 있다. [시나리오 코드](../../tests/verify_company_scroll.py) · [브라우저 캡처 코드](../../tests/capture_company_scroll.cjs)
+
+수정 전 JAR가 없는 팀원은 **저장소 루트**에서 기준 커밋을 별도 작업 폴더에 열 수 있다. 아래는 macOS 터미널에서 같은 두 버전의 응답을 비교하는 명령이다.
+
+```sh
+git worktree add --detach ../final_project-before-scroll a66f5df42f3e2c838f011485dea9b8ff4235edc7
+(cd ../final_project-before-scroll/backend && ./gradlew bootJar)
+cd backend
+./gradlew bootJar
+python3 tests/verify_company_scroll.py \
+  --before-jar ../../final_project-before-scroll/backend/build/libs/enterprise-0.0.1-SNAPSHOT.jar \
+  --out build/company-scroll-evidence.json
+```
