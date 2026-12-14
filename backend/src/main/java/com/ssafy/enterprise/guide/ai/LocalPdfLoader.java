@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
-import java.util.Optional;
 
 import org.apache.pdfbox.Loader;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,24 +23,35 @@ public class LocalPdfLoader {
 
     private static final int MAX_BYTES = 10 * 1024 * 1024;
     private final Path storageRoot;
-    private final Optional<LinkedGuideDocumentService> linkedDocuments;
+    private final LinkedGuideDocumentService linkedDocuments;
+    private final boolean useLinkedDocumentForJob;
 
     @Autowired
     LocalPdfLoader(@Value("${guide.storage-root:./local-data/documents}") String storageRoot,
-                   Optional<LinkedGuideDocumentService> linkedDocuments) {
+                   LinkedGuideDocumentService linkedDocuments,
+                   @Value("${integration.guide.linked-document:false}") boolean useLinkedDocumentForJob) {
         this.storageRoot = Path.of(storageRoot);
         this.linkedDocuments = linkedDocuments;
+        this.useLinkedDocumentForJob = useLinkedDocumentForJob;
     }
 
     public LocalPdfLoader(String storageRoot) {
-        this(storageRoot, Optional.empty());
+        this(storageRoot, null, false);
     }
 
     public LoadedPdf load(long applicationId, GuideGenerationInput.UserDocument document) {
-        if (linkedDocuments.isEmpty()) {
+        if (!useLinkedDocumentForJob) {
             return load(document);
         }
-        try (var original = linkedDocuments.get().open(applicationId, document.documentId())) {
+        return loadLinked(applicationId, document, null);
+    }
+
+    LoadedPdf loadForOwner(long applicationId, GuideGenerationInput.UserDocument document, long ownerId) {
+        return loadLinked(applicationId, document, ownerId);
+    }
+
+    private LoadedPdf loadLinked(long applicationId, GuideGenerationInput.UserDocument document, Long ownerId) {
+        try (var original = linkedDocuments.open(applicationId, document.documentId(), ownerId)) {
             return readPdf(original.content(), original.fileName(), document.page());
         }
         catch (IOException exception) {

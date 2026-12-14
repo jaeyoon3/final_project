@@ -56,14 +56,14 @@ def fixture_pdf():
     return bytes(data)
 
 
-def api(path, *, token=None, body=None, expect=200, media='application/json'):
+def api(path, *, token=None, body=None, expect=200, media='application/json', origin=ORIGIN, timeout=25):
     headers = {'Content-Type': media}
     if token:
         headers['Authorization'] = 'Bearer ' + token
     payload = json.dumps(body).encode() if isinstance(body, dict) else body
-    request = Request(ORIGIN + path, data=payload, headers=headers)
+    request = Request(origin + path, data=payload, headers=headers)
     try:
-        with urlopen(request, timeout=25) as response:
+        with urlopen(request, timeout=timeout) as response:
             status, data = response.status, response.read()
     except HTTPError as exc:
         status, data = exc.code, b''
@@ -87,27 +87,27 @@ def env_file(path):
     return result
 
 
-def new_account():
+def new_account(http=api):
     email = f'abd-{secrets.token_hex(8)}@example.test'
     password = 'Synth-A9!' + secrets.token_hex(12)
-    api('/api/auth/signup', body=dict(email=email, password=password, name='E2E'), expect=201)
-    token = api('/api/auth/login', body=dict(email=email, password=password))['accessToken']
-    return token, int(api('/api/users/me', token=token)['userId'])
+    http('/api/auth/signup', body=dict(email=email, password=password, name='E2E'), expect=201)
+    token = http('/api/auth/login', body=dict(email=email, password=password))['accessToken']
+    return token, int(http('/api/users/me', token=token)['userId'])
 
 
-def create_input(storage, fixture):
+def create_input(storage, fixture, http=api):
     pdf = fixture_pdf()
-    token, user = new_account()
+    token, user = new_account(http)
     marker = secrets.token_hex(24)
     multipart = (f'--{marker}\r\nContent-Disposition: form-data; name="file"; filename="{FILENAME}"\r\n'
                  'Content-Type: application/pdf\r\n\r\n').encode() + pdf + f'\r\n--{marker}--\r\n'.encode()
-    doc = api('/api/documents', body=multipart, token=token, expect=201, media='multipart/form-data; boundary=' + marker)
+    doc = http('/api/documents', body=multipart, token=token, expect=201, media='multipart/form-data; boundary=' + marker)
     doc_id = int(doc['documentId'])
     path = f'/api/documents/{doc_id}'
-    check(api(path, token=token) == doc, 'Owner PDF metadata mismatch')
-    api(path, expect=401)
-    second_token, _ = new_account()
-    api(path, token=second_token, expect=404)
+    check(http(path, token=token) == doc, 'Owner PDF metadata mismatch')
+    http(path, expect=401)
+    second_token, _ = new_account(http)
+    http(path, token=second_token, expect=404)
     stored = json.loads(sql(f"SELECT JSON_OBJECT('owner', user_id, 'name', file_name, 'path', file_path) FROM documents WHERE document_id={doc_id};"))
     check(stored['owner'] == user and stored['name'] == FILENAME, 'Document ownership or name mismatch')
     local_file = (storage / stored['path']).resolve()
@@ -118,12 +118,12 @@ def create_input(storage, fixture):
         field, expected = 'name', name
     else:
         name, field, expected = '삼성전자', 'corpCode', '00126380'
-    companies = api('/api/v1/companies?keyword=' + quote(name))
+    companies = http('/api/v1/companies?keyword=' + quote(name))
     match = next((item for item in companies['items'] if item[field] == expected), None)
     check(match is not None, 'Company missing. Use --fixture or import the Samsung sample.')
     company_id = int(match['companyId'])
     company = f'/api/v1/companies/{company_id}'
-    api(company)
+    http(company)
     report = json.loads(sql(f"""
         SELECT JSON_OBJECT('comparisonId', c.comparison_id, 'sourceId', s.source_id, 'previousSourceId', c.previous_source_id,
                'summary', s.summary, 'change_summary', s.change_summary, 'receipt', s.external_key, 'sourceUrl', s.source_url)
@@ -132,7 +132,7 @@ def create_input(storage, fixture):
         ORDER BY s.published_at DESC, s.external_key DESC, c.comparison_id DESC LIMIT 1;
     """))
     check(report['summary'] and report['change_summary'] and report['previousSourceId'], 'Missing published report or comparison')
-    comparison = api(f"{company}/disclosure-comparisons/{int(report['comparisonId'])}")
+    comparison = http(f"{company}/disclosure-comparisons/{int(report['comparisonId'])}")
     check(comparison['current']['sourceId'] == report['sourceId'] and comparison['current']['summary'] == report['summary']
           and comparison['previous']['sourceId'] == report['previousSourceId']
           and '\n'.join(x['description'] for x in comparison['issues']) == report['change_summary'],
@@ -154,7 +154,7 @@ def create_input(storage, fixture):
                     receipt=report['receipt'], sourceUrl=report['sourceUrl'], disclosureIssueCount=len(comparison['issues']),
                     pdfSha256=hashlib.sha256(pdf).hexdigest(), anonymousDocumentStatus=401, otherOwnerDocumentStatus=404,
                     applicationCreation='C SQL fixture', guideCreation='D GuideDemoRunner')
-    return payload, pdf, evidence
+    return payload, pdf, evidence, token, second_token
 
 
 def model_reply():
@@ -229,9 +229,13 @@ def run_d(jar, storage, run_dir, payload, evidence, key, model, *, stub=None):
         codes = sorted(set(re.findall(r'ERR_[A-Z_]+', log_text)))
         raise RuntimeError(f'{mode} D runner failed ({run.returncode}, {codes}). Inspect {run_dir}/{mode}.log locally.')
     result = json.loads(output_file.read_text())
-    guide_id = int(result.pop('guideId'))
+    return verify_saved_guide(result, payload, evidence, mode)
+
+
+def verify_saved_guide(result, payload, evidence, mode):
+    guide_id = int(result['guideId'])
     db_result = json.loads(sql(f"SELECT result_json FROM guides WHERE guide_id={guide_id} AND application_id={int(payload['application_id'])};"))
-    check(result == db_result, 'MySQL guide JSON differs from runner output')
+    check({k: v for k, v in result.items() if k != 'guideId'} == db_result, 'MySQL guide JSON differs from returned guide')
     meta = result['generation']
     check(meta['savedToDatabase'] is True and meta['pdfSha256'] == evidence['pdfSha256'] and meta['pdfPageCount'] == 1, 'Stored PDF identity mismatch')
     check(result['applicationId'] == payload['application_id'] and result['companyDataStatus'] == 'AVAILABLE', 'Missing company context')
@@ -262,7 +266,7 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix='journey-', dir=root))
     print(f'Evidence directory: {directory}', flush=True)
-    data, pdf, evidence = create_input(args.storage.resolve(), args.fixture)
+    data, pdf, evidence, _, _ = create_input(args.storage.resolve(), args.fixture)
     evidence['guides'] = []
     def record():
         (directory / 'evidence.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n')

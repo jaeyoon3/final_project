@@ -1,5 +1,7 @@
 # D 담당 — PDF·회사 정기보고서 요약·채용공고 계약 v4
 
+HTTP 요청·응답·오류 목록은 [API 명세서](api-spec.md)에 정리했다. POST 생성·GET 조회 Controller와 오류 응답을 구현했으며 guide-api 프로필에서 실행한다.
+
 2026-12-13 수정. 회사 입력을 companyDisclosure에서 company_report로 교체했다.
 회사 보고서 원문이나 DART의 특정 사업 개요를 받지 않고, A가 company_sources에 저장한 summary와 change_summary를 사용한다.
 사용자 PDF 원본을 GMS에 첨부하는 방식과 채용공고 원문 입력은 유지한다.
@@ -45,8 +47,7 @@ D는 두 텍스트를 받아 사용자 경험과 지원 직무에 연결해 가�
 
 ## PDF 원본과 채용공고
 
-PDF는 user_document.document_id, file_name, local_file_path, page, file_ref로 지정한다.
-로컬 저장 루트는 backend/local-data/documents이며, 원본 PDF 바이트를 읽어 파일로 첨부한다. 서버의 텍스트 추출은 하지 않는다.
+통합 HTTP 요청은 `user_document.document_id`와 `file_ref`를 전달한다. 지원 건에 연결된 본인 문서의 파일명·저장 경로는 서버가 B의 문서 레코드에서 조회한다. CLI 파일 예시는 입력 JSON의 `file_name`과 `local_file_path`를 사용한다. 두 경로 모두 원본 PDF를 모델에 파일로 첨부한다.
 입력 file_ref는 F1, page는 1부터 시작하는 분석 대상 페이지다. null이면 전체 문서를 분석한다.
 서버는 PDF 구조에서 전체 페이지 수를 읽고 범위 밖 선택 페이지를 AI 호출 전에 거부한다. 손상되어 읽을 수 없는 파일·암호화 파일·페이지 없는 파일도 거부한다.
 전체 페이지 수만 확인하며 텍스트 추출·OCR·렌더링·원본 변경은 하지 않는다.
@@ -110,7 +111,7 @@ CLI는 검증을 통과한 뒤에만 파일 저장을 실행한다. 검증 실�
 
 ## 저장과 팀 연동
 
-CLI는 gms-guide-demo에서 로컬 파일로 저장하고, gms-guide-save에서 MyBatis로 guides에 저장한다. 인증·HTTP API·버전/중복 제어는 후속 단계다.
+CLI는 gms-guide-demo에서 로컬 파일로 저장하고, gms-guide-save에서 MyBatis로 guides에 저장한다. guide-api는 HTTP 요청으로 생성·검증·DB 저장을 수행한다. 통합 HTTP API는 B의 인증과 소유권 검사를 적용한다. 입력 버전·중복 제어는 후속 단계다.
 generation에는 모델·프롬프트 버전·응답 ID·PDF SHA-256·소요 시간·토큰 사용량을 기록한다.
 4단계부터 generation.pdfPageCount에도 실제 전체 페이지 수를 기록한다.
 DB 저장 단계의 입력 해시에는 PDF 원본, 선택 페이지, 지원 직무, 실제 summary/change_summary 텍스트, 공고, 모델·프롬프트·설정을 포함해야 한다.
@@ -121,7 +122,5 @@ DB 저장 단계의 입력 해시에는 PDF 원본, 선택 페이지, 지원 직
 - C: 지원 건의 직무·공고·선택 문서 정보 제공.
 - D: 세 입력을 조합한 생성·근거 참조 검증·입력 버전 저장·중복 방지·재시도 담당.
 
-이번 수정은 로컬 HTTP 테스트와 더미 데이터로 검증한다. 실제 DB의 요약·변경 요약을 아직 받지 않아 새 입력의 실제 GMS 결과는 생성하지 않았다.
+초기 D 단독 검증은 합성 데이터로 수행했다. 이후 실제 DB 요약·변경 요약을 사용한 기록은 [통합 HTTP 검증](integration/guide-http.md)에 있다.
 이전 개인 입력은 local-data/guide-input-v3.json에 보관하고, 기존 guide-result.json도 이전 v3 결과로 보존했다.
-
-

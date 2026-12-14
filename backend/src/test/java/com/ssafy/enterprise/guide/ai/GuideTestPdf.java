@@ -9,12 +9,12 @@ import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 
 /** Real, blank PDFs for metadata and transport tests; never contains user data. */
-final class GuideTestPdf {
+public final class GuideTestPdf {
 
     private GuideTestPdf() {
     }
 
-    static byte[] bytes(int pages) {
+    public static byte[] bytes(int pages) {
         return bytes(pages, false);
     }
 

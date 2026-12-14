@@ -3,7 +3,6 @@ package com.ssafy.enterprise.guide.ai;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
@@ -71,7 +70,7 @@ class LinkedGuideDocumentTests {
                 VALUES (17, 1, 'PDF', 'portfolio.pdf', ?)
                 """, stored.getFileName().toString());
         db.update("INSERT INTO application_documents VALUES (31, 17), (33, 17)");
-        loader = new LocalPdfLoader(directory.resolve("standalone-demo").toString(), Optional.of(links));
+        loader = new LocalPdfLoader(directory.resolve("standalone-demo").toString(), links, true);
     }
 
     @Test

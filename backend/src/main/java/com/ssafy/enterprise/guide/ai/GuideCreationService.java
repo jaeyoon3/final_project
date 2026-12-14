@@ -27,17 +27,27 @@ public class GuideCreationService {
     }
 
     public ObjectNode create(GuideGenerationInput input) {
+        return create(input, null);
+    }
+
+    public ObjectNode createOwned(GuideGenerationInput input, long ownerId) {
+        return create(input, ownerId);
+    }
+
+    private ObjectNode create(GuideGenerationInput input, Long ownerId) {
+        GuideInputValidator.validate(input);
         GuidePersistenceService store = null;
-        if (saveEnabled) {
+        if (saveEnabled || ownerId != null) {
             store = persistence.getIfAvailable();
             if (store == null) throw new GuideGenerationException("ERR_DB_UNAVAILABLE", "MySQL persistence is not configured.");
             store.requireApplication(input == null ? null : input.applicationId());
         }
         // No transaction or application row lock is held during the external AI request.
-        ObjectNode generated = generator.generate(input);
+        ObjectNode generated = ownerId == null ? generator.generate(input) : generator.generate(input, ownerId);
         if (store == null) return generated;
         try {
-            return store.save(input.applicationId(), generated);
+            return ownerId == null ? store.save(input.applicationId(), generated)
+                    : store.saveOwned(input.applicationId(), input.userDocument().documentId(), ownerId, generated);
         }
         catch (DataAccessException | TransactionException exception) {
             // Includes transaction begin/commit errors raised outside the save method's body.

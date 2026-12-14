@@ -4,6 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 public record GuideGenerationInput(
         @JsonProperty("application_id") Long applicationId,
@@ -13,8 +14,8 @@ public record GuideGenerationInput(
         @JsonProperty("posting_text") String postingText) {
 
     public record UserDocument(@JsonProperty("document_id") Long documentId,
-                               @JsonProperty("file_name") String fileName,
-                               @JsonProperty("local_file_path") String localFilePath,
+                               @Schema(hidden = true) @JsonProperty("file_name") String fileName,
+                               @Schema(hidden = true) @JsonProperty("local_file_path") String localFilePath,
                                Integer page, @JsonProperty("file_ref") String fileRef) {
     }
 

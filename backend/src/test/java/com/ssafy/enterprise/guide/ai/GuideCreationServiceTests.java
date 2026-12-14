@@ -23,7 +23,8 @@ class GuideCreationServiceTests {
 
     private final GuideGenerationService generator = mock(GuideGenerationService.class);
     private final GuidePersistenceService store = mock(GuidePersistenceService.class);
-    private final GuideGenerationInput input = new GuideGenerationInput(31L, "백엔드 개발자", null, null, "posting");
+    private final GuideGenerationInput input = new GuideGenerationInput(31L, "백엔드 개발자",
+            new GuideGenerationInput.UserDocument(17L, "fixture.pdf", "unused", null, "F1"), null, "posting");
     private final ObjectNode generated = new ObjectMapper().createObjectNode().put("applicationId", 31);
 
     @Test

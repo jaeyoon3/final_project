@@ -49,14 +49,22 @@ def prepare_guide_test():
                     if line.startswith("GUIDE_MYSQL_TEST_PASSWORD="))
     if len(password) != 56 or any(c not in "0123456789abcdef" for c in password):
         raise RuntimeError("Invalid guide test credential file")
-    db.client("CREATE DATABASE IF NOT EXISTS career_guide_test CHARACTER SET utf8mb4")
+    api_url = url.replace("/career_guide_test?", "/career_guide_api_test?")
+    for name in ("career_guide_test", "career_guide_api_test"):
+        db.client(f"CREATE DATABASE IF NOT EXISTS {name} CHARACTER SET utf8mb4")
     try:
         db.client(f"CREATE USER IF NOT EXISTS '{account}'@'127.0.0.1' IDENTIFIED BY '{password}'")
     except RuntimeError:
         raise RuntimeError("Unable to initialize the dedicated guide test account") from None
     # Database names in GRANT are patterns on this instance. Escape literal underscores.
-    db.client(f"GRANT SELECT, INSERT, DELETE, CREATE ON `career\\_guide\\_test`.* TO '{account}'@'127.0.0.1'")
-    print("Guide test schema is ready on 33318: career_guide_test (.local/mysql/guide-test.env)")
+    for name in (r"career\_guide\_test", r"career\_guide\_api\_test"):
+        db.client(f"GRANT SELECT, INSERT, DELETE, CREATE ON `{name}`.* TO '{account}'@'127.0.0.1'")
+    lines = path.read_text().splitlines()
+    if not any(line.startswith("GUIDE_API_MYSQL_TEST_URL=") for line in lines):
+        temp = path.with_suffix(".new")
+        temp.write_text("\n".join([*lines, f"GUIDE_API_MYSQL_TEST_URL={api_url}"]) + "\n")
+        temp.replace(path)
+    print("Guide test schemas ready on 33318: career_guide_test and career_guide_api_test")
 
 
 def install_schema():

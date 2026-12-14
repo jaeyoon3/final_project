@@ -62,3 +62,10 @@ tasks.register('integrationTest', Test) {
 	classpath = sourceSets.test.runtimeClasspath
 	useJUnitPlatform { includeTags 'integration' }
 }
+
+tasks.withType(Test).matching { it.name in ['test', 'integrationTest'] }.configureEach {
+    ['GUIDE_MYSQL_TEST_URL', 'GUIDE_API_MYSQL_TEST_URL'].each { setting ->
+        inputs.property(setting + '_present', providers.environmentVariable(setting)
+                .map { !it.isBlank() }.orElse(false))
+    }
+}

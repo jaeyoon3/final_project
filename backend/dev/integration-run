@@ -31,24 +31,28 @@ with (private / "runtime.lock").open("a") as lock:
 os.environ["DOCUMENT_STORAGE_DIR"] = str(documents)
 os.environ["SERVER_ADDRESS"] = "127.0.0.1"
 os.environ["SERVER_PORT"] = "18194"
-if sys.argv[1:] == ["web"]:
+if sys.argv[1:] in (["web"], ["guide-api"]):
     jars = [p for p in (root / "build/libs").glob("*.jar") if not p.name.endswith("-plain.jar")]
     if len(jars) != 1:
         sys.exit("Build the boot jar with ./gradlew bootJar")
     java = Path(os.environ.get("JAVA_HOME", "/usr")) / "bin/java"
     args = [str(java), "-jar", str(jars[0])]
+    if sys.argv[1:] == ["guide-api"]:
+        os.environ["SERVER_PORT"] = "18195"
+        os.environ.setdefault("GMS_MODEL", "gpt-6-luna")
+        args.append("--spring.profiles.active=guide-api")
 elif sys.argv[1:] in (["test"], ["integrationTest"]):
     mysql_test = root / ".local/mysql/guide-test.env"
     if not mysql_test.is_file():
         sys.exit("Prepare the disposable test DB with ./dev/integration-db prepare-guide-test")
     for line in mysql_test.read_text().splitlines():
         key, _, value = line.partition("=")
-        if key in {"GUIDE_MYSQL_TEST_URL", "GUIDE_MYSQL_TEST_USERNAME", "GUIDE_MYSQL_TEST_PASSWORD"}:
+        if key in {"GUIDE_API_MYSQL_TEST_URL", "GUIDE_MYSQL_TEST_URL", "GUIDE_MYSQL_TEST_USERNAME", "GUIDE_MYSQL_TEST_PASSWORD"}:
             os.environ[key] = value
     args = ["./gradlew", sys.argv[1], "--rerun-tasks", "--console=plain"]
 elif len(sys.argv) > 1:
     args = sys.argv[1:]
 else:
-    sys.exit("Usage: ./dev/integration-run web | test | integrationTest | <command> [args...]")
+    sys.exit("Usage: ./dev/integration-run web | guide-api | test | integrationTest | <command> [args...]")
 run = str(root / "dev/run")
 os.execv(run, [run, *args])

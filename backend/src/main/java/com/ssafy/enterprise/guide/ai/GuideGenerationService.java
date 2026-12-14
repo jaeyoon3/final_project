@@ -53,8 +53,16 @@ public class GuideGenerationService {
     }
 
     public ObjectNode generate(GuideGenerationInput input) {
-        validateInput(input);
-        var pdf = pdfLoader.load(input.applicationId(), input.userDocument());
+        GuideInputValidator.validate(input);
+        return generate(input, pdfLoader.load(input.applicationId(), input.userDocument()));
+    }
+
+    public ObjectNode generate(GuideGenerationInput input, long ownerId) {
+        GuideInputValidator.validate(input);
+        return generate(input, pdfLoader.loadForOwner(input.applicationId(), input.userDocument(), ownerId));
+    }
+
+    private ObjectNode generate(GuideGenerationInput input, LocalPdfLoader.LoadedPdf pdf) {
         var context = mapper.createObjectNode();
         context.put("schema_version", "guide-input-v4");
         context.put("target_role", input.targetRole());
@@ -173,16 +181,4 @@ public class GuideGenerationService {
         catalogue.put(id, node);
     }
 
-    private static void validateInput(GuideGenerationInput input) {
-        if (input == null || input.applicationId() == null || input.applicationId() <= 0
-                || input.targetRole() == null || input.targetRole().isBlank() || input.userDocument() == null
-                || input.userDocument().documentId() == null || input.userDocument().documentId() <= 0
-                || !"F1".equals(input.userDocument().fileRef())
-                || (input.userDocument().page() != null && input.userDocument().page() < 1)) {
-            throw new GuideGenerationException("ERR_INVALID_INPUT", "Application, role and one local PDF with fileRef F1 are required.");
-        }
-        if (input.hasPosting() && input.postingText().strip().matches("(?is)^https?://\\S+$")) {
-            throw new GuideGenerationException("ERR_POSTING_TEXT_REQUIRED", "Provide the posting body, not only its URL.");
-        }
-    }
 }

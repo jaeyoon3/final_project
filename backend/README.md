@@ -1,10 +1,11 @@
 # 취업지원 플랫폼 백엔드
 
-A·B·D 통합 브랜치의 단위 테스트, MySQL 통합 테스트, PDF 가이드 시나리오 실행 방법은 [통합 테스트 안내](docs/integration/README.md#팀원용-테스트)에 정리했다.
+팀에서 사용할 가이드 API와 실행 결과는 [HTTP 생성·조회 검증](docs/integration/guide-http.md)에, 단위·MySQL 통합 테스트 명령은 [통합 테스트 안내](docs/integration/README.md#팀원용-테스트)에 있다.
 
 ## D 담당 AI 가이드
 
 Java 21, Spring Boot 4.2.0, Spring AI 2.1.0을 사용한다.
+API 명세: [D 담당 가이드 생성·저장·조회 API](docs/api-spec.md). POST 생성·GET 조회 Controller와 오류 응답을 구현했으며 guide-api 프로필에서 실행한다.
 1단계에서 GMS Responses API 연결을 확인했고, 2단계에서 가이드 입력·출력 구조를 정리했다.
 
 2단계 계약과 샘플: [가이드 입력·출력 계약 v4](docs/guide-contract.md).
@@ -12,7 +13,18 @@ Java 21, Spring Boot 4.2.0, Spring AI 2.1.0을 사용한다.
 B 담당의 페이지별 텍스트 추출은 사용하지 않는다. 실제 GMS PDF 첨부 호출 성공을 확인했다.
 로컬 원본 파일 입력 예시는 [guide-local-input.json](docs/examples/guide-local-input.json)에 있다.
 3단계에는 PDF 원본 첨부 생성 서비스와 로컬 실행 모드를 추가했고, 4단계에는 페이지 범위·엄격한 JSON·근거 참조 검증을 보완했다.
-5단계에서 MyBatis·MySQL 저장을 추가했다. 가이드 생성 HTTP API·인증 연동·버전/중복 제어는 후속 단계다.
+5단계에서 MyBatis·MySQL 저장을 추가했다. 가이드 생성 HTTP API도 구현했다. 통합 브랜치는 B의 JWT 인증과 소유권 검사를 사용한다. 입력 버전과 중복 생성 제어는 후속 단계다.
+
+## 가이드 HTTP API
+
+`guide-api` 프로필에서 B의 로그인 토큰으로 가이드를 생성하고 조회한다.
+
+| 요청 | 성공 | 필요한 데이터 |
+| --- | --- | --- |
+| `POST /api/v1/applications/{application_id}/guides` | 201 및 발급한 `guideId` | 본인 지원 건, 연결된 PDF 문서 ID, 직무, 공고와 공시 요약 |
+| `GET /api/v1/guides/{guide_id}` | 200 및 저장된 JSON | 같은 회원의 토큰, 생성 응답의 `guideId` |
+
+팀 서버 실행 방법과 검증에 사용한 명령은 [HTTP 검증 기록](docs/integration/guide-http.md)에 있다. 각 필드와 오류 상태는 [API 명세](docs/api-spec.md)에서 확인한다. 아래 단계별 기록에 적힌 수치는 당시 D 브랜치에서 실행한 결과다.
 
 ## 5단계: guides 저장·snake_case 수신 (2026-12-14)
 
@@ -34,7 +46,7 @@ MyBatis XML의 INSERT와 resultMap에서 DB 컬럼과 Java 필드를 명시적�
 
 설치된 MySQL 8.0을 별도 포트·데이터 폴더에서 실행해 실제 JSON 컬럼·생성 시각·네 컬럼 INSERT를 검증했다.
 전체 테스트 76개 통과(실제 MySQL 테스트 7개 포함, 건너뛴 테스트 0개). 기존 career_dev에는 접속하지 않았다.
-HTTP API·인증 소유권 연결과 기업 자료/공고 DB 조회는 이후 작업이며 현재 진입점은 `GuideCreationService.create`다.
+5단계 후 HTTP 생성·조회와 B의 인증·소유권 검사를 연결했다. 현재 요청의 기업 자료와 공고는 호출자가 준비한다.
 
 ## 4단계: 결과 검증 (2026-12-14)
 
@@ -48,7 +60,7 @@ HTTP API·인증 소유권 연결과 기업 자료/공고 DB 조회는 이후 �
 - `user_document.page_count`는 서버가 읽어 AI에 전달하며, 결과 `generation.pdfPageCount`에도 기록한다. 외부 입력의 company_report는 summary·change_summary 두 필드뿐이다.
 
 인용문 자체의 원문 일치 검증은 포함하지 않는다. 문서 근거는 계속 `MODEL_REPORTED`다.
-현재는 CLI가 실패 코드와 함께 종료한다. HTTP 응답 연결은 API 구현 단계에서 추가한다.
+CLI는 실패 코드와 함께 종료하고, HTTP에서는 같은 오류 코드를 400·404·422·502·503 상태로 반환한다.
 검증 테스트는 실제 키 없이 로컬 HTTP 서버와 3쪽짜리 빈 PDF를 사용하며, 개인 이력서나 외부 GMS를 호출하지 않는다.
 Java 21에서 전체 테스트 58개가 통과했다. JSON 파싱 17개·결과 검증 19개·PDF 로더 5개·생성 흐름 13개와 기존 설정/연결 테스트 4개다.
 
@@ -166,7 +178,3 @@ SDK가 `/responses`를 붙이므로 base URL에 `/v1`까지 넣는다.
 
 공식 자료: [Responses API](https://docs.spring.io/spring-ai/reference/api/chat/openai-responses-chat.html),
 [Spring AI 버전 호환표](https://github.com/spring-projects/spring-ai#readme).
-
-
-
-

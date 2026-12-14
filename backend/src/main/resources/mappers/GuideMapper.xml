@@ -17,6 +17,21 @@
         SELECT application_id FROM applications WHERE application_id = #{applicationId} FOR SHARE
     </select>
 
+    <select id="lockOwnedApplicationDocument" resultType="java.lang.Long">
+        SELECT a.application_id
+        FROM applications a
+        JOIN application_documents ad ON ad.application_id = a.application_id
+        JOIN documents d ON d.document_id = ad.document_id AND d.user_id = a.user_id
+        WHERE a.application_id = #{applicationId} AND d.document_id = #{documentId} AND a.user_id = #{ownerId}
+        FOR SHARE
+    </select>
+
+    <select id="findByIdAndOwner" resultMap="guideRecord">
+        SELECT g.guide_id, g.application_id, g.result_json, g.created_at
+        FROM guides g JOIN applications a ON a.application_id = g.application_id
+        WHERE g.guide_id = #{guideId} AND a.user_id = #{ownerId}
+    </select>
+
     <insert id="insert">
         INSERT INTO guides (guide_id, application_id, result_json, created_at)
         VALUES (#{guideId}, #{applicationId}, #{resultJson,jdbcType=LONGVARCHAR}, #{createdAt,jdbcType=TIMESTAMP})

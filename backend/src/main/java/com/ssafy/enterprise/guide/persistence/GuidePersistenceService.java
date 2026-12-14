@@ -42,6 +42,15 @@ public class GuidePersistenceService {
 
     @Transactional
     public ObjectNode save(Long applicationId, ObjectNode generated) {
+        return save(applicationId, null, null, generated);
+    }
+
+    @Transactional
+    public ObjectNode saveOwned(long applicationId, long documentId, long ownerId, ObjectNode generated) {
+        return save(applicationId, documentId, ownerId, generated);
+    }
+
+    private ObjectNode save(Long applicationId, Long documentId, Long ownerId, ObjectNode generated) {
         // Persist only the already validated generation result, using its completion time.
         if (applicationId == null || generated == null
                 || !generated.path("applicationId").isIntegralNumber()
@@ -63,7 +72,9 @@ public class GuidePersistenceService {
         stored.withObject("generation").put("savedToDatabase", true);
         var row = new GuideRecord(applicationId, mapper.writeValueAsString(stored), createdAt);
         try {
-            if (guideMapper.lockApplication(applicationId) == null) throw notFound();
+            Long locked = ownerId == null ? guideMapper.lockApplication(applicationId)
+                    : guideMapper.lockOwnedApplicationDocument(applicationId, documentId, ownerId);
+            if (locked == null) throw notFound();
             boolean inserted = false;
             for (int attempt = 0; attempt < 3; attempt++) {
                 row.setGuideId(ids.nextId());

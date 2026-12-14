@@ -11,6 +11,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GuideDemoConfigurationTests {
 
     @Test
+    void httpProfileKeepsWebServerRunningAndEnablesPersistenceWithoutCliRunner() {
+        new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withPropertyValues("spring.profiles.active=guide-api")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getEnvironment().getProperty("spring.main.web-application-type")).isEqualTo("servlet");
+                    assertThat(context.getEnvironment().getProperty("server.address")).isEqualTo("127.0.0.1");
+                    assertThat(context.getEnvironment().getProperty("guide.persistence.enabled")).isEqualTo("true");
+                    assertThat(context.getEnvironment().getProperty("spring.ai.openai.responses.timeout")).isEqualTo("60s");
+                    assertThat(context.getEnvironment().getActiveProfiles()).contains("gms", "mysql").doesNotContain("gms-guide-demo");
+                });
+    }
+
+    @Test
     void pdfDemoKeepsItsOwnTimeoutWhenGmsProfileIsIncluded() {
         new ApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())
