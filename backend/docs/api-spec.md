@@ -1,0 +1,91 @@
+# AI 가이드 생성·저장
+
+생성·검증·MyBatis 저장 서비스와 POST 생성·GET 조회 Controller, HTTP 오류 응답을 구현했다. guide-api 프로필에서 실행하며 기본 주소는 http://127.0.0.1:8080이다. 인증·소유권 확인·중복 생성 방지는 후속 구현이므로 현재는 로컬·서버 내부 개발용 API다.
+
+## 가이드 생성과 저장
+
+### 지원 건의 개인 가이드 생성
+
+`POST /api/v1/applications/{application_id}/guides`
+
+`Content-Type`은 `application/json`이다. 본문에서 `application_id`, `target_role`, `user_document`, `company_report`, `posting_text`를 받는다. `application_id`는 양의 정수이며 저장할 지원 건이 `applications`에 존재해야 한다. `target_role`은 비어 있지 않은 지원 직무다. 경로와 본문의 `application_id`가 다르면 `400 ERR_INVALID_INPUT`으로 처리한다. 입력과 ID를 검증한 뒤 생성·저장 서비스를 호출한다.
+
+`company_report` 안에는 `summary`, `change_summary` 두 텍스트만 받는다. 각각 `company_sources.summary`, `company_sources.change_summary`에 저장된 자료다. 기업명·출처 ID·보고서 제목·URL 같은 추가 회사 필드는 요구하지 않는다. 두 텍스트 중 하나만 있어도 사용하며, 둘 다 없으면 `companyDataStatus=NO_DATA`, `companyIssues=[]`로 반환한다. `change_summary`가 없다는 이유로 변경 사항이 없다고 단정하지 않는다.
+
+`posting_text`에는 채용공고 본문을 넣는다. 본문이 있으면 `recommendationBasis=POSTING`, 생략하거나 공백이면 `ROLE_ONLY`다. URL만 전달하면 `400 ERR_POSTING_TEXT_REQUIRED`다. 요청 필드 이름은 snake_case이며 HTTP 수신 파서가 알 수 없는 필드·중복 키·잘못된 타입·뒤에 붙은 JSON을 거부한다. 잘못된 요청은 DB 조회와 AI 호출 전에 실패한다.
+
+`201`은 생성·검증·MySQL 저장이 모두 끝난 결과다. `guideId`, `applicationId`, `targetRole`, `recommendationBasis`, `companyDataStatus`, `companyIssues[]`, `recommendedExperiences[]`, `interviewQuestions[]`, `warnings[]`, `generatedAt`, `generation`을 받는다. 응답은 현재 코드의 camelCase 형식을 유지한다. 별도의 `data` 래퍼는 두지 않는 설계다. 같은 입력의 성공본을 재사용하는 `200` 응답은 아직 구현하지 않았다.
+
+### 사용자 PDF 전달
+
+`user_document`에서 `document_id`, `file_name`, `local_file_path`, `page`, `file_ref`를 받는다. `document_id`는 양의 정수, `file_name`은 실제 저장 파일명, `local_file_path`는 서버 문서 저장 루트 안의 경로다. `file_ref`는 현재 단일 PDF를 가리키는 `F1`이다. `page`는 1부터 시작하며 생략하거나 `null`이면 전체 PDF를 분석한다.
+
+PDF는 최대 10 MiB다. 서버는 파일을 읽고 PDF 구조·전체 페이지 수·선택 범위를 검사한다. 손상되어 읽을 수 없거나 암호화된 파일, 페이지 없는 파일, 범위 밖 선택 페이지는 `400 ERR_INVALID_INPUT`이다. 서버에서 텍스트를 추출하지 않고 PDF 원본을 GMS에 첨부한다. `page`를 지정해도 원본 전체를 보내고 해당 페이지만 분석하도록 지시한다.
+
+이 요청은 서버 내부에서 준비한 문서 정보를 D에 전달하는 계약이다. 사용자 PC의 경로를 GMS가 직접 읽는 방식이 아니다. API는 기본 localhost에서만 수신하며, 외부 공개 전에 B의 인증·문서 소유권 확인을 연결해야 한다. 생성 시각·가이드 ID·전체 페이지 수 같은 서버 계산 값은 요청에 넣지 않는다.
+
+## 저장된 가이드 조회
+
+### 가이드 ID로 상세 조회
+
+`GET /api/v1/guides/{guide_id}`
+
+생성 응답에서 받은 `guideId`를 경로의 `guide_id`에 넣는다. 양의 정수만 허용하며 요청 본문은 없다. 예를 들어 `GET /api/v1/guides/1001`로 저장된 가이드 하나를 조회한다.
+
+`200` 응답은 생성 성공 응답과 같은 JSON 객체다. `guideId`, `applicationId`, `targetRole`, `companyIssues[]`, `recommendedExperiences[]`, `interviewQuestions[]`, `warnings[]`, `generatedAt`, `generation` 등을 읽는다. DB의 `result_json` 문자열을 JSON 객체로 파싱하므로 프론트에서 `result_json`을 다시 `JSON.parse`할 필요가 없다. 별도의 `data` 래퍼를 두지 않는다.
+
+가이드 내용과 근거는 저장 당시 결과를 반환한다. `guideId`, `applicationId`, `generatedAt`은 각각 행의 `guide_id`, `application_id`, `created_at`을 기준으로 반환하며 시각은 UTC ISO 8601이다. 조회 시 AI를 다시 호출하거나 PDF를 읽거나 DB 내용을 수정하지 않는다.
+
+잘못된 ID는 `400 ERR_INVALID_INPUT`, 없는 가이드는 `404 ERR_NOT_FOUND`, DB 조회 실패는 `503 ERR_DB_UNAVAILABLE`다. TEXT 컬럼의 저장 내용이 유효한 JSON 객체가 아니면 `500 ERR_INTERNAL_ERROR`이며 잘못된 저장 원문은 노출하지 않는다. 인증·소유권 검사는 아직 미연동이다.
+
+## 생성 결과와 근거
+
+### 직무 관련 회사 이슈
+
+`companyIssues[]`는 최대 3개다. 각 항목에 `id`, `title`, `summary`, `roleRelevance`, `companyCitationIds[]`, `evidence[]`가 있다. 제공된 회사 요약·변경 요약에 적힌 내용과 지원 직무에 대한 해석을 구분한다. 원본 보고서를 직접 읽거나 비교했다고 표현하지 않는다.
+
+요약 근거는 `C1_SUMMARY`, 변경 요약 근거는 `C1_CHANGE_SUMMARY`다. `evidence[]`에는 `id`, `type=COMPANY`, `sourceTable=company_sources`, `sourceField`, `quote`, `validationStatus=INPUT_MATCHED`가 담긴다. `sourceField`는 `summary` 또는 `change_summary`이고, `quote`는 받은 텍스트 그대로다. 원본 보고서의 직접 인용이나 상위 모듈의 비교 정확성을 검증했다는 뜻은 아니다.
+
+### 추천 경험과 근거 원문
+
+`recommendedExperiences[]`는 성공 결과에서 1~3개다. 각 항목에 `id`, `title`, `reason`, `companyIssueIds[]`, `documentCitationIds[]`, `postingCitationIds[]`, `evidence[]`가 있다. 추천한 경험마다 PDF 근거를 최소 하나 연결한다. `POSTING`이면 공고 근거 `P1`을 연결하고, `ROLE_ONLY`이면 `postingCitationIds=[]`다.
+
+문서 근거에는 `id`, `type=DOCUMENT`, `fileRef`, `documentId`, `fileName`, `page`, `quote`, `validationStatus=MODEL_REPORTED`가 담긴다. 인용 페이지가 실제 PDF 범위 안인지 확인하지만, 인용문 자체의 원문 일치는 자동 대조하지 않는다. 공고 근거에는 `id=P1`, `type=POSTING`, `applicationId`, `quote`, `validationStatus=INPUT_MATCHED`가 담긴다. 응답에 로컬 파일 경로나 API 키를 넣지 않는다.
+
+### 면접 질문
+
+`interviewQuestions[]`는 성공 결과에서 1~5개다. 각 항목은 `id`, `experienceRef`, `question`, `intent`, `answerCitationIds[]`, `evidence[]`를 갖는다. `experienceRef`는 실제 추천 경험을 가리키고, `answerCitationIds[]`는 그 경험의 문서 근거만 참조한다. 문서에서 확인되지 않은 역할·기술·성과를 실제 경험으로 추가하지 않는다.
+
+### 생성 시각과 실행 정보
+
+`generatedAt`은 생성 완료 시각이며 UTC ISO 8601, 초 단위다. `generation`에는 `modelId`, `promptVersion`, `providerResponseId`, `pdfSha256`, `pdfPageCount`, `elapsedMillis`, `inputTokens`, `outputTokens`, `totalTokens`, `savedToDatabase`가 담긴다. 저장 성공 응답의 `savedToDatabase`는 `true`다. 분석 한계는 `warnings[]`로 표시한다.
+
+## 저장과 실패 처리
+
+### guides 저장
+
+`guides.guide_id`에는 서버 발급 고유 ID, `application_id`에는 받은 지원 건 ID, `result_json`에는 검증된 가이드 내용·근거·생성 메타데이터, `created_at`에는 `generatedAt`과 같은 UTC 시각을 저장한다. 테이블은 이 네 컬럼을 사용하며 `AUTO_INCREMENT`를 요구하지 않는다.
+
+지원 건 존재 여부는 AI 호출 전과 저장 직전에 확인한다. 외부 AI 호출 동안 DB 트랜잭션이나 행 잠금을 유지하지 않는다. 저장에 실패하면 성공으로 반환하지 않는다. `result_json`에는 `guideId`를 넣지 않고 저장 후 반환 객체에 실제 ID를 붙인다. 저장본은 GET 상세 조회 API로 다시 읽는다.
+
+### 입력·생성·저장 실패
+
+서비스 오류와 요청 본문·ID 검증 오류는 `code`, `message`를 반환한다. GuideApiExceptionHandler가 서비스 오류를 HTTP 상태와 JSON 본문으로 변환한다. 현재 오류 메시지는 영어이며, 내부 예외의 원문이나 SQL·요청 내용을 노출하지 않는다.
+
+필수값·ID·파일·선택 페이지 오류는 `400 ERR_INVALID_INPUT`, 공고 URL만 입력하면 `400 ERR_POSTING_TEXT_REQUIRED`다. 본문 JSON 파싱 오류와 경로·본문 ID 불일치도 `400`으로 처리한다. 지원 건이 없거나 생성 중 삭제되면 `404 ERR_NOT_FOUND`다.
+
+문서에서 활용할 경험이 없으면 `422 ERR_DOCUMENT_UNREADABLE`이다. 잘못되거나 불완전한 JSON, 필드·타입·근거·페이지·경험/질문 연결 검증 실패는 `502 ERR_AI_INVALID_RESULT`다. GMS 장애·시간 초과는 `503 ERR_AI_UNAVAILABLE`, DB 연결·저장·조회·트랜잭션 실패는 `503 ERR_DB_UNAVAILABLE`다. 알 수 없는 내부 오류는 `500 ERR_INTERNAL_ERROR`와 고정 메시지로 반환한다. 생성 API에서 `application/json`이 아닌 요청은 `415`, 각 경로에 지원하지 않는 메서드는 `405`, 지원하지 않는 응답 미디어 타입은 `406`이다. 오류에 SQL·생성 원문·인증 키 등 내부 정보를 노출하지 않는다.
+
+### 처리 시간과 미구현 항목
+
+guide-api와 로컬 가이드 실행의 AI 요청 제한은 60초, 출력 예산은 6,000토큰이다. 이는 전체 HTTP 요청이 60초 안에 완료된다는 보장은 아니다. 일반 `gms` 프로필의 기본 AI 제한은 20초이고, `guide-api`·`gms-guide-demo`·`gms-guide-save`에서 모델별 60초 설정을 사용한다.
+
+인증·소유권 오류의 HTTP 처리는 B와 연결할 때 확정한다. 입력 버전 관리·동일 입력 재사용·중복 생성 방지·`Idempotency-Key`·진행 중 요청 제어는 6단계 범위다. 현재 구현되어 있다고 가정하지 않는다.
+
+## 예시와 구현 문서
+
+[요청 JSON](examples/guide-api-request.json)과 [응답 JSON](examples/guide-api-response.json)은 모두 설명용 더미다. 실제 생성 결과나 실행 통계가 아니다.
+
+조회 HTTP 진입점은 [GuideQueryController](../src/main/java/com/ssafy/enterprise/guide/api/GuideQueryController.java), 조회 서비스는 [GuideQueryService](../src/main/java/com/ssafy/enterprise/guide/persistence/GuideQueryService.java)다.
+
+HTTP 진입점은 [GuideController](../src/main/java/com/ssafy/enterprise/guide/api/GuideController.java), 오류 처리는 [GuideApiExceptionHandler](../src/main/java/com/ssafy/enterprise/guide/api/GuideApiExceptionHandler.java)다. Java 진입점은 [GuideCreationService.create](../src/main/java/com/ssafy/enterprise/guide/ai/GuideCreationService.java)다. [수신 DTO](../src/main/java/com/ssafy/enterprise/guide/dto/GuideGenerationInput.java), [입력·출력 상세 계약](guide-contract.md), [DB 연결·실행 안내](guide-storage.md), [MyBatis 매핑](../src/main/resources/mappers/GuideMapper.xml)에서 세부 구현을 확인할 수 있다.

@@ -27,6 +27,7 @@ public class GuideCreationService {
     }
 
     public ObjectNode create(GuideGenerationInput input) {
+        GuideInputValidator.validate(input);
         GuidePersistenceService store = null;
         if (saveEnabled) {
             store = persistence.getIfAvailable();

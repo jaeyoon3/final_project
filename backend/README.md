@@ -1,6 +1,7 @@
 # Backend — D 담당 AI 가이드
 
 Java 21, Spring Boot 4.2.0, Spring AI 2.1.0을 사용한다.
+API 명세: [D 담당 가이드 생성·저장·조회 API](docs/api-spec.md). POST 생성·GET 조회 Controller와 오류 응답을 구현했으며 guide-api 프로필에서 실행한다.
 1단계에서 GMS Responses API 연결을 확인했고, 2단계에서 가이드 입력·출력 구조를 정리했다.
 
 2단계 계약과 샘플: [가이드 입력·출력 계약 v4](docs/guide-contract.md).
@@ -8,7 +9,42 @@ Java 21, Spring Boot 4.2.0, Spring AI 2.1.0을 사용한다.
 B 담당의 페이지별 텍스트 추출은 사용하지 않는다. 실제 GMS PDF 첨부 호출 성공을 확인했다.
 로컬 원본 파일 입력 예시는 [guide-local-input.json](docs/examples/guide-local-input.json)에 있다.
 3단계에는 PDF 원본 첨부 생성 서비스와 로컬 실행 모드를 추가했고, 4단계에는 페이지 범위·엄격한 JSON·근거 참조 검증을 보완했다.
-5단계에서 MyBatis·MySQL 저장을 추가했다. 가이드 생성 HTTP API·인증 연동·버전/중복 제어는 후속 단계다.
+5단계에서 MyBatis·MySQL 저장을 추가했다. 가이드 생성 HTTP API도 구현했다. 인증 연동·버전/중복 제어는 후속 단계다.
+
+## HTTP API 실행 (2026-12-14)
+
+DB_URL·DB_USERNAME·DB_PASSWORD·GMS_KEY 환경변수와 Java 21을 설정한 뒤 backend에서 실행한다.
+
+```powershell
+.\gradlew.bat bootRun --args='--spring.profiles.active=guide-api'
+```
+
+기본 서버 주소는 `http://127.0.0.1:8080`이다. 이 모드는 서버를 유지하며 요청을 기다린다.
+명시적으로 요청하기 전에는 가이드를 생성하지 않고, CLI 실행 모드의 자동 종료도 실행하지 않는다.
+
+```powershell
+curl.exe -X POST 'http://127.0.0.1:8080/api/v1/applications/31/guides' `
+    -H 'Content-Type: application/json' `
+    --data-binary '@docs/examples/guide-api-request.json'
+```
+
+예시의 PDF 경로와 파일명을 실제 서버 저장 파일에 맞추고, application_id=31에 해당하는 지원 건을 먼저 준비한다.
+경로와 본문의 ID가 다르거나 수신 필드가 snake_case가 아니면 400이다.
+생성과 DB 저장이 성공한 경우에만 201과 실제 guideId를 반환한다. 오류는 code·message JSON으로 반환한다.
+company_report는 summary·change_summary 두 필드만 유지한다.
+현재 인증·소유권 검사는 미연동이므로 로컬·서버 내부 개발용이다. 기본 바인딩 주소는 127.0.0.1이다.
+
+생성 응답의 `guideId`로 저장된 가이드를 조회한다. GET은 AI 재호출 없이 `result_json`을 JSON 객체로 반환한다.
+
+```powershell
+curl.exe 'http://127.0.0.1:8080/api/v1/guides/1001'
+```
+
+`1001`은 예시이며 실제 생성 응답의 ID로 바꾼다. 조회 성공은 200, 없는 가이드는 404, 잘못된 ID는 400이다.
+
+전체 테스트 138개 통과(건너뛴 테스트 0개): HTTP Controller 42개, 실제 HTTP·MySQL 통합 5개와 기존 테스트 포함.
+통합 테스트에서는 외부 GMS만 로컬 모의 서버로 대체했고, HTTP 서버·PDF 읽기·검증·MyBatis·MySQL 저장은 실제 경로로 실행했다.
+MySQL 통합 테스트 활성화 여부를 Gradle 테스트 입력으로 등록해 이전 건너뛴 결과를 재사용하지 않게 했다.
 
 ## 5단계: guides 저장·snake_case 수신 (2026-12-14)
 
@@ -30,7 +66,7 @@ MyBatis XML의 INSERT와 resultMap에서 DB 컬럼과 Java 필드를 명시적�
 
 설치된 MySQL 8.0을 별도 포트·데이터 폴더에서 실행해 실제 JSON 컬럼·생성 시각·네 컬럼 INSERT를 검증했다.
 전체 테스트 76개 통과(실제 MySQL 테스트 7개 포함, 건너뛴 테스트 0개). 기존 career_dev에는 접속하지 않았다.
-HTTP API·인증 소유권 연결과 기업 자료/공고 DB 조회는 이후 작업이며 현재 진입점은 `GuideCreationService.create`다.
+HTTP는 GuideController에서 GuideCreationService.create로 연결한다. 인증·소유권 연결과 기업 자료/공고 DB 조회는 이후 작업이다.
 
 ## 4단계: 결과 검증 (2026-12-14)
 
@@ -44,7 +80,7 @@ HTTP API·인증 소유권 연결과 기업 자료/공고 DB 조회는 이후 �
 - `user_document.page_count`는 서버가 읽어 AI에 전달하며, 결과 `generation.pdfPageCount`에도 기록한다. 외부 입력의 company_report는 summary·change_summary 두 필드뿐이다.
 
 인용문 자체의 원문 일치 검증은 포함하지 않는다. 문서 근거는 계속 `MODEL_REPORTED`다.
-현재는 CLI가 실패 코드와 함께 종료한다. HTTP 응답 연결은 API 구현 단계에서 추가한다.
+CLI는 실패 코드와 함께 종료하고, HTTP에서는 같은 오류 코드를 400·404·422·502·503 상태로 반환한다.
 검증 테스트는 실제 키 없이 로컬 HTTP 서버와 3쪽짜리 빈 PDF를 사용하며, 개인 이력서나 외부 GMS를 호출하지 않는다.
 Java 21에서 전체 테스트 58개가 통과했다. JSON 파싱 17개·결과 검증 19개·PDF 로더 5개·생성 흐름 13개와 기존 설정/연결 테스트 4개다.
 
@@ -162,7 +198,3 @@ SDK가 `/responses`를 붙이므로 base URL에 `/v1`까지 넣는다.
 
 공식 자료: [Responses API](https://docs.spring.io/spring-ai/reference/api/chat/openai-responses-chat.html),
 [Spring AI 버전 호환표](https://github.com/spring-projects/spring-ai#readme).
-
-
-
-

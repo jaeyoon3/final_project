@@ -34,4 +34,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Re-run when optional MySQL integration tests are enabled/disabled; never cache credentials.
+	inputs.property('guideMysqlTestsEnabled', providers.environmentVariable('GUIDE_MYSQL_TEST_URL')
+			.map { !it.isBlank() }.orElse(false))
 }
