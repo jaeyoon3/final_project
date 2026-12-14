@@ -41,6 +41,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $false
+          [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
           $engine = (Get-Command mysqld.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
           if (!$engine) {
             $roots = @("$env:ProgramFiles\MySQL", 'C:\tools\mysql', "$env:ChocolateyInstall\lib\mysql")
@@ -67,9 +68,13 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Verification SQL failed.' }
             return $result
           }
-          function Start-TeamSmoke {
-            pwsh -NoProfile -File .\dev\start.ps1
-            if ($LASTEXITCODE -ne 0) { throw 'Windows quickstart smoke failed.' }
+          function Start-TeamSmoke([string]$shell) {
+            Write-Host "Starting quickstart with $shell"
+            & $shell -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File .\dev\start.ps1 | Tee-Object -Variable lines
+            if ($LASTEXITCODE -ne 0) { throw "Windows quickstart smoke failed in $shell." }
+            if ($lines -cnotcontains '검증 통과 · 팀연습전자 검색 → 기업 상세 → 저장 XML') {
+              throw "Missing UTF-8 Korean success output from $shell."
+            }
           }
           [void]$server.Start()
           try {
@@ -80,12 +85,12 @@ jobs:
               Start-Sleep -Seconds 1
             }
             if ($attempt -eq 60) { throw 'MySQL did not become ready.' }
-            Start-TeamSmoke
+            Start-TeamSmoke 'pwsh'
             Invoke-TestQuery "INSERT INTO companies(name) VALUES ('windows-ci-sentinel')"
             $check = "SELECT (SELECT company_id FROM companies WHERE name='windows-ci-sentinel'), (SELECT source_id FROM company_sources WHERE external_key='TEAM-DEMO-0001')"
             $before = Invoke-TestQuery $check
             if ($before -notmatch '^\d+\t\d+$') { throw 'Expected one sentinel and one sample source.' }
-            Start-TeamSmoke
+            Start-TeamSmoke 'powershell.exe'
             if ((Invoke-TestQuery $check) -ne $before) { throw 'Relaunch changed the sentinel or sample.' }
             Write-Host 'Both Windows runs passed. Sentinel and sample IDs were preserved.'
           } finally {
