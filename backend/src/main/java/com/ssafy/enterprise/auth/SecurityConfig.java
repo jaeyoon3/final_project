@@ -6,6 +6,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -33,6 +34,7 @@ class SecurityConfig {
     static final String VERSION_CLAIM = "token_version";
 
     @Bean
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     SecurityFilterChain bApiSecurity(HttpSecurity http) throws Exception {
         // 비밀번호를 잊은 회원도 로그인 없이 재설정 링크를 요청하고 사용할 수 있다.
         // 클라이언트는 세션 쿠키 대신 Authorization 헤더로 JWT를 전달하고, 서버는 세션을 만들지 않는다.
