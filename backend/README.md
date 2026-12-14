@@ -1,6 +1,6 @@
 # 취업지원 플랫폼 백엔드
 
-팀에서 사용할 가이드 API와 실행 결과는 [HTTP 생성·조회 검증](docs/integration/guide-http.md)에, 단위·MySQL 통합 테스트 명령은 [통합 테스트 안내](docs/integration/README.md#팀원용-테스트)에 있다.
+[팀 공유 요약본](docs/integration/guide-http-summary.md)에서 생성·조회 화면과 사용 순서를 볼 수 있다. [팀 공유 상세본](docs/integration/guide-http.md)에는 요청 JSON, 권한 검사, DB 대조 및 재현 절차가 있다.
 
 ## D 담당 AI 가이드
 
