@@ -54,7 +54,7 @@ public class GuideGenerationService {
 
     public ObjectNode generate(GuideGenerationInput input) {
         validateInput(input);
-        var pdf = pdfLoader.load(input.userDocument());
+        var pdf = pdfLoader.load(input.applicationId(), input.userDocument());
         var context = mapper.createObjectNode();
         context.put("schema_version", "guide-input-v4");
         context.put("target_role", input.targetRole());
@@ -69,7 +69,7 @@ public class GuideGenerationService {
         context.put("posting_evidence_id", input.hasPosting() ? "P1" : null);
 
         var media = Media.builder().mimeType(MimeType.valueOf("application/pdf"))
-                .data(pdf.bytes()).name(input.userDocument().fileName()).build();
+                .data(pdf.bytes()).name(pdf.fileName()).build();
         var userMessage = UserMessage.builder().text(mapper.writeValueAsString(context)).media(List.of(media)).build();
         var options = OpenAiResponsesChatOptions.builder().model(modelId).maxOutputTokens(maxOutputTokens)
                 .outputSchema(converter.getJsonSchema()).build();
@@ -122,17 +122,17 @@ public class GuideGenerationService {
         generation.put("outputTokens", response.getMetadata().getUsage().getCompletionTokens());
         generation.put("totalTokens", response.getMetadata().getUsage().getTotalTokens());
         generation.put("savedToDatabase", false);
-        enrichEvidence(output, result, input);
+        enrichEvidence(output, result, input, pdf.fileName());
         return output;
     }
 
-    private void enrichEvidence(ObjectNode output, GuideAiResult result, GuideGenerationInput input) {
+    private void enrichEvidence(ObjectNode output, GuideAiResult result, GuideGenerationInput input, String fileName) {
         Map<String, ObjectNode> catalogue = new HashMap<>();
         for (var evidence : result.documentEvidence()) {
             ObjectNode node = mapper.valueToTree(evidence);
             node.put("type", "DOCUMENT");
             node.put("documentId", input.userDocument().documentId());
-            node.put("fileName", input.userDocument().fileName());
+            node.put("fileName", fileName);
             node.put("validationStatus", "MODEL_REPORTED");
             catalogue.put(evidence.id(), node);
         }
@@ -177,7 +177,6 @@ public class GuideGenerationService {
         if (input == null || input.applicationId() == null || input.applicationId() <= 0
                 || input.targetRole() == null || input.targetRole().isBlank() || input.userDocument() == null
                 || input.userDocument().documentId() == null || input.userDocument().documentId() <= 0
-                || input.userDocument().localFilePath() == null || input.userDocument().fileName() == null
                 || !"F1".equals(input.userDocument().fileRef())
                 || (input.userDocument().page() != null && input.userDocument().page() < 1)) {
             throw new GuideGenerationException("ERR_INVALID_INPUT", "Application, role and one local PDF with fileRef F1 are required.");

@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Run the A/B/D verification database on 127.0.0.1:33318 with its own schema."""
+import fcntl
+import hashlib
+import importlib.util
+import os
+import secrets
+import subprocess
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+DEV = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+loader = SourceFileLoader("career_local_db", str(DEV / "db"))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+db = importlib.util.module_from_spec(spec)
+loader.exec_module(db)
+db.PORT = 33318
+db.DB = "career_integration"
+db.APP_USER = "career_abd"
+TABLES = ("users", "password_reset", "revoked_access_tokens", "documents", "applications",
+          "application_documents", "guides")
+SAMPLE_TABLES = ("companies", "company_sources", "company_refresh_state", "company_profile_state",
+                 "company_financial_comparisons", "company_analysis_versions", "company_disclosure_comparisons")
+
+
+def require_database():
+    if not db.own_server() or db.client("SELECT @@port, DATABASE()", db.DB) != f"{db.PORT}\t{db.DB}":
+        raise RuntimeError("Start the integration database using ./dev/integration-db start")
+
+
+def check_worktree_config():
+    if db.APP.is_file():
+        expected = f"DB_URL=jdbc:mysql://127.0.0.1:{db.PORT}/{db.DB}?"
+        if not any(line.startswith(expected) for line in db.APP.read_text().splitlines()):
+            raise RuntimeError("The local datadir belongs to a different database. Use a fresh integration checkout.")
+    if db.own_server():
+        require_database()
+
+
+def prepare_guide_test():
+    path = db.BASE / "guide-test.env"
+    account = "career_guide_fixture"
+    url = f"jdbc:mysql://127.0.0.1:{db.PORT}/career_guide_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&sslMode=DISABLED&allowPublicKeyRetrieval=true"
+    db.create_private_file(path, f"GUIDE_MYSQL_TEST_URL={url}\nGUIDE_MYSQL_TEST_USERNAME={account}\n"
+                                 f"GUIDE_MYSQL_TEST_PASSWORD={secrets.token_hex(28)}\n")
+    password = next(line.split("=", 1)[1] for line in path.read_text().splitlines()
+                    if line.startswith("GUIDE_MYSQL_TEST_PASSWORD="))
+    if len(password) != 56 or any(c not in "0123456789abcdef" for c in password):
+        raise RuntimeError("Invalid guide test credential file")
+    db.client("CREATE DATABASE IF NOT EXISTS career_guide_test CHARACTER SET utf8mb4")
+    try:
+        db.client(f"CREATE USER IF NOT EXISTS '{account}'@'127.0.0.1' IDENTIFIED BY '{password}'")
+    except RuntimeError:
+        raise RuntimeError("Unable to initialize the dedicated guide test account") from None
+    # Database names in GRANT are patterns on this instance. Escape literal underscores.
+    db.client(f"GRANT SELECT, INSERT, DELETE, CREATE ON `career\\_guide\\_test`.* TO '{account}'@'127.0.0.1'")
+    print("Guide test schema is ready on 33318: career_guide_test (.local/mysql/guide-test.env)")
+
+
+def install_schema():
+    ddl = (DEV / "integration-auth-guide.sql").read_bytes()
+    marker = db.BASE / "integration-auth-guide.sha256"
+    digest = hashlib.sha256(ddl).hexdigest()
+    if marker.is_file():
+        if marker.read_text().strip() != digest:
+            raise RuntimeError("Integration schema changed since installation. Review before applying a migration.")
+        return
+    deps = [(db.ROOT / "db" / f"{name}.sql").read_text() for name, names in db.MIGRATIONS if names]
+    db.apply_create_tables(ddl.decode(), db.DB, TABLES, deps)
+    db.create_private_file(marker, digest + "\n")
+
+
+def sql_command():
+    app = dict(line.split("=", 1) for line in db.APP.read_text().splitlines() if "=" in line)
+    cnf = db.BASE / "integration-client.cnf"
+    db.create_private_file(cnf, f"[client]\nuser={app['DB_USER']}\npassword={app['DB_PASSWORD']}\n")
+    return ["mysql", f"--defaults-file={cnf}", "--no-login-paths", "--protocol=TCP", "--host=127.0.0.1",
+            f"--port={db.PORT}", "--default-character-set=utf8mb4", "--max-allowed-packet=128M",
+            "--batch", "--raw", "--skip-column-names", db.DB]
+
+
+def seed_company(source_root):
+    if source_root == db.ROOT:
+        raise RuntimeError("Select a distinct source checkout")
+    source_cnf = source_root / ".local/mysql/admin.cnf"
+    suffix = hashlib.sha256(os.fsencode(source_root)).hexdigest()[:12]
+    source_socket = Path("/tmp") / f"career-dev-{os.getuid()}-{suffix}" / "mysql.sock"
+    source_opts = [f"--defaults-file={source_cnf}", "--no-login-paths", "--protocol=socket",
+                   f"--socket={source_socket}", "--default-character-set=utf8mb4"]
+    company_id = subprocess.check_output(
+        ["mysql", *source_opts, "--batch", "--skip-column-names", "career_dev",
+         "--execute", "SELECT company_id FROM companies WHERE corp_code='00126380'"], text=True).strip()
+    if not company_id.isdecimal():
+        raise RuntimeError("Samsung Electronics is missing from the source company's directory")
+    local_id = db.client("SELECT company_id FROM companies WHERE corp_code='00126380'", db.DB)
+    if local_id:
+        if local_id != company_id or db.client(
+                f"SELECT COUNT(*) FROM company_sources WHERE company_id={company_id} AND source_type='DART_REPORT'",
+                db.DB) == "0":
+            raise RuntimeError("The integration database contains an incomplete or different Samsung record.")
+        print("A Samsung sample with stored reports already exists. Existing integration data was kept.")
+        return
+    dump = subprocess.run(
+        ["mysqldump", *source_opts, "--single-transaction", "--skip-lock-tables", "--no-create-info",
+         "--no-tablespaces", "--skip-triggers", "--compact", "--skip-add-locks", "--skip-disable-keys",
+         "--complete-insert", "--skip-extended-insert", "--order-by-primary", "--hex-blob",
+         "--set-gtid-purged=OFF", f"--where=company_id={company_id}", "career_dev", *SAMPLE_TABLES],
+        check=True, stdout=subprocess.PIPE).stdout
+    statements = [line for line in dump.split(b'\n') if line.startswith(b'INSERT INTO ')]
+    if not any(line.startswith(b"INSERT INTO `companies` ") for line in statements):
+        raise RuntimeError("The source snapshot did not contain the selected company")
+    # Apply data only, with foreign keys enabled. Keep the entire copy atomic on a collision.
+    sql = b"SET time_zone='+00:00';\nSTART TRANSACTION;\n" + b"\n".join(statements) + b"\nCOMMIT;\n"
+    result = subprocess.run(sql_command(), input=sql, stderr=subprocess.PIPE)
+    if result.returncode:
+        # The default client echoes the rejected SQL, which can include a multi-MB public filing.
+        errors = (line[:400] for line in result.stderr.decode(errors="replace").splitlines() if line.startswith("ERROR "))
+        raise RuntimeError(next(errors, "Failed to import the Samsung sample"))
+    print(f"Samsung Electronics imported: companyId={company_id}, {len(statements)} rows across company tables.")
+
+
+def main():
+    args = sys.argv[1:]
+    if len(args) not in (1, 2) or args[0] not in ("start", "stop", "status", "sql", "seed-samsung", "prepare-guide-test"):
+        sys.exit("Usage: ./dev/integration-db start|stop|status|sql|prepare-guide-test | seed-samsung <source-backend-path>")
+    cmd = args[0]
+    if (cmd == "seed-samsung") != (len(args) == 2):
+        sys.exit("seed-samsung requires a separate source backend path")
+    os.umask(0o077)
+    db.BASE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (db.BASE / "operation.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if cmd == "start":
+            check_worktree_config()
+            db.start()
+            require_database()
+            install_schema()
+        elif cmd == "stop":
+            if db.own_server():
+                require_database()
+                db.stop_server()
+        elif cmd == "status":
+            db.status()
+        elif cmd == "seed-samsung":
+            require_database()
+            seed_company(Path(args[1]).resolve(strict=True))
+        elif cmd == "prepare-guide-test":
+            require_database()
+            prepare_guide_test()
+        else:
+            require_database()
+            subprocess.run(sql_command(), check=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))

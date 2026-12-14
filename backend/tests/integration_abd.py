@@ -1,0 +1,281 @@
+"""Exercise B's HTTP API, A's published Samsung filing, and D's real guide runner.
+
+Start the integrated web server and dev/integration-db, then run
+python3 tests/integration_abd.py --storage <same directory the web server uses>
+Pass --live-key-file <private env file> explicitly for a single GMS run after the stub.
+"""
+import argparse
+import base64
+import hashlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import tempfile
+from threading import Thread
+from urllib.error import HTTPError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+
+BACKEND = Path(__file__).resolve().parents[1]
+ORIGIN = 'http://127.0.0.1:18194'
+ROLE = 'Backend Engineer'
+POSTING = 'Design Java and MySQL APIs. Explain your experience with retries and automated tests.'
+FILENAME = 'synthetic-portfolio.pdf'
+QUOTE = 'Built a Java order API with MySQL and idempotency keys.'
+
+
+def check(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def fixture_pdf():
+    lines = ['Synthetic integration portfolio', QUOTE,
+             'Tested repeated requests. Removed duplicate order creation on retries.',
+             'Wrote 24 integration tests for order persistence and error handling.']
+    stream = ('BT /F1 11 Tf 50 760 Td 18 TL ' + ' T* '.join(f'({s}) Tj' for s in lines) + ' ET').encode()
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+               f'<< /Length {len(stream)} >>\nstream\n'.encode() + stream + b'\nendstream']
+    data = bytearray(b'%PDF-1.4\n')
+    offsets = [0]
+    for index, obj in enumerate(objects, 1):
+        offsets.append(len(data))
+        data.extend(f'{index} 0 obj\n'.encode() + obj + b'\nendobj\n')
+    xref = len(data)
+    data.extend(f'xref\n0 {len(offsets)}\n0000000000 65535 f \n'.encode())
+    for offset in offsets[1:]:
+        data.extend(f'{offset:010d} 00000 n \n'.encode())
+    data.extend(f'trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode())
+    return bytes(data)
+
+
+def api(path, *, token=None, body=None, expect=200, media='application/json'):
+    headers = {'Content-Type': media}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    payload = json.dumps(body).encode() if isinstance(body, dict) else body
+    request = Request(ORIGIN + path, data=payload, headers=headers)
+    try:
+        with urlopen(request, timeout=25) as response:
+            status, data = response.status, response.read()
+    except HTTPError as exc:
+        status, data = exc.code, b''
+    check(status == expect, f'{request.method if hasattr(request, "method") else request.get_method()} {path} -> {status}, expected {expect}')
+    return json.loads(data) if data else None
+
+
+def sql(query):
+    run = subprocess.run([str(BACKEND / 'dev/integration-db'), 'sql'], input=query + '\n',
+                         text=True, capture_output=True, cwd=BACKEND, check=True)
+    return run.stdout.strip()
+
+
+def env_file(path):
+    result = {}
+    for line in path.read_text().splitlines():
+        line = line.strip().removeprefix('export ')
+        if line and not line.startswith('#') and '=' in line:
+            key, value = line.split('=', 1)
+            result[key.strip()] = value.strip().strip("'\"")
+    return result
+
+
+def new_account():
+    email = f'abd-{secrets.token_hex(8)}@example.test'
+    password = 'Synth-A9!' + secrets.token_hex(12)
+    api('/api/auth/signup', body=dict(email=email, password=password, name='E2E'), expect=201)
+    token = api('/api/auth/login', body=dict(email=email, password=password))['accessToken']
+    return token, int(api('/api/users/me', token=token)['userId'])
+
+
+def create_input(storage):
+    pdf = fixture_pdf()
+    token, user = new_account()
+    marker = secrets.token_hex(24)
+    multipart = (f'--{marker}\r\nContent-Disposition: form-data; name="file"; filename="{FILENAME}"\r\n'
+                 'Content-Type: application/pdf\r\n\r\n').encode() + pdf + f'\r\n--{marker}--\r\n'.encode()
+    doc = api('/api/documents', body=multipart, token=token, expect=201, media='multipart/form-data; boundary=' + marker)
+    doc_id = int(doc['documentId'])
+    path = f'/api/documents/{doc_id}'
+    check(api(path, token=token) == doc, 'Owner PDF metadata mismatch')
+    api(path, expect=401)
+    second_token, _ = new_account()
+    api(path, token=second_token, expect=404)
+    stored = json.loads(sql(f"SELECT JSON_OBJECT('owner', user_id, 'name', file_name, 'path', file_path) FROM documents WHERE document_id={doc_id};"))
+    check(stored['owner'] == user and stored['name'] == FILENAME, 'Document ownership or name mismatch')
+    local_file = (storage / stored['path']).resolve()
+    check(local_file.is_relative_to(storage) and local_file.read_bytes() == pdf, 'Stored B bytes mismatch')
+
+    companies = api('/api/v1/companies?keyword=' + quote('삼성전자'))
+    company_id = next(int(c['companyId']) for c in companies['items'] if c['corpCode'] == '00126380')
+    company = f'/api/v1/companies/{company_id}'
+    api(company)
+    report = json.loads(sql(f"""
+        SELECT JSON_OBJECT('comparisonId', c.comparison_id, 'sourceId', s.source_id, 'previousSourceId', c.previous_source_id,
+               'summary', s.summary, 'change_summary', s.change_summary, 'receipt', s.external_key, 'sourceUrl', s.source_url)
+        FROM company_disclosure_comparisons c JOIN company_sources s ON s.company_id=c.company_id AND s.source_id=c.current_source_id
+        WHERE c.company_id={company_id} AND c.owner_token IS NULL AND c.result_json IS NOT NULL
+        ORDER BY s.published_at DESC, s.external_key DESC, c.comparison_id DESC LIMIT 1;
+    """))
+    check(report['summary'] and report['change_summary'] and report['previousSourceId'], 'Missing published report or comparison')
+    comparison = api(f"{company}/disclosure-comparisons/{int(report['comparisonId'])}")
+    check(comparison['current']['sourceId'] == report['sourceId'] and comparison['current']['summary'] == report['summary']
+          and comparison['previous']['sourceId'] == report['previousSourceId']
+          and '\n'.join(x['description'] for x in comparison['issues']) == report['change_summary'],
+          'A HTTP result does not match MySQL report')
+
+    application = secrets.randbelow(1 << 44) + 1
+    # Branch C has no endpoint in this integration. Its two fixture writes are the only direct INSERTs.
+    sql(f"""START TRANSACTION;
+        INSERT INTO applications (application_id,user_id,company_id,job_title,posting_text)
+        VALUES ({application},{user},{company_id},'{ROLE}','{POSTING}');
+        INSERT INTO application_documents (application_id,document_id) VALUES ({application},{doc_id});
+        COMMIT;""")
+    payload = {'application_id': application, 'target_role': ROLE, 'posting_text': POSTING,
+               'user_document': {'document_id': doc_id, 'file_name': FILENAME, 'file_ref': 'F1', 'local_file_path': str(local_file)},
+               'company_report': {k: report[k] for k in ['summary', 'change_summary']}}
+    evidence = dict(userId=user, documentId=doc_id, companyId=company_id, applicationId=application,
+                    comparisonId=report['comparisonId'], sourceId=report['sourceId'], previousSourceId=report['previousSourceId'],
+                    receipt=report['receipt'], sourceUrl=report['sourceUrl'], disclosureIssueCount=len(comparison['issues']),
+                    pdfSha256=hashlib.sha256(pdf).hexdigest(), anonymousDocumentStatus=401, otherOwnerDocumentStatus=404,
+                    applicationCreation='C SQL fixture', guideCreation='D GuideDemoRunner')
+    return payload, pdf, evidence
+
+
+def model_reply():
+    return {'schemaVersion':'guide-result-v4',
+            'companyIssues':[dict(id='I1', title='Published report comparison', summary='Review the changes in the supplied filings.',
+                                  roleRelevance='Consider how reliable systems can support this work.', companyCitationIds=['C1_SUMMARY', 'C1_CHANGE_SUMMARY'])],
+            'recommendedExperiences':[dict(id='E1', title='Reliable order API', reason='Relate the portfolio project to the posting.',
+                                          companyIssueIds=['I1'], documentCitationIds=['D1'], postingCitationIds=['P1'])],
+            'interviewQuestions':[dict(id='Q1', experienceRef='E1', question='How did you prevent duplicate orders?',
+                                       intent='Explain idempotency and test coverage.', answerCitationIds=['D1'])],
+            'documentEvidence':[dict(id='D1', fileRef='F1', page=1, quote=QUOTE)], 'warnings':[]}
+
+
+def stub_server(payload, pdf):
+    class Stub(BaseHTTPRequestHandler):
+        calls = 0
+        problem = None
+
+        def log_message(self, *_):
+            pass
+
+        def do_POST(self):
+            Stub.calls += 1
+            try:
+                check(self.path == '/v1/responses' and self.headers['Authorization'] == 'Bearer fixture-only', 'Mock route or credential mismatch')
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                content = [part for msg in body['input'] for part in msg.get('content', [])]
+                attachment, = [p for p in content if p.get('type') == 'input_file']
+                check(attachment['filename'] == FILENAME and base64.b64decode(attachment['file_data'].split(',', 1)[1]) == pdf, 'Provider did not receive the original PDF')
+                context, = [json.loads(p['text']) for p in content if p.get('type') == 'input_text' and p['text'].lstrip().startswith('{') and 'guide-input-v4' in p['text']]
+                check(context['company_report'] == payload['company_report'] and context['posting_text'] == POSTING
+                      and context['target_role'] == ROLE and context['user_document']['page_count'] == 1, 'Provider context mismatch')
+                check('local_file_path' not in context['user_document'] and body['text']['format']['type'] == 'json_schema', 'Provider document metadata or schema mismatch')
+                item = dict(id='msg_abd', type='message', role='assistant', status='completed',
+                            content=[dict(type='output_text', text=json.dumps(model_reply()), annotations=[])])
+                result = dict(id='resp_abd_fixture', object='response', created_at=1, status='completed', model=body['model'],
+                              output=[item], usage=dict(input_tokens=100, output_tokens=50, total_tokens=150))
+                data = json.dumps(result).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            except Exception as exc:
+                Stub.problem = type(exc).__name__ + ': ' + str(exc)
+                self.send_error(422)
+    server = HTTPServer(('127.0.0.1', 0), Stub)
+    Thread(target=server.serve_forever, daemon=True).start()
+    return server, Stub
+
+
+def run_d(jar, storage, run_dir, payload, evidence, key, model, *, stub=None):
+    mode = 'mock' if stub else 'live'
+    input_file, output_file = run_dir / 'input.json', run_dir / f'{mode}-output.json'
+    input_file.write_text(json.dumps(payload, ensure_ascii=False))
+    db = env_file(BACKEND / '.local/mysql/app.env')
+    check('127.0.0.1:33318/career_integration' in db['DB_URL'], 'Unexpected database target')
+    private_runtime = BACKEND / '.local/verification/runtime.env'
+    runtime = env_file(private_runtime) if private_runtime.is_file() else {}
+    proc_env = {**os.environ, **runtime, **db, 'DB_USERNAME': db['DB_USER'], 'GMS_KEY': key, 'GMS_MODEL': model,
+                'GUIDE_INPUT': str(input_file), 'GUIDE_OUTPUT': str(output_file),
+                'GUIDE_STORAGE_ROOT': str(storage), 'DOCUMENT_STORAGE_DIR': str(storage)}
+    java = Path(os.environ['JAVA_HOME']) / 'bin/java' if os.environ.get('JAVA_HOME') else 'java'
+    cmd = [str(java), '-jar', str(jar), '--spring.profiles.active=gms,mysql,gms-guide-demo',
+           '--spring.main.web-application-type=none', '--integration.guide.linked-document=true']
+    if stub:
+        cmd.append(f'--spring.ai.openai.base-url=http://127.0.0.1:{stub.server_port}/v1')
+    with (run_dir / f'{mode}.log').open('w') as log:
+        run = subprocess.run(cmd, cwd=BACKEND, env=proc_env, stdout=log, stderr=subprocess.STDOUT, timeout=110)
+    if run.returncode or not output_file.is_file():
+        log_text = (run_dir / f'{mode}.log').read_text()
+        codes = sorted(set(re.findall(r'ERR_[A-Z_]+', log_text)))
+        raise RuntimeError(f'{mode} D runner failed ({run.returncode}, {codes}). Inspect {run_dir}/{mode}.log locally.')
+    result = json.loads(output_file.read_text())
+    guide_id = int(result.pop('guideId'))
+    db_result = json.loads(sql(f"SELECT result_json FROM guides WHERE guide_id={guide_id} AND application_id={int(payload['application_id'])};"))
+    check(result == db_result, 'MySQL guide JSON differs from runner output')
+    meta = result['generation']
+    check(meta['savedToDatabase'] is True and meta['pdfSha256'] == evidence['pdfSha256'] and meta['pdfPageCount'] == 1, 'Stored PDF identity mismatch')
+    check(result['applicationId'] == payload['application_id'] and result['companyDataStatus'] == 'AVAILABLE', 'Missing company context')
+    citations = [ev for group in ['companyIssues','recommendedExperiences','interviewQuestions'] for item in result[group] for ev in item.get('evidence', [])]
+    docs = [ev for ev in citations if ev['type'] == 'DOCUMENT']
+    check(docs and all(ev['documentId'] == evidence['documentId'] and ev['page'] == 1 for ev in docs), 'PDF citation not linked to B document')
+    company_cited = [ev for ev in citations if ev['type'] == 'COMPANY']
+    report = payload['company_report']
+    check(company_cited and all(ev['quote'] == report[ev['sourceField']] for ev in company_cited), 'Company citation mismatch')
+    return dict(guideId=guide_id, provider=mode, model=meta['modelId'], persistedJsonVerified=True,
+                companyEvidence=sorted(set(ev['id'] for ev in company_cited)), experiences=len(result['recommendedExperiences']),
+                questions=len(result['interviewQuestions']), pdfEvidencePage=1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--storage', type=Path, required=True)
+    parser.add_argument('--jar', type=Path)
+    parser.add_argument('--live-key-file', type=Path)
+    parser.add_argument('--live-model', default='gpt-6-luna')
+    args = parser.parse_args()
+    os.umask(0o077)
+    jar = args.jar or next((j for j in (BACKEND / 'build/libs').glob('*.jar') if not j.name.endswith('-plain.jar')), None)
+    check(jar and jar.is_file(), 'Build the integration bootJar first')
+    check(sql('SELECT DATABASE();') == 'career_integration', 'Unexpected MySQL target')
+    root = BACKEND / '.local/abd-runs'
+    root.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(prefix='journey-', dir=root))
+    print(f'Evidence directory: {directory}', flush=True)
+    data, pdf, evidence = create_input(args.storage.resolve())
+    evidence['guides'] = []
+    def record():
+        (directory / 'evidence.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n')
+    record()
+    mock, handler = stub_server(data, pdf)
+    try:
+        evidence['guides'].append(run_d(jar, args.storage.resolve(), directory, data, evidence, 'fixture-only', 'gpt-6-luna', stub=mock))
+        check(handler.calls == 1, 'Expected one mock provider request')
+        evidence['mockProviderRequests'] = handler.calls
+        record()
+    finally:
+        mock.shutdown()
+        mock.server_close()
+        if handler.problem:
+            raise RuntimeError(handler.problem)
+    if args.live_key_file:
+        keys = env_file(args.live_key_file)
+        key = keys.get('GMS_API_KEY') or keys.get('GMS_KEY') or keys.get('AI_API_KEY')
+        check(key, 'GMS key missing from supplied private env file')
+        evidence['guides'].append(run_d(jar, args.storage.resolve(), directory, data, evidence, key, args.live_model))
+        record()
+    print(json.dumps(evidence, ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()

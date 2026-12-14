@@ -30,7 +30,7 @@ import com.ssafy.enterprise.guide.dto.GuideGenerationInput;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ActiveProfiles("gms")
+@ActiveProfiles({"test", "gms"})
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class GuideGenerationServiceTests {
 

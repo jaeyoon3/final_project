@@ -21,7 +21,7 @@ import tools.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ActiveProfiles("gms")
+@ActiveProfiles({"test", "gms"})
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class GmsConnectionServiceTests {
 
