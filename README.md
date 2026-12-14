@@ -4,6 +4,31 @@
 
 [가이드 사용 요약](backend/docs/integration/guide-http-summary.md) · [요청·응답 및 DB 대조 상세본](backend/docs/integration/guide-http.md) · [기업 데이터 API 명세](backend/docs/company-data/companies.openapi.yaml)
 
+## 팀원용 첫 실행
+
+로컬 MySQL을 켜고 JDK 21을 준비한다. 처음이라면 아래 명령으로 팀 실행 도구가 있는 브랜치를 받는다. Gradle은 저장소의 Wrapper가 받으므로 첫 실행에는 인터넷 연결이 필요하다.
+
+```sh
+git clone --branch feat/team-quickstart https://github.com/jaeyoon3/final_project.git
+cd final_project
+```
+
+| 터미널 | 저장소 루트에서 실행 |
+| --- | --- |
+| macOS 터미널 | `./dev/start` |
+| Windows PowerShell | `.\dev\start.ps1` |
+
+로컬 MySQL 계정의 비밀번호를 입력하면 `career_team_dev` DB와 연습 기업·공시가 준비된다. 기본 계정은 `root`다. 다른 계정도 이 DB를 만들고 테이블을 구성하고 읽고 쓸 권한이 있으면 사용할 수 있다. **샘플 기업을 열 때는 Docker 설치나 OpenDART·금융위·GMS 키 발급이 필요 없다.**
+
+1. 터미널에 **검증 통과**가 뜨면 [로컬 Swagger](http://127.0.0.1:18196/swagger-ui/index.html)를 연다.
+2. `GET /api/v1/companies`에서 **Try it out**을 누르고 `keyword`에 **팀연습전자**를 넣는다.
+3. 응답의 `companyId`로 `GET /api/v1/companies/{companyId}`를 실행한다. `disclosures`에서 접수번호 `TEAM-DEMO-0001`의 `originalUrl`을 연다. 터미널에 표시된 **공시 원문** 링크로도 같은 합성 XML을 읽을 수 있다.
+4. 서버는 `Ctrl+C`로 종료한다. 다음 실행에서도 추가한 데이터와 샘플 ID가 유지된다. 기본 설정에서는 재시작 후 다시 로그인해야 한다.
+
+MySQL은 기본 `127.0.0.1:3306`, 웹은 `127.0.0.1:18196`을 사용한다. 설정은 macOS에서 `export TEAM_DB_USER=계정명`, PowerShell에서 `$env:TEAM_DB_USER='계정명'` 형식으로 실행 전에 지정한다. DB 포트는 `TEAM_DB_PORT`, 웹 포트는 `TEAM_HTTP_PORT`다. 자동 검증은 `TEAM_SMOKE_ONLY=true`로 실행하면 조회까지 확인한 후 종료한다. 이때 비밀번호가 있는 계정은 `TEAM_DB_PASSWORD`도 실행 환경으로 전달한다. 개인 키와 비밀번호는 저장소에 넣지 않는다.
+
+같은 이름의 DB에 기존 테이블이 있고 실행 기록이 없으면 초기화가 중단된다. 프로젝트용 MySQL 인스턴스를 지정하거나 기존 DB의 용도를 먼저 확인한다. 실제 GMS로 PDF 가이드를 생성하는 절차는 [서비스 전체 흐름](#서비스-전체-흐름)에 있다.
+
 | 검증 범위 | 결과 | 아래에서 확인할 내용 |
 | --- | --- | --- |
 | 기본·지정 PDF 저장 경로 | 두 경로에서 새로 업로드·생성·재조회 통과 | [캡처·코드 변경·사용 방법](#pdf-저장-경로-통합-검증) |

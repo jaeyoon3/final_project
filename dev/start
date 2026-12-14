@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+backend="$(cd -- "$(dirname -- "$0")/../backend" && pwd)"
+if [[ "$(uname -s)" == Darwin ]] && /usr/libexec/java_home -F -v 21 >/dev/null 2>&1; then
+    JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
+    export JAVA_HOME
+fi
+if [[ -z "${TEAM_DB_PASSWORD+x}" && -t 0 && "${TEAM_SMOKE_ONLY:-false}" != true ]]; then
+    read -r -s -p "Local MySQL password for ${TEAM_DB_USER:-root} (Enter if empty): " TEAM_DB_PASSWORD
+    printf '\n' >&2
+    export TEAM_DB_PASSWORD
+fi
+cd "$backend"
+exec ./gradlew --console=plain teamStart

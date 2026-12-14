@@ -69,3 +69,21 @@ tasks.withType(Test).matching { it.name in ['test', 'integrationTest'] }.configu
                 .map { !it.isBlank() }.orElse(false))
     }
 }
+
+sourceSets {
+    teamDev {
+        java.srcDir 'dev/team'
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+tasks.register('teamStart', JavaExec) {
+    group = 'application'
+    description = 'Prepare the local team database and start a keyless Swagger demo.'
+    classpath = sourceSets.teamDev.runtimeClasspath
+    mainClass = 'TeamStart'
+    standardInput = System.in
+    workingDir = projectDir
+    systemProperty 'file.encoding', 'UTF-8'
+}

@@ -1,0 +1,94 @@
+name: Windows team quickstart
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/team-quickstart]
+    paths:
+      - '.github/workflows/team-quickstart.yml'
+      - 'dev/start.ps1'
+      - 'backend/build.gradle'
+      - 'backend/settings.gradle'
+      - 'backend/gradle.properties'
+      - 'backend/gradle/**'
+      - 'backend/gradlew.bat'
+      - 'backend/src/main/**'
+      - 'backend/dev/team/**'
+      - 'backend/dev/integration-auth-guide.sql'
+      - 'backend/db/**'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify two launches against a disposable MySQL instance
+        shell: pwsh
+        env:
+          TEAM_SMOKE_ONLY: 'true'
+          TEAM_DB_PORT: '33319'
+          TEAM_DB_USER: root
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $engine = (Get-Command mysqld.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+          if (!$engine) {
+            $roots = @("$env:ProgramFiles\MySQL", 'C:\tools\mysql', "$env:ChocolateyInstall\lib\mysql")
+            $engine = (Get-ChildItem $roots -Filter mysqld.exe -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1).FullName
+          }
+          if (!$engine) { throw 'MySQL server executable missing from the Windows runner.' }
+          $client = Join-Path (Split-Path $engine) mysql.exe
+          $data = Join-Path $env:RUNNER_TEMP 'quickstart mysql data'
+          New-Item -ItemType Directory -Path $data | Out-Null
+          & $engine --no-defaults "--datadir=$data" --initialize-insecure --console
+          if ($LASTEXITCODE -ne 0) { throw 'Disposable MySQL initialization failed.' }
+          $server = [System.Diagnostics.Process]::new()
+          $server.StartInfo.FileName = $engine
+          $server.StartInfo.UseShellExecute = $false
+          foreach ($argument in @('--no-defaults', "--datadir=$data", "--port=$env:TEAM_DB_PORT",
+                                   '--bind-address=127.0.0.1', '--mysqlx=0', '--console')) {
+            $server.StartInfo.ArgumentList.Add($argument)
+          }
+          $clientArgs = @('--no-defaults', '--protocol=TCP', '--host=127.0.0.1',
+                          "--port=$env:TEAM_DB_PORT", '--user=root', '--batch', '--skip-column-names')
+          function Invoke-TestQuery([string]$sql) {
+            $result = & $client @clientArgs --database=career_team_dev "--execute=$sql"
+            if ($LASTEXITCODE -ne 0) { throw 'Verification SQL failed.' }
+            return $result
+          }
+          function Start-TeamSmoke {
+            pwsh -NoProfile -File .\dev\start.ps1
+            if ($LASTEXITCODE -ne 0) { throw 'Windows quickstart smoke failed.' }
+          }
+          [void]$server.Start()
+          try {
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+              if ($server.HasExited) { throw "MySQL exited with code $($server.ExitCode)." }
+              & $client @clientArgs '--execute=SELECT 1' 2>$null | Out-Null
+              if ($LASTEXITCODE -eq 0) { break }
+              Start-Sleep -Seconds 1
+            }
+            if ($attempt -eq 60) { throw 'MySQL did not become ready.' }
+            Start-TeamSmoke
+            Invoke-TestQuery "INSERT INTO companies(name) VALUES ('windows-ci-sentinel')"
+            $check = "SELECT (SELECT company_id FROM companies WHERE name='windows-ci-sentinel'), (SELECT source_id FROM company_sources WHERE external_key='TEAM-DEMO-0001')"
+            $before = Invoke-TestQuery $check
+            if ($before -notmatch '^\d+\t\d+$') { throw 'Expected one sentinel and one sample source.' }
+            Start-TeamSmoke
+            if ((Invoke-TestQuery $check) -ne $before) { throw 'Relaunch changed the sentinel or sample.' }
+            Write-Host 'Both Windows runs passed. Sentinel and sample IDs were preserved.'
+          } finally {
+            if (!$server.HasExited) { $server.Kill($true); $server.WaitForExit() }
+            $server.Dispose()
+          }
