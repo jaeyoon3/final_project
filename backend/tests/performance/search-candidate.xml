@@ -1,0 +1,10 @@
+    <select id="search" resultType="com.ssafy.enterprise.company.CompanyMapper$Company">
+        SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address,
+               c.industry_code AS industryCode, c.homepage
+        FROM (
+            SELECT c.company_id, c.name FROM companies c <include refid="filters"/>
+            ORDER BY c.name, c.company_id LIMIT #{size} OFFSET #{offset}
+        ) search_page
+        JOIN companies c ON c.company_id = search_page.company_id
+        ORDER BY search_page.name, search_page.company_id
+    </select>

@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1370 1200" width="1370" height="1200" role="img" aria-labelledby="title desc">
+<title id="title">기업 데이터와 공시 비교</title><desc id="desc">A 파트 구현  ·  001–007 스키마의 8개 테이블  ·  008은 기존 공시 요약을 채운다.</desc>
+<defs>
+<marker id="arrow-blue" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#35659b" stroke-width="1.8"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#177565" stroke-width="1.8"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b46132" stroke-width="1.8"/></marker>
+</defs>
+<rect x="0" y="0" width="1370" height="1200" rx="0" fill="#f6f8fb" stroke="none"/>
+<rect x="0" y="0" width="1370" height="6" rx="0" fill="#177565" stroke="none"/>
+<text x="46" y="54" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="720" font-size="32" fill="#17314a" text-anchor="start">기업 데이터와 공시 비교</text>
+<text x="46" y="83" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="17" fill="#52657b" text-anchor="start">A 파트 구현  ·  001–007 스키마의 8개 테이블  ·  008은 기존 공시 요약을 채운다.</text>
+<path d="M 389 238 L 416 238 L 416 1099" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 416 268 L 473 268" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 416 551 L 473 551" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 416 704 L 473 704" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 416 918 L 473 918" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 416 1099 L 473 1099" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 416 238 L 416 131 L 870 131 L 870 551" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 870 238 L 948 238" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 870 551 L 948 551" fill="none" stroke="#35659b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-blue)"/>
+<path d="M 849 245 L 894 245 L 894 611" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 894 268 L 948 268" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-green)"/>
+<path d="M 894 298 L 948 298" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-green)"/>
+<path d="M 894 581 L 948 581" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-green)"/>
+<path d="M 894 611 L 948 611" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-green)"/>
+<path d="M 475 238 L 447 238 L 447 298 L 473 298" fill="none" stroke="#177565" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-green)"/>
+<rect x="423.5" y="249" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="444.5" y="261" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..N</text>
+<rect x="423.5" y="532" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="444.5" y="544" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..N</text>
+<rect x="423.5" y="685" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="444.5" y="697" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..1</text>
+<rect x="423.5" y="899" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="444.5" y="911" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..N</text>
+<rect x="423.5" y="1080" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="444.5" y="1092" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..N</text>
+<rect x="888.0" y="219" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="909.0" y="231" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..1</text>
+<rect x="888.0" y="532" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="909.0" y="544" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#35659b" text-anchor="middle">0..N</text>
+<rect x="900.0" y="249" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="921.0" y="261" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#177565" text-anchor="middle">0..N</text>
+<rect x="900.0" y="279" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="921.0" y="291" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#177565" text-anchor="middle">0..N</text>
+<rect x="900.0" y="562" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="921.0" y="574" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#177565" text-anchor="middle">0..N</text>
+<rect x="900.0" y="592" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="921.0" y="604" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#177565" text-anchor="middle">0..N</text>
+<rect x="430.0" y="279" width="42" height="16" rx="0" fill="#f6f8fb" stroke="none"/>
+<text x="451" y="291" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="13" fill="#177565" text-anchor="middle">0..N</text>
+<rect x="54" y="165" width="335" height="156" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="55" y="166" width="333" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="69" y="186" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">기업 마스터</text>
+<text x="69" y="212" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">companies</text>
+<line x1="54" y1="223" x2="389" y2="223" stroke="#c2cfdb" stroke-width="1"/>
+<text x="68" y="243" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK</text>
+<text x="129" y="244" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="66" y1="253" x2="377" y2="253" stroke="#e5ebf0" stroke-width="1"/>
+<text x="68" y="273" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">UQ</text>
+<text x="129" y="274" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">corp_code</text>
+<line x1="66" y1="283" x2="377" y2="283" stroke="#e5ebf0" stroke-width="1"/>
+<text x="68" y="303" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="129" y="304" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">name</text>
+<rect x="475" y="165" width="374" height="246" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="476" y="166" width="372" height="56" rx="6" fill="#e4f3ee" stroke="none"/>
+<text x="490" y="186" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#177565" text-anchor="start">기업 공시·개황 원천</text>
+<text x="490" y="212" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">company_sources</text>
+<line x1="475" y1="223" x2="849" y2="223" stroke="#c2cfdb" stroke-width="1"/>
+<text x="489" y="243" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">PK</text>
+<text x="550" y="244" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">source_id</text>
+<line x1="487" y1="253" x2="837" y2="253" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="273" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">FK</text>
+<text x="550" y="274" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="487" y1="283" x2="837" y2="283" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="303" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">FK?</text>
+<text x="550" y="304" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">previous_source_id</text>
+<line x1="487" y1="313" x2="837" y2="313" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="333" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start"></text>
+<text x="550" y="334" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">external_key</text>
+<rect x="476" y="344" width="372" height="29" rx="0" fill="#e9f6f1" stroke="none"/>
+<rect x="476" y="344" width="3" height="29" rx="0" fill="#177565" stroke="none"/>
+<line x1="487" y1="343" x2="837" y2="343" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="363" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start"></text>
+<text x="550" y="364" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">summary</text>
+<rect x="476" y="374" width="372" height="29" rx="0" fill="#e9f6f1" stroke="none"/>
+<rect x="476" y="374" width="3" height="29" rx="0" fill="#177565" stroke="none"/>
+<line x1="487" y1="373" x2="837" y2="373" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="393" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start"></text>
+<text x="550" y="394" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">change_summary</text>
+<rect x="475" y="448" width="374" height="156" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="476" y="449" width="372" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="490" y="469" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">기업 연결이 선택인 뉴스</text>
+<text x="490" y="495" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">news_article</text>
+<line x1="475" y1="506" x2="849" y2="506" stroke="#c2cfdb" stroke-width="1"/>
+<text x="489" y="526" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK</text>
+<text x="550" y="527" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">article_id</text>
+<line x1="487" y1="536" x2="837" y2="536" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="556" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK?</text>
+<text x="550" y="557" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="487" y1="566" x2="837" y2="566" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="586" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">UQ</text>
+<text x="550" y="587" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">source_key</text>
+<rect x="475" y="631" width="374" height="156" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="476" y="632" width="372" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="490" y="652" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">기업별 최근 갱신 상태</text>
+<text x="490" y="678" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">company_refresh_state</text>
+<line x1="475" y1="689" x2="849" y2="689" stroke="#c2cfdb" stroke-width="1"/>
+<text x="489" y="709" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK·FK</text>
+<text x="550" y="710" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="487" y1="719" x2="837" y2="719" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="739" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="550" y="740" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">last_status</text>
+<line x1="487" y1="749" x2="837" y2="749" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="769" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="550" y="770" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">last_successful_at</text>
+<rect x="475" y="815" width="374" height="156" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="476" y="816" width="372" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="490" y="836" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">기업별 재무 비교 스냅샷</text>
+<text x="490" y="862" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">company_financial_comparisons</text>
+<line x1="475" y1="873" x2="849" y2="873" stroke="#c2cfdb" stroke-width="1"/>
+<text x="489" y="893" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK</text>
+<text x="550" y="894" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">snapshot_id</text>
+<line x1="487" y1="903" x2="837" y2="903" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="923" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK</text>
+<text x="550" y="924" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="487" y1="933" x2="837" y2="933" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="953" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="550" y="954" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">comparison_json</text>
+<rect x="475" y="996" width="374" height="156" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="476" y="997" width="372" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="490" y="1017" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">기업 분석 버전</text>
+<text x="490" y="1043" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">company_analysis_versions</text>
+<line x1="475" y1="1054" x2="849" y2="1054" stroke="#c2cfdb" stroke-width="1"/>
+<text x="489" y="1074" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK</text>
+<text x="550" y="1075" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">analysis_id</text>
+<line x1="487" y1="1084" x2="837" y2="1084" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="1104" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK</text>
+<text x="550" y="1105" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="487" y1="1114" x2="837" y2="1114" stroke="#e5ebf0" stroke-width="1"/>
+<text x="489" y="1134" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start"></text>
+<text x="550" y="1135" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">version_num</text>
+<rect x="950" y="165" width="374" height="156" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="951" y="166" width="372" height="56" rx="6" fill="#e9f0fa" stroke="none"/>
+<text x="965" y="186" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#35659b" text-anchor="start">기업별 법인개황 상태</text>
+<text x="965" y="212" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">company_profile_state</text>
+<line x1="950" y1="223" x2="1324" y2="223" stroke="#c2cfdb" stroke-width="1"/>
+<text x="964" y="243" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">PK·FK</text>
+<text x="1025" y="244" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="962" y1="253" x2="1312" y2="253" stroke="#e5ebf0" stroke-width="1"/>
+<text x="964" y="273" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK?</text>
+<text x="1025" y="274" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">dart_source_id</text>
+<line x1="962" y1="283" x2="1312" y2="283" stroke="#e5ebf0" stroke-width="1"/>
+<text x="964" y="303" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#35659b" text-anchor="start">FK?</text>
+<text x="1025" y="304" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">fsc_source_id</text>
+<rect x="950" y="448" width="374" height="216" rx="7" fill="white" stroke="#b8c8d5"/>
+<rect x="951" y="449" width="372" height="56" rx="6" fill="#e4f3ee" stroke="none"/>
+<text x="965" y="469" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="650" font-size="15" fill="#177565" text-anchor="start">공시별 변경 비교</text>
+<text x="965" y="495" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="680" font-size="19" fill="#17314a" text-anchor="start">company_disclosure_comparisons</text>
+<line x1="950" y1="506" x2="1324" y2="506" stroke="#c2cfdb" stroke-width="1"/>
+<text x="964" y="526" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">PK</text>
+<text x="1025" y="527" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">comparison_id</text>
+<line x1="962" y1="536" x2="1312" y2="536" stroke="#e5ebf0" stroke-width="1"/>
+<text x="964" y="556" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">FK</text>
+<text x="1025" y="557" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">company_id</text>
+<line x1="962" y1="566" x2="1312" y2="566" stroke="#e5ebf0" stroke-width="1"/>
+<text x="964" y="586" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">FK</text>
+<text x="1025" y="587" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">current_source_id</text>
+<line x1="962" y1="596" x2="1312" y2="596" stroke="#e5ebf0" stroke-width="1"/>
+<text x="964" y="616" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start">FK?</text>
+<text x="1025" y="617" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">previous_source_id</text>
+<line x1="962" y1="626" x2="1312" y2="626" stroke="#e5ebf0" stroke-width="1"/>
+<text x="964" y="646" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="670" font-size="12" fill="#177565" text-anchor="start"></text>
+<text x="1025" y="647" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="530" font-size="16" fill="#17314a" text-anchor="start">result_json</text>
+<line x1="54" y1="405" x2="381" y2="405" stroke="#c0d4ca" stroke-width="1"/>
+<text x="54" y="439" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="700" font-size="21" fill="#177565" text-anchor="start">D 가이드에 전달하는 값</text>
+<text x="54" y="481" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="17" fill="#17314a" text-anchor="start">company_report.summary</text>
+<text x="54" y="509" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="17" fill="#52657b" text-anchor="start">현재 공시에서 검증한 요약</text>
+<text x="54" y="560" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-weight="600" font-size="16" fill="#17314a" text-anchor="start">company_report.change_summary</text>
+<text x="54" y="588" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="17" fill="#52657b" text-anchor="start">검증된 변경 문장을 순서대로 전달</text>
+<text x="54" y="641" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#52657b" text-anchor="start">출처 1건에 두 값이 저장된다.</text>
+<text x="54" y="667" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#52657b" text-anchor="start">이전 공시나 확인된 변경이 없으면</text>
+<text x="54" y="693" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#52657b" text-anchor="start">change_summary는 NULL이다.</text>
+<text x="54" y="748" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#52657b" text-anchor="start">D는 두 문자열을 DTO로 받는다.</text>
+<text x="54" y="774" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#52657b" text-anchor="start">AI 입력을 위한 별도 FK는 없다.</text>
+<line x1="950" y1="767" x2="1324" y2="767" stroke="#cbd5df" stroke-width="1"/>
+<text x="950" y="803" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="700" font-size="19" fill="#17314a" text-anchor="start">관계 읽기</text>
+<text x="950" y="837" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#435b6b" text-anchor="start">파란색은 기업, 초록색은 출처 연결이다.</text>
+<text x="950" y="866" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#435b6b" text-anchor="start">화살표는 부모에서 자식의 FK로 향한다.</text>
+<text x="950" y="896" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#435b6b" text-anchor="start">0..N   자식 0개 이상</text>
+<text x="950" y="921" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#435b6b" text-anchor="start">0..1   자식 최대 1개</text>
+<text x="950" y="970" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#435b6b" text-anchor="start">PK  기본키     UQ  고유 제약</text>
+<text x="950" y="998" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#435b6b" text-anchor="start">FK  필수 외래키     FK?  선택 외래키</text>
+<text x="950" y="1054" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="700" font-size="17" fill="#177565" text-anchor="start">현재 공시 비교의 고유 제약</text>
+<text x="950" y="1083" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#435b6b" text-anchor="start">같은 회사에서 동일한 current_source_id의</text>
+<text x="950" y="1109" font-family="'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif" font-weight="450" font-size="16" fill="#435b6b" text-anchor="start">비교본은 최대 1개다.</text>
+</svg>

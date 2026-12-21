@@ -1,0 +1,18 @@
+{
+  "java": "openjdk version \"21\" 2023-09-19",
+  "jvm_heap": "-Xms256m -Xmx512m",
+  "jar_file": "enterprise-0.0.1-SNAPSHOT.jar",
+  "jar_sha256": "15fda974c5d523515f89b5cbdb7531e2f77b6e659fe64c5ba2e7eab86963d313",
+  "mapper_sha256": {
+    "baseline": "8cae8f418704fa159a43d7b11f8c55071a6b10b32bb7cde79a9ca05f30b72b80",
+    "candidate": "3582552925f7322aaf41729c9d6eb4ff0f0f310d2dd962ecc7213e242a003238"
+  },
+  "verified_sql": {
+    "baseline": "SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address, c.industry_code AS industryCode, c.homepage FROM companies c WHERE LOCATE(?, c.name) > 0 ORDER BY c.name, c.company_id LIMIT ? OFFSET ?",
+    "candidate": "SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address, c.industry_code AS industryCode, c.homepage FROM ( SELECT c.company_id, c.name FROM companies c WHERE LOCATE(?, c.name) > 0 ORDER BY c.name, c.company_id LIMIT ? OFFSET ? ) search_page JOIN companies c ON c.company_id = search_page.company_id ORDER BY search_page.name, search_page.company_id"
+  },
+  "ports": {
+    "baseline": 63293,
+    "candidate": 63306
+  }
+}

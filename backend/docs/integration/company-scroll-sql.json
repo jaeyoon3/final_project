@@ -1,0 +1,11 @@
+{
+  "jarSha256": "1325c289e2e41cd9d55b859508333cef3caf3bab3d807d5128d6a18b4f53e523",
+  "numberedSearch": "SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address, c.industry_code AS industryCode, c.homepage FROM companies c WHERE LOCATE(?, c.name) > 0 ORDER BY c.name, c.company_id LIMIT ? OFFSET ?",
+  "scroll": {
+    "keyword": "SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address, c.industry_code AS industryCode, c.homepage FROM (SELECT c.company_id, c.name FROM companies c WHERE LOCATE(?, c.name) > 0 ORDER BY c.name, c.company_id LIMIT ? ) search_page JOIN companies c ON c.company_id = search_page.company_id ORDER BY search_page.name, search_page.company_id",
+    "keywordContinuation": "SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address, c.industry_code AS industryCode, c.homepage FROM (SELECT c.company_id, c.name FROM companies c WHERE LOCATE(?, c.name) > 0 AND (c.name > ? OR (c.name = ? AND c.company_id > ?)) ORDER BY c.name, c.company_id LIMIT ? ) search_page JOIN companies c ON c.company_id = search_page.company_id ORDER BY search_page.name, search_page.company_id",
+    "infoType": "SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address, c.industry_code AS industryCode, c.homepage FROM companies c WHERE LOCATE(?, c.name) > 0 AND EXISTS (SELECT 1 FROM company_sources s WHERE s.company_id = c.company_id AND s.source_type = 'DART_REPORT') ORDER BY c.name, c.company_id LIMIT ?",
+    "region": "SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address, c.industry_code AS industryCode, c.homepage FROM companies c WHERE LOCATE(?, c.name) > 0 AND c.region_code = ? ORDER BY c.name, c.company_id LIMIT ?",
+    "blank": "SELECT c.company_id AS companyId, c.name, c.corp_code AS corpCode, c.address, c.industry_code AS industryCode, c.homepage FROM companies c ORDER BY c.name, c.company_id LIMIT ?"
+  }
+}

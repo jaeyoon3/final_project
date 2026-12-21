@@ -1,0 +1,16 @@
+{
+  "application_id": 31,
+  "target_role": "백엔드 개발자",
+  "user_document": {
+    "document_id": 17,
+    "file_name": "resume.pdf",
+    "local_file_path": "./local-data/documents/17/resume.pdf",
+    "page": null,
+    "file_ref": "F1"
+  },
+  "company_report": {
+    "summary": "기존 사내 업무 시스템의 운영 안정화와 업무 데이터 연계를 주요 과제로 정리했습니다.",
+    "change_summary": "이전 보고서 대비 테스트 자동화와 시스템 간 데이터 연계에 관한 설명이 추가됐습니다."
+  },
+  "posting_text": "- MIS(Management Information System) S/W 개발\n- PLM, 건설, 제조지원 등 분야별 업무 프로세스 및 Data 분석, 취약점 진단\n- IT시스템 Solution 제공(PI Consulting. Process Innovation)\n- MIS Application/Architecture 및 HW/SW 관리/운영/개선/개발(SM. System Management)\n- Web(Front/Back-end)/Mobile(Android, iOS) Platform을 활용한 시스템 개발/운영\n- RPA/Chatbot/Spotfire/Splunk/BI Solution 활용한 시스템 개발\n- Low-code Platform(Mendix, APEX) 및 SaaS 솔루션 활용한 시스템 개발/운영\n- MIS Data 분석 환경/체계(경영Data Mart, Data Pipeline, Metadata) 개발/시각화/운영\n- MIS Test 자동화 개발"
+}
