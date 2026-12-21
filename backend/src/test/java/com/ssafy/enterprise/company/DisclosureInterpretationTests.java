@@ -40,9 +40,26 @@ class DisclosureInterpretationTests {
     private final DisclosureChangeController changes = mock(DisclosureChangeController.class);
     // Initialize the configured model name, but never run the real HTTP methods.
     private final CompanyAnalysisGms gms = mock(CompanyAnalysisGms.class, withSettings()
-            .useConstructor(json, "http://127.0.0.1:1", "", "", "gpt-6-luna"));
+            .useConstructor(json, "http://127.0.0.1:1", "", "", ""));
     private final DisclosureInterpretationStore store = mock(DisclosureInterpretationStore.class);
     private final DisclosureInterpretationController api = new DisclosureInterpretationController(changes, gms, json, store);
+
+    @Test
+    void blankCompanyModelUsesSolAndExplicitOverrideReadsItsOwnCacheKey() {
+        var blank = new CompanyAnalysisGms(json, "http://127.0.0.1:1", "", "", "   ");
+        assertEquals("gpt-6.1-sol", blank.model);
+        var other = new CompanyAnalysisGms(json, "http://127.0.0.1:1", "", "", "  gpt-6-luna ");
+        assertEquals("gpt-6-luna", other.model);
+        when(changes.changes(1, 2026)).thenReturn(pair(CURRENT));
+        var separate = new DisclosureInterpretationController(changes, other, json, store);
+        api.read(1, 2026, PREVIOUS.rceptNo(), CURRENT.rceptNo());
+        separate.read(1, 2026, PREVIOUS.rceptNo(), CURRENT.rceptNo());
+        for (var model : List.of("gpt-6.1-sol", "gpt-6-luna")) {
+            verify(store).find(1, PREVIOUS.rceptNo(), CURRENT.rceptNo(), model,
+                    DisclosureInterpreter.VERSION, List.of(CHANGE));
+        }
+        verifyNoInteractions(gms);
+    }
 
     @Test
     void publicLookupNeverGeneratesAndNewProcessCanReadSavedResult() {
@@ -126,7 +143,7 @@ class DisclosureInterpretationTests {
         when(gms.structured(anyString(), anyString())).thenReturn(json.readTree(VALID));
         var result = interpret(FIRST);
         assertFalse(result.reused());
-        assertEquals("gpt-6-luna", result.model());
+        assertEquals("gpt-6.1-sol", result.model());
         assertEquals(PREVIOUS.rceptNo(), result.previousRceptNo());
         assertEquals(CURRENT.rceptNo(), result.currentRceptNo());
         assertEquals(1, result.items().size());

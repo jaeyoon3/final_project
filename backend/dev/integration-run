@@ -37,7 +37,7 @@ if sys.argv[1:] in (["web"], ["guide-api"]):
     args = [str(java), "-jar", str(jars[0])]
     if sys.argv[1:] == ["guide-api"]:
         os.environ["SERVER_PORT"] = "18195"
-        os.environ.setdefault("GMS_MODEL", "gpt-6-luna")
+        # Let application-gms.properties supply the default when GMS_MODEL is unset.
         args.append("--spring.profiles.active=guide-api")
 elif sys.argv[1:] in (["test"], ["integrationTest"]):
     mysql_test = root / ".local/mysql/guide-test.env"

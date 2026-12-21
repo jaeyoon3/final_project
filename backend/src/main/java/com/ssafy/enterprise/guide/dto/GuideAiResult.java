@@ -9,8 +9,19 @@ public record GuideAiResult(
         @JsonProperty(required = true) List<CompanyIssue> companyIssues,
         @JsonProperty(required = true) List<RecommendedExperience> recommendedExperiences,
         @JsonProperty(required = true) List<InterviewQuestion> interviewQuestions,
+        @JsonProperty(required = true) List<WritingSuggestion> writingSuggestions,
         @JsonProperty(required = true) List<String> warnings,
         @JsonProperty(required = true) List<DocumentEvidence> documentEvidence) {
+
+    public enum WritingKind { COVER_LETTER, RESUME }
+
+    public record WritingSuggestion(
+            @JsonProperty(required = true) WritingKind kind,
+            @JsonProperty(required = true) String experienceRef,
+            @JsonProperty(required = true) String documentCitationId,
+            @JsonProperty(required = true) String suggestion,
+            @JsonProperty(required = true) String reason) {
+    }
 
     public record CompanyIssue(
             @JsonProperty(required = true) String id,

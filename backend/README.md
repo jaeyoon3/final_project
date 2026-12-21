@@ -1,5 +1,9 @@
 # 취업지원 플랫폼 백엔드
 
+## 개인 지원 가이드
+
+별도 Vue 클라이언트의 지원 준비는 [지원 건 API](docs/application-api.md)와 연동한다. [실행 안내](../docs/quickstart.md)에 따라 `team-dev,guide-api`와 `GMS_MODEL=gpt-6.1-sol`을 설정한다. 저장한 지원에서 PDF를 한 개 고르고 분석을 요청한다. 공고는 본문을 받는다. 가이드에 포함한 추천 문장은 해당 경험의 인용과 연결한다. 서버는 응답 후 해당 쪽을 PDFBox로 읽어 인용을 대조한다. 확인용 문서를 별도로 저장하지 않는다. 웹에서 원문과 제안을 검토한 뒤 본인 경험에 맞게 고친다.
+
 ## A·B·C·D 통합 실행
 
 Java 21과 로컬 MySQL 8을 준비한다. `backend`에서 Windows는 `.\gradlew.bat --console=plain teamStart`, macOS와 Linux는 `./gradlew --console=plain teamStart`를 사용한다. 이 명령은 루트의 별도 실행 스크립트 없이 동작한다. [Swagger UI](http://127.0.0.1:18196/swagger-ui/index.html)에서 팀연습전자를 검색해 본다.

@@ -96,6 +96,16 @@ def install_schema():
     else:
         db.apply_create_tables(revision_ddl.decode(), db.DB, ("application_revisions",), [*deps, ddl.decode()])
         db.create_private_file(revision_marker, revision_digest + "\n")
+    context_ddl = (db.ROOT / "db" / "c-application-context.sql").read_bytes()
+    context_marker = db.BASE / "c-application-context.sha256"
+    context_digest = hashlib.sha256(context_ddl).hexdigest()
+    if context_marker.is_file():
+        if context_marker.read_text().strip() != context_digest:
+            raise RuntimeError("Application context migration changed after installation.")
+    else:
+        db.apply_create_tables(context_ddl.decode(), db.DB, ("application_preparation_context",),
+                               [*deps, ddl.decode(), revision_ddl.decode()])
+        db.create_private_file(context_marker, context_digest + "\n")
 
 
 def sql_command():

@@ -35,6 +35,7 @@ final class TeamDatabase {
         scripts.add(backend.resolve("dev/integration-auth-guide.sql"));
         scripts.add(backend.resolve("db/b-google-identity.sql"));
         scripts.add(backend.resolve("db/c-application-revisions.sql"));
+        scripts.add(backend.resolve("db/c-application-context.sql"));
         scripts.add(backend.resolve("dev/team/sample.sql"));
 
         // The named lock belongs to this connection and is released on disconnect, including after a crash.

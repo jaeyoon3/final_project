@@ -34,12 +34,14 @@ public class GuideQueryController {
     public ObjectNode get(@PathVariable("guide_id") Long guideId, Principal principal) {
         long owner = Long.parseLong(principal.getName());
         ObjectNode result = service.findById(guideId, owner);
-        if (result.path("applicationInput").isObject()) {
+        if (result.path("applicationInput") instanceof ObjectNode input) {
             var applicationService = applications.getIfAvailable();
             if (applicationService != null) {
-                var reasons = applicationService.guideChanges(result.path("applicationId").asLong(), owner, result.path("applicationInput"));
+                var details = applicationService.guideDetails(result.path("applicationId").asLong(), owner, input);
+                // Attach the original posting only on read, without copying large texts into every stored guide.
+                input.put("postingText", details.postingText());
                 var changes = result.putArray("changeReasons");
-                reasons.forEach(changes::add);
+                details.changeReasons().forEach(changes::add);
             }
         }
         return result;

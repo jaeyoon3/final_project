@@ -18,3 +18,8 @@ CREATE TABLE application_revisions (
     revision INT NOT NULL, posting_version INT NOT NULL, job_title VARCHAR(200), posting_text TEXT,
     document_ids VARCHAR(100), PRIMARY KEY(application_id, revision)
 );
+CREATE TABLE application_preparation_context (
+    application_id BIGINT NOT NULL, revision INT NOT NULL, selection_json TEXT NOT NULL,
+    PRIMARY KEY(application_id, revision),
+    FOREIGN KEY(application_id, revision) REFERENCES application_revisions(application_id, revision) ON DELETE CASCADE
+);

@@ -37,7 +37,7 @@ class Gms:
             def do_POST(self):
                 assert self.path == "/v1/responses" and self.headers["Authorization"] == "Bearer test-only"
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                assert body["model"] == "gpt-6-luna"
+                assert body["model"] == "gpt-6.1-sol"
                 evidence = json.loads(body["input"])
                 assert evidence["responseFormat"] == "JSON"
                 assert set(evidence) == {"company", "passages", "responseFormat"}

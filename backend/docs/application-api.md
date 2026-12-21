@@ -6,6 +6,7 @@
 
 | 메서드 | 경로 | 성공 |
 |---|---|---|
+| GET | `/api/documents/{documentId}/content` | 200, 소유자의 PDF 원본 · 캐시 저장 금지 |
 | POST | `/api/v1/applications` | 201, 지원 건 상세 |
 | GET | `/api/v1/applications` | 200, 페이지 목록 |
 | GET | `/api/v1/applications/{id}` | 200, 지원 건 상세 |
@@ -22,11 +23,16 @@
   "companyId": 10,
   "roleName": "백엔드 개발자",
   "postingText": "외부 시스템 연동 경험 우대",
-  "documentIds": [21]
+  "documentIds": [21],
+  "disclosures": [],
+  "keywords": ["멱등성", "분산 처리"],
+  "recentIssues": ["응답 유실 때 중복 처리를 막는 방법을 설명하고 싶습니다."]
 }
 ```
 
 기업 ID와 직무명(1~200자), 본인 PDF 1~3개가 필요하다. 중복 문서 ID는 400이다. 공고 본문은 선택이며 공백·null은 직무명 기준(ROLE_ONLY)이다. URL만 있으면 400이다. 같은 기업·직무로 여러 지원 건을 만들 수 있다.
+
+공고와 별도로 `disclosures`에는 `{"rceptNo":"20261116000001","publishedOn":"2026-11-16","title":"분기보고서 (예시)"}` 형식의 객체를 최대 20개 보낸다. 접수번호는 14자리, 제목은 300자까지다. `keywords`는 50자 이내 최대 12개, `recentIssues`는 450자 이내 최대 6개다. 생성 시 생략한 배열은 비어 있다. 수정 시 생략하면 유지하고 빈 배열을 보내면 해당 목록을 지운다. 배열 자체가 null인 수정은 거부한다. [지원 버전 테이블](../db/c-application-revisions.sql) 다음에 [참고 자료 테이블](../db/c-application-context.sql)을 적용한다.
 
 PATCH는 `expectedRevision`(필수)과 변경할 `roleName`, `postingText`, `documentIds`를 받는다. 빠진 필드는 유지하고 명시적 null 공고는 삭제한다. 회사 변경은 새 지원 건으로 처리한다. 버전 불일치는 409이다. 입력이 달라질 때만 지원 건 revision이 증가하며 공고 내용이 바뀔 때만 postingVersion이 증가한다. 생성·수정·문서 연결 및 버전 저장은 단일 트랜잭션이다.
 
@@ -48,6 +54,9 @@ PATCH는 `expectedRevision`(필수)과 변경할 `roleName`, `postingText`, `doc
   "postingVersion": 1,
   "recommendationBasis": "POSTING",
   "documents": [{"documentId":21,"fileName":"portfolio.pdf"}],
+  "disclosures": [],
+  "keywords": ["멱등성", "분산 처리"],
+  "recentIssues": ["응답 유실 때 중복 처리를 막는 방법을 설명하고 싶습니다."],
   "guides": [],
   "latestGuideId": null,
   "changeReasons": []
@@ -62,7 +71,14 @@ PATCH는 `expectedRevision`(필수)과 변경할 `roleName`, `postingText`, `doc
 
 오류 본문은 `code`, `message`이다. 400 ERR_INVALID_INPUT 또는 ERR_POSTING_TEXT_REQUIRED, 404 ERR_NOT_FOUND, 409 ERR_REVISION_CONFLICT, 503 ERR_DB_UNAVAILABLE를 사용한다.
 
+목록의 `guides[]`는 `guideId`, `createdAt`, `changeReasons`와 함께 `selectedDocumentId`, `applicationRevision`, `modelId`를 제공한다. 오래된 기록에는 이 값이 없을 수 있다. 참고 공시·키워드·이슈가 다르면 `PREPARATION_CONTEXT_CHANGED`를 반환한다. 저장된 가이드 단건을 읽으면 해당 지원 버전의 공고를 `applicationInput.postingText`에 채운다.
+
 ### 저장 입력으로 가이드 생성 (D 연동)
+
+- 기본 동작은 같은 사용자의 같은 지원 버전·입력·PDF·모델·프롬프트에 저장된 결과를 재사용한다. 새 생성과 재사용은 모두 201이며 `generation.reused`로 구분한다. 저장본 열람은 GET이며 모델을 호출하지 않는다.
+- 재분석할 때만 요청에 `"forceRegenerate": true`를 추가한다. 비용이 발생할 수 있고 기존 결과를 남긴 채 새 가이드를 추가한다. 동일 서버에서 진행 중인 같은 분석은 한 번만 수행한다.
+- 공시는 서버가 기업별 OpenDART 목록에서 재확인한다. `verifiedDisclosures`와 `unverifiedDisclosureCount`로 확인 범위를 밝힌다. 사용자 입력은 관심사로 전달하며 회사 근거로 인용하지 않는다.
+- 문장 제안이 있는 응답의 `writingSuggestions[]`는 `kind`, `experienceRef`, `documentCitationId`, `suggestion`, `reason`을 포함한다. 지정한 경험의 PDF 인용을 찾아 원문과 제안을 함께 표시한다. 과거 결과에는 이 항목이 없을 수 있다.
 
 `POST /api/v1/applications/{id}/guides/from-saved` 에 `{"expectedRevision":1,"documentId":21}`을 전달한다. D의 기존 PDF 단일 분석 계약 때문에 문서를 여러 개 연결했다면 생성에 사용할 문서 하나를 선택한다. 한 개만 연결된 경우 documentId를 생략할 수 있다. 서버가 저장된 직무·공고·문서·기업 보고서를 조립하고 기존 D 생성·검증·저장 서비스를 사용한다. 생성 완료 직전에 입력 스냅샷을 다시 비교하고 변경된 입력은 409로 거절한다. 성공한 가이드에 `applicationInput` 메타데이터를 저장한다. 기존 snake_case 생성 API도 사용할 수 있다. 기존 API로 생성한 가이드는 스냅샷 정보가 없어 UNKNOWN_INPUT으로 표시될 수 있다.
 

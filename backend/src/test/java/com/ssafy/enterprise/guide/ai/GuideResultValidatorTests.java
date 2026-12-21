@@ -62,6 +62,21 @@ class GuideResultValidatorTests {
                 modified("unknown question experience", valid, node -> question(node).put("experienceRef", "E999")),
                 modified("wrong answer source type", valid, node -> question(node).putArray("answerCitationIds").add("C1_SUMMARY")),
                 modified("missing questions", valid, node -> node.putArray("interviewQuestions")),
+                modified("unknown writing experience", valid, node -> suggestion(node).put("experienceRef", "E77")),
+                modified("company evidence for a personal claim", valid,
+                        node -> suggestion(node).put("documentCitationId", "C1_SUMMARY")),
+                modified("empty writing suggestion", valid, node -> suggestion(node).put("suggestion", " ")),
+                modified("duplicate writing target", valid, node -> {
+                    suggestion(node);
+                    suggestion(node);
+                }),
+                modified("writing cites a different experience's page", valid, node -> {
+                    node.withArray("documentEvidence").add(evidence(node).deepCopy().put("id", "D2"));
+                    var second = experience(node).deepCopy().put("id", "E2");
+                    second.putArray("documentCitationIds").add("D2");
+                    node.withArray("recommendedExperiences").add(second);
+                    suggestion(node).put("documentCitationId", "D2");
+                }),
                 modified("wrong schema version", valid, node -> node.put("schemaVersion", "guide-result-v3")),
                 modified("too many experiences", valid, node -> {
                     var experiences = node.withArray("recommendedExperiences");
@@ -86,6 +101,11 @@ class GuideResultValidatorTests {
     private static ObjectNode evidence(ObjectNode node) { return (ObjectNode) node.path("documentEvidence").get(0); }
     private static ObjectNode experience(ObjectNode node) { return (ObjectNode) node.path("recommendedExperiences").get(0); }
     private static ObjectNode question(ObjectNode node) { return (ObjectNode) node.path("interviewQuestions").get(0); }
+    private static ObjectNode suggestion(ObjectNode node) {
+        return node.withArray("writingSuggestions").addObject().put("kind", "COVER_LETTER")
+                .put("experienceRef", "E1").put("documentCitationId", "D1")
+                .put("suggestion", "결제 승인 재시도 로직을 구현했습니다.").put("reason", "공고의 API 연동과 연결합니다.");
+    }
 
     private static String validJson() throws IOException { return Files.readString(Path.of("docs/examples/guide-model-output.json")); }
     private static GuideGenerationInput input() {

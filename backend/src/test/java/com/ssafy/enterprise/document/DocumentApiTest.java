@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -108,6 +110,20 @@ class DocumentApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
 
+        String contentUrl = "/api/documents/{id}/content";
+        mvc.perform(get(contentUrl, id)).andExpect(status().isUnauthorized());
+        mvc.perform(get(contentUrl, id).header(HttpHeaders.AUTHORIZATION, otherToken))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(contentUrl, Long.MAX_VALUE).header(HttpHeaders.AUTHORIZATION, ownerToken))
+                .andExpect(status().isNotFound());
+        // 새 로그인에서도 같은 ID로 원본을 읽고 추가 파일을 만들지 않는다.
+        mvc.perform(get(contentUrl, id).header(HttpHeaders.AUTHORIZATION, login("owner@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"document.pdf\""))
+                .andExpect(content().bytes(originalBytes));
+
         // D가 호출할 내부 서비스로 원본을 열고, 업로드한 바이트와 일치하는지 확인한다.
         try (var original = documentFiles.openOwnedPdf(id, ownerId)) {
             assertThat(original.fileName()).isEqualTo("portfolio.pdf");
@@ -125,6 +141,8 @@ class DocumentApiTest {
         // DB 문서 행은 그대로 두고 테스트 파일만 지워, 디스크에서 원본이 사라진 상황을 재현한다.
         Files.delete(storedFile);
         assertPdfNotFound(id, ownerId);
+        mvc.perform(get(contentUrl, id).header(HttpHeaders.AUTHORIZATION, ownerToken))
+                .andExpect(status().isNotFound());
     }
 
     private void assertPdfNotFound(long documentId, long userId) {

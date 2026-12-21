@@ -24,6 +24,7 @@ from urllib.request import Request, urlopen
 
 BACKEND = Path(__file__).resolve().parents[1]
 ORIGIN = 'http://127.0.0.1:18194'
+DEFAULT_MODEL = 'gpt-6.1-sol'
 ROLE = 'Backend Engineer'
 POSTING = 'Design Java and MySQL APIs. Explain your experience with retries and automated tests.'
 FILENAME = 'synthetic-portfolio.pdf'
@@ -191,6 +192,7 @@ def stub_server(payload, pdf):
             try:
                 check(self.path == '/v1/responses' and self.headers['Authorization'] == 'Bearer fixture-only', 'Mock route or credential mismatch')
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                check(body.get('model') == DEFAULT_MODEL, 'Unexpected default model for the guide request')
                 content = [part for msg in body['input'] for part in msg.get('content', [])]
                 attachment, = [p for p in content if p.get('type') == 'input_file']
                 check(attachment['filename'] == FILENAME and base64.b64decode(attachment['file_data'].split(',', 1)[1]) == pdf, 'Provider did not receive the original PDF')
@@ -266,7 +268,7 @@ def main():
     parser.add_argument('--storage', type=Path, default=default_storage(), help='PDF directory used by the web server')
     parser.add_argument('--jar', type=Path)
     parser.add_argument('--live-key-file', type=Path)
-    parser.add_argument('--live-model', default='gpt-6-luna')
+    parser.add_argument('--live-model', default=DEFAULT_MODEL)
     args = parser.parse_args()
     os.umask(0o077)
     jar = args.jar or next((j for j in (BACKEND / 'build/libs').glob('*.jar') if not j.name.endswith('-plain.jar')), None)
@@ -283,7 +285,7 @@ def main():
     record()
     mock, handler = stub_server(data, pdf)
     try:
-        evidence['guides'].append(run_d(jar, args.storage.resolve(), directory, data, evidence, 'fixture-only', 'gpt-6-luna', stub=mock))
+        evidence['guides'].append(run_d(jar, args.storage.resolve(), directory, data, evidence, 'fixture-only', DEFAULT_MODEL, stub=mock))
         check(handler.calls == 1, 'Expected one mock provider request')
         evidence['mockProviderRequests'] = handler.calls
         record()

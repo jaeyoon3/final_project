@@ -18,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.ai.openai.responses.OpenAiResponsesChatModel;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -30,6 +31,8 @@ import com.ssafy.enterprise.guide.dto.GuideGenerationInput;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @Tag("integration")
 @ActiveProfiles({"test", "gms"})
@@ -51,6 +54,9 @@ class GuideGenerationServiceTests {
 
     @Autowired
     private GuideGenerationService service;
+
+    @Autowired
+    private OpenAiResponsesChatModel model;
 
     @Autowired
     private GuideCreationService creationService;
@@ -77,6 +83,60 @@ class GuideGenerationServiceTests {
     @AfterAll
     static void stopServer() {
         server.stop(0);
+    }
+
+    @Test
+    void sendsVerifiedReportAndMemberNotesSeparatelyAndHashesAllGenerationInputs() throws IOException {
+        var loader = mock(LocalPdfLoader.class);
+        var generation = new GuideGenerationService(model, json, loader, 6000, "gpt-6.1-sol");
+        var input = withReport(input(), new GuideGenerationInput.CompanyReport(
+                "[공시 접수] 20261116001319 · 2026-11-16 · 분기보고서\n[공시 접수] 20260814002448 · 2026-08-14 · 반기보고서",
+                "20260814002448 → 20261116001319 · 보고서에서 확인한 변화"));
+        var notes = json.createObjectNode();
+        notes.putArray("keywords").add("직접 입력한 단어");
+        notes.putArray("recentIssues").add("관심 이슈");
+        when(loader.loadForOwner(31L, input.userDocument(), 7L))
+                .thenReturn(new LocalPdfLoader.LoadedPdf(PDF_BYTES, "file-hash", 3, "fixture.pdf"));
+        var request = generation.prepareSaved(input, 7L, notes, true);
+        assertThat(calls.get()).isZero();
+        assertThat(generation.prepareSaved(input, 7L, notes, true).fingerprint()).isEqualTo(request.fingerprint());
+        assertThat(generation.prepareSaved(input, 7L, null, true).fingerprint()).isNotEqualTo(request.fingerprint());
+        var updated = withReport(input, new GuideGenerationInput.CompanyReport("수정된 발췌", null));
+        assertThat(generation.prepareSaved(updated, 7L, notes, true).fingerprint()).isNotEqualTo(request.fingerprint());
+        var result = request.generate().get();
+        assertThat(calls.get()).isOne();
+        assertThat(sentContext().path("applicant_interests")).isEqualTo(notes);
+        assertThat(sentContext().at("/company_report/summary").asString())
+                .contains("20261116001319", "20260814002448").doesNotContain("직접 입력한 단어");
+        assertThat(sentContext().at("/company_report/change_summary").asString()).contains("보고서에서 확인한 변화");
+        assertThat(result.at("/companyIssues/0/evidence/0/source").asString()).isEqualTo("OpenDART");
+        assertThat(result.at("/companyIssues/0/evidence/0/sourceTable").isMissingNode()).isTrue();
+    }
+
+    @Test
+    void returnsBothWritingSuggestionsFromOneCallOnlyAfterMatchingThePdfPage() throws IOException {
+        var loader = mock(LocalPdfLoader.class);
+        var generation = new GuideGenerationService(model, json, loader, 6000, "gpt-6.1-sol");
+        var input = input();
+        String quote = "Implemented idempotency checks for payment retries.";
+        byte[] bytes = GuideTestPdf.withText("Portfolio", "Project", quote);
+        when(loader.loadForOwner(31L, input.userDocument(), 7L))
+                .thenReturn(new LocalPdfLoader.LoadedPdf(bytes, "example-hash", 3, "portfolio.pdf"));
+        var response = (ObjectNode) json.readTree(resultJson.get());
+        ((ObjectNode) response.at("/documentEvidence/0")).put("quote", quote);
+        var suggestions = response.putArray("writingSuggestions");
+        suggestions.addObject().put("kind", "COVER_LETTER").put("experienceRef", "E1").put("documentCitationId", "D1")
+                .put("suggestion", "결제 재시도 시 멱등성을 검사했습니다.").put("reason", "공고의 API 연동 요건과 연결합니다.");
+        suggestions.addObject().put("kind", "RESUME").put("experienceRef", "E1").put("documentCitationId", "D1")
+                .put("suggestion", "결제 재시도 멱등성 검사 구현").put("reason", "공고의 연동 요건과 구현 범위를 드러냅니다.");
+        resultJson.set(response.toString());
+        var result = generation.prepareSaved(input, 7L, json.createObjectNode(), true).generate().get();
+        assertThat(calls.get()).isOne();
+        assertThat(result.at("/generation/promptVersion").asString()).isEqualTo("guide-prompt-v4-disclosures-writing-1");
+        assertThat(result.at("/writingSuggestions/0/kind").asString()).isEqualTo("COVER_LETTER");
+        assertThat(result.at("/writingSuggestions/1/kind").asString()).isEqualTo("RESUME");
+        assertThat(result.at("/recommendedExperiences/0/evidence/0/validationStatus").asString()).isEqualTo("PDF_TEXT_MATCHED");
+        assertThat(json.readTree(requestBody.get()).at("/text/format/schema/properties/writingSuggestions").isObject()).isTrue();
     }
 
     @Test
@@ -121,6 +181,7 @@ class GuideGenerationServiceTests {
         assertThat(pdfFound).isTrue();
         assertThat(contextFound).isTrue();
         assertThat(response.at("/recommendedExperiences/0/evidence/0/validationStatus").asString()).isEqualTo("MODEL_REPORTED");
+        assertThat(response.path("writingSuggestions").isEmpty()).isTrue();
         assertThat(response.at("/recommendedExperiences/0/evidence/0/documentId").asLong()).isEqualTo(17);
         assertThat(response.at("/companyIssues/0/evidence/0").has("sourceId")).isFalse();
         assertThat(response.at("/companyIssues/0/evidence/0").has("companyName")).isFalse();

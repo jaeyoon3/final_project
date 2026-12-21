@@ -25,6 +25,7 @@ class GuideAiResultParserTests {
         var result = GuideAiResultParser.parse(validJson());
         assertThat(result.schemaVersion()).isEqualTo("guide-result-v4");
         assertThat(result.documentEvidence().get(0).page()).isEqualTo(3);
+        assertThat(result.writingSuggestions()).isEmpty();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -47,6 +48,10 @@ class GuideAiResultParserTests {
                 Arguments.of("markdown wrapper", "```json\n" + valid + "\n```"),
                 Arguments.of("duplicate JSON property", valid.replaceFirst("\\{", "{\"schemaVersion\":\"guide-result-v4\",")),
                 modified("missing field", valid, node -> node.remove("warnings")),
+                modified("null writing suggestions", valid, node -> node.putNull("writingSuggestions")),
+                modified("unknown writing kind", valid, node -> suggestion(node).put("kind", "MESSAGE")),
+                modified("numeric writing kind", valid, node -> suggestion(node).put("kind", 0)),
+                modified("missing reason", valid, node -> suggestion(node).remove("reason")),
                 modified("null field", valid, node -> node.putNull("warnings")),
                 modified("unknown field", valid, node -> node.put("unexpected", "private-response")),
                 modified("non-array field", valid, node -> node.put("warnings", "warning")),
@@ -64,6 +69,12 @@ class GuideAiResultParserTests {
 
     private static ObjectNode evidence(ObjectNode result) {
         return (ObjectNode) result.path("documentEvidence").get(0);
+    }
+
+    private static ObjectNode suggestion(ObjectNode result) {
+        return result.putArray("writingSuggestions").addObject().put("kind", "RESUME")
+                .put("experienceRef", "E1").put("documentCitationId", "D1")
+                .put("suggestion", "결제 API 재시도 처리").put("reason", "구현한 동작을 명시합니다.");
     }
 
     private static String validJson() throws IOException {

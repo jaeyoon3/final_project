@@ -10,7 +10,7 @@ import com.ssafy.enterprise.guide.dto.GuideAiResult;
 import com.ssafy.enterprise.guide.dto.GuideGenerationInput;
 import com.ssafy.enterprise.guide.dto.GuideGenerationInput.CompanyReport;
 
-/** Structural and reference checks only; PDF quotations remain MODEL_REPORTED. */
+/** Validate links before checking writing citations against the PDF text. */
 final class GuideResultValidator {
 
     private GuideResultValidator() {
@@ -22,6 +22,7 @@ final class GuideResultValidator {
         require(result.companyIssues() != null && result.companyIssues().size() <= 3);
         require(result.recommendedExperiences() != null && result.recommendedExperiences().size() <= 3);
         require(result.interviewQuestions() != null && result.interviewQuestions().size() <= 5);
+        require(result.writingSuggestions() != null && result.writingSuggestions().size() <= 6);
         require(result.documentEvidence() != null && result.documentEvidence().size() <= 20);
         require(result.warnings() != null && result.warnings().stream().allMatch(GuideResultValidator::hasText));
         Set<String> allIds = new HashSet<>(Set.of(CompanyReport.SUMMARY_ID, CompanyReport.CHANGE_SUMMARY_ID, "P1"));
@@ -60,6 +61,15 @@ final class GuideResultValidator {
             require(hasText(question.question()) && hasText(question.intent()));
             require(experiences.containsKey(question.experienceRef()));
             references(question.answerCitationIds(), experiences.get(question.experienceRef()), false);
+        }
+        Set<String> writingTargets = new HashSet<>();
+        for (var suggestion : result.writingSuggestions()) {
+            require(suggestion != null && suggestion.kind() != null && hasText(suggestion.experienceRef()));
+            require(writingTargets.add(suggestion.kind() + "/" + suggestion.experienceRef()));
+            require(experiences.containsKey(suggestion.experienceRef())
+                    && experiences.get(suggestion.experienceRef()).contains(suggestion.documentCitationId()));
+            require(hasText(suggestion.suggestion()) && suggestion.suggestion().length() <= 500
+                    && hasText(suggestion.reason()) && suggestion.reason().length() <= 350);
         }
         if (experiences.isEmpty()) {
             require(result.interviewQuestions().isEmpty() && result.documentEvidence().isEmpty()

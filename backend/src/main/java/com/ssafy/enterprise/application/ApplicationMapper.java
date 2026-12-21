@@ -9,7 +9,7 @@ interface ApplicationMapper {
     record Row(long applicationId, long companyId, String companyName, String roleName,
                String postingText, String status, LocalDateTime createdAt, LocalDateTime updatedAt) {}
     record Document(long documentId, String fileName) {}
-    record Revision(int revision, int postingVersion) {}
+    record Revision(int revision, int postingVersion, String selectionJson) {}
     record Guide(long guideId, LocalDateTime createdAt, String resultJson) {}
     record CompanyInput(Long analysisId, Long sourceId, String summary, String changeSummary) {}
 
@@ -64,8 +64,26 @@ interface ApplicationMapper {
             """)
     List<Document> documents(long id, long owner);
 
-    @Select("SELECT revision,posting_version FROM application_revisions WHERE application_id=#{id} ORDER BY revision DESC LIMIT 1")
+    @Select("""
+            SELECT r.revision, r.posting_version, p.selection_json
+            FROM application_revisions r LEFT JOIN application_preparation_context p
+              ON p.application_id=r.application_id AND p.revision=r.revision
+            WHERE r.application_id=#{id} ORDER BY r.revision DESC LIMIT 1
+            """)
     Revision latestRevision(long id);
+
+    @Select("""
+            SELECT r.posting_text FROM application_revisions r
+            JOIN applications a ON a.application_id=r.application_id
+            WHERE r.application_id=#{id} AND r.revision=#{revision} AND a.user_id=#{owner}
+            """)
+    String revisionPosting(long id, int revision, long owner);
+
+    @Insert("""
+            INSERT INTO application_preparation_context(application_id, revision, selection_json)
+            VALUES (#{id}, #{revision}, #{selectionJson})
+            """)
+    void saveContext(long id, int revision, String selectionJson);
 
     @Insert("""
             INSERT INTO application_revisions(application_id,revision,posting_version,job_title,posting_text,document_ids)

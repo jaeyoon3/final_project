@@ -7,6 +7,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +33,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping("/api/documents")
+@SecurityRequirement(name = "memberJwt")
 class DocumentController {
 
     private final DocumentFileService files;
@@ -91,6 +96,17 @@ class DocumentController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return document;
+    }
+
+    @Operation(summary = "로그인한 회원의 PDF 원본 읽기", description = "기존 문서를 지원 준비에서 다시 사용합니다. 다른 회원의 문서와 없는 원본은 모두 404입니다.")
+    @GetMapping(value = "/{documentId}/content", produces = MediaType.APPLICATION_PDF_VALUE)
+    ResponseEntity<byte[]> content(@AuthenticationPrincipal Jwt jwt, @PathVariable("documentId") long documentId) {
+        byte[] pdf = files.readOwnedPdf(documentId, Long.parseLong(jwt.getSubject()));
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"document.pdf\"")
+                .body(pdf);
     }
 
     @ExceptionHandler(PdfUploadService.InvalidPdfException.class)

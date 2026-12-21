@@ -37,9 +37,9 @@ class CompanyAnalysisGms {
     CompanyAnalysisGms(ObjectMapper json,
             @Value("${COMPANY_GMS_RESPONSES_URL:" + OFFICIAL + "}") String address,
             @Value("${GMS_API_KEY:}") String gmsKey, @Value("${AI_API_KEY:}") String aiKey,
-            @Value("${AI_MODEL:gpt-6-luna}") String model) {
+            @Value("${AI_MODEL:}") String model) {
         this.json = json;
-        this.model = model.isBlank() ? "gpt-6-luna" : model.strip();
+        this.model = model.isBlank() ? "gpt-6.1-sol" : model.strip();
         this.endpoint = URI.create(address);
         if (OFFICIAL.equals(address)) {
             this.token = (gmsKey.isBlank() ? aiKey : gmsKey).strip();

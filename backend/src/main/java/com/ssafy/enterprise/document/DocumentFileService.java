@@ -4,9 +4,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
+import org.apache.pdfbox.Loader;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class DocumentFileService {
 
+    private static final int MAX_PDF_BYTES = 10 * 1024 * 1024;
     private final DocumentMapper documents;
     private final PdfUploadService uploads;
     private final Path storageDirectory;
@@ -32,6 +35,20 @@ public class DocumentFileService {
         return uploads.storePdf(file, storageDirectory);
     }
 
+    /** 지원 준비에서 재사용할 원본만 반환한다. 보관 파일이 바뀌거나 손상된 경우에는 전송하지 않는다. */
+    byte[] readOwnedPdf(long documentId, long authenticatedUserId) {
+        try (var original = openOwnedPdf(documentId, authenticatedUserId)) {
+            byte[] bytes = original.content().readNBytes(MAX_PDF_BYTES + 1);
+            if (bytes.length == 0 || bytes.length > MAX_PDF_BYTES) throw documentNotFound();
+            try (var pdf = Loader.loadPDF(bytes)) {
+                if (pdf.getNumberOfPages() < 1) throw documentNotFound();
+            }
+            return bytes;
+        } catch (IOException exception) {
+            throw documentNotFound();
+        }
+    }
+
     /**
      * 인증된 회원이 소유한 PDF 원본을 연다.
      * 호출자는 요청에 들어온 사용자 ID 대신 인증에서 확인한 회원 ID를 넘겨야 한다.
@@ -41,7 +58,7 @@ public class DocumentFileService {
         // 파일을 열기 전에 DB에서 문서 ID와 소유자를 함께 확인한다.
         // 문서가 없을 때와 다른 회원의 문서일 때 같은 응답을 사용해 문서 존재 여부를 숨긴다.
         DocumentMapper.StoredPdf storedPdf = documents.findPdfByIdAndOwner(documentId, authenticatedUserId);
-        if (storedPdf == null) {
+        if (storedPdf == null || storedPdf.filePath() == null || storedPdf.filePath().isBlank()) {
             throw documentNotFound();
         }
 
@@ -52,13 +69,14 @@ public class DocumentFileService {
                 throw documentNotFound();
             }
 
-            // 실제 경로도 확인해 심볼릭 링크를 따라가더라도 저장 폴더 밖의 파일을 열지 않는다.
+            // 저장 폴더 안에서 다른 회원의 파일을 가리키는 링크도 허용하지 않는다.
             Path realDirectory = storageDirectory.toRealPath();
             Path realFile = candidate.toRealPath();
-            if (!realFile.startsWith(realDirectory) || !Files.isRegularFile(realFile)) {
+            if (!realFile.startsWith(realDirectory) || !realFile.equals(realDirectory.resolve(relativePath).normalize())
+                    || !Files.isRegularFile(realFile, LinkOption.NOFOLLOW_LINKS)) {
                 throw documentNotFound();
             }
-            return new OwnedPdf(storedPdf.fileName(), Files.newInputStream(realFile));
+            return new OwnedPdf(storedPdf.fileName(), Files.newInputStream(realFile, LinkOption.NOFOLLOW_LINKS));
         } catch (NoSuchFileException | InvalidPathException exception) {
             // DB에 문서 정보만 남아 있거나 저장 경로가 유효하지 않으면 원본을 제공할 수 없다.
             throw documentNotFound();

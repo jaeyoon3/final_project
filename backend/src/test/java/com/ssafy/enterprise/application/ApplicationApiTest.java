@@ -48,8 +48,16 @@ class ApplicationApiTest {
         long id = json.readTree(created).path("applicationId").asLong();
         String path = URL + "/" + id;
         var snapshot = applications.prepareGeneration(id, ownerId, 1, 211L).snapshot();
-        var stored = json.createObjectNode().set("applicationInput", snapshot).toString();
-        jdbc.update("INSERT INTO guides(guide_id,application_id,result_json) VALUES(311,?,?)", id, stored);
+        var stored = json.createObjectNode();
+        stored.set("applicationInput", snapshot);
+        stored.putObject("generation").put("inputFingerprint", "same-model-and-materials");
+        jdbc.update("INSERT INTO guides(guide_id,application_id,result_json) VALUES(311,?,?)", id, stored.toString());
+        assertThat(applications.reusableGuide(id, ownerId, snapshot, "same-model-and-materials")).isEqualTo(311L);
+        assertThat(applications.reusableGuide(id, ownerId, snapshot, "new-materials")).isNull();
+        var alternate = applications.prepareGeneration(id, ownerId, 1, 4_000_000_000L);
+        assertThat(applications.reusableGuide(id, ownerId, alternate.snapshot(), "same-model-and-materials")).isNull();
+        assertThatThrownBy(() -> applications.reusableGuide(id, ownerId + 1, snapshot, "same-model-and-materials"))
+                .isInstanceOf(com.ssafy.enterprise.guide.ai.GuideGenerationException.class);
 
         mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, owner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.changeReasons").isEmpty())
@@ -102,10 +110,18 @@ class ApplicationApiTest {
                 .content("{\"expectedRevision\":1,\"documentIds\":[202]}"))
                 .andExpect(status().isNotFound());
         var snapshot = applications.prepareGeneration(id, ownerId, 1, null).snapshot();
-        String stored = json.createObjectNode().set("applicationInput", snapshot).toString();
+        var history = json.createObjectNode();
+        history.set("applicationInput", snapshot);
+        history.putObject("generation").put("modelId", "gpt-6.1-sol");
+        String stored = history.toString();
         jdbc.update("INSERT INTO guides(guide_id,application_id,result_json) VALUES(301,?,?)", id, stored);
         mvc.perform(get("/api/v1/guides/301").header(HttpHeaders.AUTHORIZATION, owner))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.guideId").value(301));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.guideId").value(301))
+                .andExpect(jsonPath("$.applicationInput.postingText").value("공고 본문"));
+        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].guides[0].selectedDocumentId").value(201))
+                .andExpect(jsonPath("$.items[0].guides[0].modelId").value("gpt-6.1-sol"))
+                .andExpect(jsonPath("$.items[0].guides[0].applicationRevision").value(1));
         mvc.perform(get("/api/v1/guides/301").header(HttpHeaders.AUTHORIZATION, other)).andExpect(status().isNotFound());
         mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, owner).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"expectedRevision\":1,\"postingText\":null}"))
@@ -115,7 +131,14 @@ class ApplicationApiTest {
                 .andExpect(jsonPath("$.changeReasons[0]").value("POSTING_CHANGED"));
         mvc.perform(get("/api/v1/guides/301").header(HttpHeaders.AUTHORIZATION, owner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.changeReasons.length()").value(1))
+                .andExpect(jsonPath("$.applicationInput.postingText").value("공고 본문"))
                 .andExpect(jsonPath("$.changeReasons[0]").value("POSTING_CHANGED"));
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.guides[0].selectedDocumentId").value(201))
+                .andExpect(jsonPath("$.guides[0].applicationRevision").value(1))
+                .andExpect(jsonPath("$.guides[0].modelId").value("gpt-6.1-sol"));
+        assertThat(jdbc.queryForObject("SELECT result_json FROM guides WHERE guide_id=301", String.class))
+                .isEqualTo(stored).doesNotContain("공고 본문");
         assertThatThrownBy(() -> applications.requireCurrentSnapshot(id, ownerId, snapshot))
                 .isInstanceOf(com.ssafy.enterprise.guide.ai.GuideGenerationException.class)
                 .hasMessageContaining("changed");
@@ -134,6 +157,120 @@ class ApplicationApiTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM guides WHERE application_id=?", Integer.class, id)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM application_revisions WHERE application_id=?", Integer.class, id)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM documents WHERE document_id=201", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void keepsMultipleFilingsAndPersonalTopicsPerRevisionAndReusesTheSamePdf() throws Exception {
+        var owner = login("input-owner@example.com");
+        var other = login("input-other@example.com");
+        long memberId = jdbc.queryForObject("SELECT user_id FROM users WHERE email='input-owner@example.com'", Long.class);
+        jdbc.update("INSERT INTO companies VALUES (103,'공시 선택 테스트')");
+        jdbc.update("INSERT INTO documents(document_id,user_id,document_type,file_name,file_path) VALUES(231,?,'PDF','portfolio.pdf','p')", memberId);
+        var body = """
+                {"companyId":103,"roleName":"백엔드","postingText":"공고 본문","documentIds":[231],
+                 "disclosures":[
+                   {"rceptNo":"20261116001319","title":"분기보고서","publishedOn":"2026-11-16"},
+                   {"rceptNo":"20260814002448","title":"반기보고서","publishedOn":"2026-08-14"},
+                   {"rceptNo":"20261116001319","title":"분기보고서","publishedOn":"2026-11-16"}],
+                 "keywords":["GPUaaS"," API ","api"],"recentIssues":["가속기 통합","가속기 통합"]}
+                """;
+        var created = mvc.perform(post(URL).header(HttpHeaders.AUTHORIZATION, owner)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.disclosures.length()").value(2))
+                .andExpect(jsonPath("$.disclosures[1].rceptNo").value("20260814002448"))
+                .andExpect(jsonPath("$.keywords.length()").value(2))
+                .andExpect(jsonPath("$.keywords[1]").value("API"))
+                .andExpect(jsonPath("$.recentIssues.length()").value(1))
+                .andExpect(jsonPath("$.postingText").value("공고 본문"))
+                .andReturn().getResponse().getContentAsString();
+        long id = json.readTree(created).path("applicationId").asLong();
+        var path = URL + "/" + id;
+        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, owner))
+                .andExpect(jsonPath("$.items[0].disclosures[0].rceptNo").value("20261116001319"))
+                .andExpect(jsonPath("$.items[0].recentIssues[0]").value("가속기 통합"));
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, other)).andExpect(status().isNotFound());
+        var prepared = applications.prepareGeneration(id, memberId, 1, 231L);
+        assertThat(prepared.companyId()).isEqualTo(103);
+        assertThat(prepared.receipts()).containsExactly("20261116001319", "20260814002448");
+        var snapshot = prepared.snapshot();
+        assertThat(snapshot.at("/preparationContext/disclosures").size()).isEqualTo(2);
+        assertThat(prepared.input().postingText()).isEqualTo("공고 본문");
+        assertThat(prepared.input().hasCompanyReportText()).isFalse();
+        String guide = json.createObjectNode().set("applicationInput", snapshot).toString();
+        jdbc.update("INSERT INTO guides(guide_id,application_id,result_json) VALUES(331,?,?)", id, guide);
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, owner).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"expectedRevision":1,"keywords":["GPUaaS"," API","api"]}
+                                """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1))
+                .andExpect(jsonPath("$.changeReasons").isEmpty());
+        String clear = """
+                {"expectedRevision":1,"recentIssues":[],"keywords":["Java"]}
+                """;
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, other).contentType(MediaType.APPLICATION_JSON)
+                .content(clear)).andExpect(status().isNotFound());
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, owner).contentType(MediaType.APPLICATION_JSON)
+                        .content(clear)).andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(2))
+                .andExpect(jsonPath("$.postingVersion").value(1))
+                .andExpect(jsonPath("$.documents[0].documentId").value(231))
+                .andExpect(jsonPath("$.disclosures.length()").value(2))
+                .andExpect(jsonPath("$.recentIssues").isEmpty())
+                .andExpect(jsonPath("$.changeReasons.length()").value(1))
+                .andExpect(jsonPath("$.changeReasons[0]").value("PREPARATION_CONTEXT_CHANGED"));
+        assertThatThrownBy(() -> applications.requireCurrentSnapshot(id, memberId, snapshot))
+                .isInstanceOf(com.ssafy.enterprise.guide.ai.GuideGenerationException.class);
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, owner).contentType(MediaType.APPLICATION_JSON)
+                .content(clear)).andExpect(status().isConflict());
+        mvc.perform(post(URL).header(HttpHeaders.AUTHORIZATION, owner).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"companyId":103,"roleName":"데이터","documentIds":[231]}
+                                """))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.documents[0].documentId").value(231))
+                .andExpect(jsonPath("$.recentIssues").isEmpty()).andExpect(jsonPath("$.keywords").isEmpty())
+                .andExpect(jsonPath("$.disclosures").isEmpty());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM application_preparation_context WHERE application_id=?", Integer.class, id)).isEqualTo(2);
+        mvc.perform(delete(path).header(HttpHeaders.AUTHORIZATION, owner)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM application_preparation_context WHERE application_id=?", Integer.class, id)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM documents WHERE user_id=?", Integer.class, memberId)).isEqualTo(1);
+    }
+
+    @Test
+    void rejectsInvalidContextOnCreateAndUpdateWithoutChangingExistingInput() throws Exception {
+        String owner = login("context-invalid@example.com");
+        long member = jdbc.queryForObject("SELECT user_id FROM users WHERE email='context-invalid@example.com'", Long.class);
+        jdbc.update("INSERT INTO companies VALUES (104,'입력 검증')");
+        jdbc.update("INSERT INTO documents(document_id,user_id,document_type,file_name,file_path) VALUES(241,?,'PDF','sample.pdf','s')", member);
+        var body = """
+                {"companyId":104,"roleName":"개발","documentIds":[241]}
+                """.strip();
+        String created = mvc.perform(post(URL).header(HttpHeaders.AUTHORIZATION, owner)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long id = json.readTree(created).path("applicationId").asLong();
+        var disclosure = """
+                {"rceptNo":"20261116001319","publishedOn":"2026-11-16","title":"공시"}
+                """.strip();
+        for (String extra : new String[] {
+                "\"disclosures\":[" + disclosure.replace("11-16", "02-30") + "]",
+                "\"disclosures\":[" + disclosure.replace("20261116001319", "12") + "]",
+                "\"disclosures\":[" + disclosure.replace("\"20261116001319\"", "20261116001319") + "]",
+                "\"disclosures\":[" + disclosure + "," + disclosure.replace("공시","다른 제목") + "]",
+                "\"disclosures\":[" + disclosure.replace("공시", "가".repeat(301)) + "]",
+                "\"disclosures\":[" + (disclosure + ",").repeat(20) + disclosure + "]",
+                "\"keywords\":[1]", "\"keywords\":[\"\"]", "\"keywords\":[\"" + "가".repeat(51) + "\"]",
+                "\"keywords\":[" + "\"a\",".repeat(12) + "\"b\"]",
+                "\"recentIssues\":[" + "\"a\",".repeat(6) + "\"b\"]",
+                "\"recentIssues\":[\"" + "가".repeat(451) + "\"]", "\"recentIssues\":[null]",
+                "\"unexpectedField\":true" }) {
+            mvc.perform(post(URL).header(HttpHeaders.AUTHORIZATION, owner).contentType(MediaType.APPLICATION_JSON)
+                    .content(body.substring(0, body.length()-1) + "," + extra + "}"))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(patch(URL + "/" + id).header(HttpHeaders.AUTHORIZATION, owner)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"expectedRevision\":1," + extra + "}"))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, owner)).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].revision").value(1)).andExpect(jsonPath("$.items[0].keywords").isEmpty());
     }
 
     private String login(String email) throws Exception {
