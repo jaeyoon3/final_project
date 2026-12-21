@@ -2,7 +2,7 @@
 
 지원자가 올린 PDF의 경험을 지원 기업의 공시와 연결해 자기소개서 소재와 면접 질문을 찾는 취업 지원 플랫폼입니다. 예를 들어 삼성전자 보고서에서 **서버 SSD가 개발에서 양산으로 바뀐 근거**를 찾고, 지원자가 직접 개선한 API의 응답시간을 어떤 측정 조건과 함께 설명할지 준비합니다.
 
-[실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 214건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
+[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 214건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
 
 | 통합 백엔드 | 검증 환경 | 최근 실행 결과 |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 | 기능 | 주요 동작 | 확인할 자료 |
 | --- | --- | --- |
 | **A · 기업과 공시** | 기업명 또는 DART 고유번호로 법인을 식별하고 공시·재무·분석 버전을 조회합니다. Job초는 접수일 기준으로 집계합니다. | [기업 API](backend/docs/company-data/README.md) · [검색 이어보기](backend/docs/integration/company-search-cursor.md) |
-| **B · 인증과 문서** | 회원 인증 후 PDF를 등록합니다. 서버가 소유자와 원본을 확인하고 페이지별 텍스트를 추출합니다. | [계정 복구](backend/docs/password-reset.md) · [PDF 보관 경로](backend/docs/integration/pdf-storage.md) |
+| **B · 인증과 문서** | 회원 인증 후 PDF를 등록합니다. 서버가 소유권과 PDF 구조를 확인해 원본을 보관합니다. 시연 화면은 브라우저에서 페이지별 텍스트를 읽습니다. | [계정 복구](backend/docs/password-reset.md) · [PDF 보관 경로](backend/docs/integration/pdf-storage.md) |
 | **C · 지원 건과 이력** | 기업, 직무, 공고와 본인 문서 1~3개를 묶습니다. 수정 충돌과 공고·문서의 변경 사유를 따로 확인합니다. | [요청 JSON과 상태 코드](backend/docs/application-api.md) · [Swagger 캡처](docs/screens/99-applications.jpg) |
 | **D · AI 가이드** | 저장한 지원 건에서 연결 문서 한 개와 공시 근거를 선택해 가이드를 만듭니다. 인용과 입력 버전을 확인하고 저장합니다. | [가이드 계약](backend/docs/guide-contract.md) · [저장 구조](backend/docs/guide-storage.md) · [GMS 검증 기록](backend/docs/integration/guide-http.md) |
 
