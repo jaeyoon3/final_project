@@ -2,7 +2,6 @@ package com.ssafy.enterprise.guide.persistence;
 
 import java.time.ZoneOffset;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.StreamReadFeature;
@@ -14,7 +13,6 @@ import com.ssafy.enterprise.guide.ai.GuideGenerationException;
 
 /** Reads the saved snapshot; retrieval never calls the AI or loads the original PDF. */
 @Service
-@Profile("mysql")
 public class GuideQueryService {
 
     private static final JsonMapper JSON = JsonMapper.builder()

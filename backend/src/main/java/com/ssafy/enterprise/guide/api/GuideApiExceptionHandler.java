@@ -11,8 +11,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.ssafy.enterprise.guide.ai.GuideGenerationException;
+import com.ssafy.enterprise.application.ApplicationController;
+import com.ssafy.enterprise.application.ApplicationGuideController;
+import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.TransactionException;
 
-@RestControllerAdvice(assignableTypes = {GuideController.class, GuideQueryController.class})
+@RestControllerAdvice(assignableTypes = {GuideController.class, GuideQueryController.class, ApplicationController.class, ApplicationGuideController.class})
 public class GuideApiExceptionHandler {
 
     @ExceptionHandler(GuideGenerationException.class)
@@ -20,6 +24,7 @@ public class GuideApiExceptionHandler {
         HttpStatus status = switch (exception.code()) {
             case "ERR_INVALID_INPUT", "ERR_POSTING_TEXT_REQUIRED" -> HttpStatus.BAD_REQUEST;
             case "ERR_NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            case "ERR_REVISION_CONFLICT" -> HttpStatus.CONFLICT;
             case "ERR_DOCUMENT_UNREADABLE" -> HttpStatus.UNPROCESSABLE_ENTITY;
             case "ERR_AI_INVALID_RESULT" -> HttpStatus.BAD_GATEWAY;
             case "ERR_AI_UNAVAILABLE", "ERR_DB_UNAVAILABLE" -> HttpStatus.SERVICE_UNAVAILABLE;
@@ -27,6 +32,11 @@ public class GuideApiExceptionHandler {
         };
         if (status == HttpStatus.INTERNAL_SERVER_ERROR) return internalFailure();
         return error(status, exception.code(), exception.getMessage());
+    }
+
+    @ExceptionHandler({DataAccessException.class, TransactionException.class})
+    public ResponseEntity<ErrorBody> databaseFailure(Exception exception) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "ERR_DB_UNAVAILABLE", "Database operation could not be completed.");
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
