@@ -34,7 +34,8 @@ public class DisclosureDayController {
 
     private static final int PAGE_SIZE = 10;
     private static final int DART_PAGE_SIZE = 100;
-    private static final int MAX_FILINGS = DART_PAGE_SIZE * DartCalendarClient.MAX_PAGES;
+    // A single market-wide filing deadline can exceed the 50-page company calendar limit.
+    private static final int MAX_FILINGS = 10_000;
     private final DartCalendarClient dart;
     private final Environment environment;
     private final Clock clock;
@@ -59,7 +60,7 @@ public class DisclosureDayController {
     @Operation(summary = "날짜별 전체 기업 공시 더 보기", description = "한국 시간으로 오늘부터 365일 전까지 조회합니다. "
             + "지분공시 D와 거래소 지분공시 I004를 제외하고 접수일 내림차순으로 1페이지부터 10건씩 제공합니다. "
             + "날짜별 전체 목록을 오늘은 최대 10분, 지난 날짜는 24시간 재사용합니다. "
-            + "페이지 범위 오류는 400, 동시 조회 제한은 429, 5,000건 초과나 수집 오류는 502입니다.")
+            + "페이지 범위 오류는 400, 동시 조회 제한은 429, 지분공시 제외 전 하루 10,000건 초과나 수집 오류는 502입니다.")
     public Page day(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                     @RequestParam(defaultValue = "1") int page) {
         LocalDate today = LocalDate.now(clock);

@@ -88,11 +88,43 @@ class DisclosureDayTests {
     }
 
     @Test
+    void busyDayCollectsAll61PagesBeforeFilteringEquity() {
+        dart.reply = query -> {
+            if (query.contains("pblntf_ty=D")) return page(1, 1, 1);
+            if (query.contains("pblntf_detail_ty=I004")) return page(1, 1, 6006);
+            int number = Integer.parseInt(query.substring(query.lastIndexOf('=') + 1));
+            return page(6006, number, 1 + (number - 1) * 100);
+        };
+        var last = api.day(DATE, 601);
+        assertEquals(6004, last.count());
+        assertEquals(4, last.filings().size());
+        assertEquals("20261221006005", last.filings().getLast().rceptNo());
+        assertEquals("20261221000002", api.day(DATE, 1).filings().getFirst().rceptNo());
+        assertEquals(64, dart.calls.get()); // 61 pages, two exclusions, today's first page recheck
+    }
+
+    @Test
+    void allowsTenThousandRawFilingsAndRejectsLargerDaysOnTheFirstRead() {
+        dart.reply = query -> page(10_001, 1, 1);
+        assertEquals(502, assertThrows(ResponseStatusException.class, () -> api.day(DATE, 1)).getStatusCode().value());
+        assertEquals(1, dart.calls.get());
+        when(clock.instant()).thenReturn(NOW.plusSeconds(30));
+        dart.reply = query -> {
+            if (query.contains("pblntf_ty=")) return EMPTY;
+            int number = Integer.parseInt(query.substring(query.lastIndexOf('=') + 1));
+            return page(10_000, number, 1 + (number - 1) * 100);
+        };
+        var last = api.day(DATE, 1000);
+        assertEquals(10_000, last.count());
+        assertEquals("20261221010000", last.filings().getLast().rceptNo());
+    }
+
+    @Test
     void validatesRangePageAndKeyBeforeReadingTheProvider() {
         for (var date : new LocalDate[]{null, DATE.plusDays(1), DATE.minusDays(366)}) {
             assertEquals(400, assertThrows(ResponseStatusException.class, () -> api.day(date, 1)).getStatusCode().value());
         }
-        for (int page : new int[]{0, -1, 501, Integer.MAX_VALUE}) {
+        for (int page : new int[]{0, -1, 1001, Integer.MAX_VALUE}) {
             assertEquals(400, assertThrows(ResponseStatusException.class, () -> api.day(DATE, page)).getStatusCode().value());
         }
         env.setProperty("OPENDART_API_KEY", " ");
@@ -130,9 +162,6 @@ class DisclosureDayTests {
         dart.reply = query -> query.contains("pblntf_ty=") ? page(1, 1, 99) : page(2, 1, 1);
         assertEquals(502, assertThrows(ResponseStatusException.class, () -> api.day(DATE, 1)).getStatusCode().value());
         when(clock.instant()).thenReturn(NOW.plusSeconds(60));
-        dart.reply = query -> page(5001, 1, 1);
-        assertEquals(502, assertThrows(ResponseStatusException.class, () -> api.day(DATE, 1)).getStatusCode().value());
-        when(clock.instant()).thenReturn(NOW.plusSeconds(90));
         dart.reply = query -> EMPTY;
         assertEquals(0, api.day(DATE, 1).count());
     }
