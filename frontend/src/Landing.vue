@@ -59,17 +59,17 @@ watch(() => [props.total, props.loading, props.partial, props.unavailable], ([to
   else if (old.partial !== partial) count.value = { ...old, partial }
 }, { immediate:true })
 
-// A small decorative echo of JOB초, separate from the disclosure count.
-const grass = ['......2......', '...1.143.2...', '..022344231..', '0123344432210']
+// Each column keeps its JOB초 colors from top to bottom as the wave travels.
+const grass = ['0','1','02','123','23','134','2444','344','23','232','12','1','0']
 </script>
 
 <template>
   <main class="shell landing">
     <div class="hero">
       <div class="sprouts" aria-hidden="true">
-        <template v-for="(row, i) in grass" :key="i">
-          <i v-for="(tone, j) in row" :key="j" :class="tone !== '.' && 'lv' + tone"></i>
-        </template>
+        <span v-for="(column, i) in grass" :key="i" :style="{ '--column':i }">
+          <i v-for="(tone, j) in column" :key="j" :class="'lv' + tone"></i>
+        </span>
       </div>
       <h1>어느 기업에 지원하시나요?</h1>
       <div class="metric" role="status" aria-atomic="true">
@@ -101,9 +101,10 @@ const grass = ['......2......', '...1.143.2...', '..022344231..', '0123344432210
 }
 .hero { display:grid; justify-items:center; min-width:0; }
 .sprouts {
-  display:grid; grid-template-columns:repeat(13, 1fr); gap:3px;
+  display:grid; grid-template-columns:repeat(13, 1fr); align-items:end; gap:3px;
   width:clamp(116px, 17vw, 155px); margin-bottom:clamp(18px,3.5svh,32px);
 }
+.sprouts span { display:grid; gap:3px; }
 .sprouts i { aspect-ratio:1; border-radius:25%; }
 h1 { font-size:min(7.1vw, 52px); font-weight:770; letter-spacing:-.055em; line-height:1.25; white-space:nowrap; }
 .metric { margin-block:clamp(32px,6svh,62px) clamp(28px,5svh,52px); }
@@ -127,6 +128,15 @@ h1 { font-size:min(7.1vw, 52px); font-weight:770; letter-spacing:-.055em; line-h
 .dark .explore { background:var(--accent); color:#102b20; box-shadow:none; }
 .dark .explore:hover { background:#82e9ae; }
 @media(prefers-reduced-motion:no-preference) {
+  .sprouts span {
+    animation:wave 3.2s ease-in-out infinite;
+    animation-delay:calc(1.2s + var(--column) * 115ms);
+  }
+  @keyframes wave {
+    0%, 42%, 100% { transform:translateY(0); }
+    14% { transform:translateY(clamp(-10px, -1.1vw, -7px)); }
+    30% { transform:translateY(2px); }
+  }
   /* Only the final number is text. Extra frames are decorative and run once. */
   [data-strip] { animation:roll var(--duration) cubic-bezier(.18,.62,.22,1) both; }
   [data-strip]::before {
