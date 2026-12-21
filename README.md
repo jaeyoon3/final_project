@@ -16,9 +16,9 @@
 
 ## 공시 해석과 면접 준비
 
-[주제별 화면](docs/topic-rows.md)에서 한 행을 선택하면 그 아래에 해당 주제의 원문만 열립니다. [공통 해석과 ERD](docs/shared-interpretation.md)에는 버튼을 눌러 만든 해석을 다른 사용자가 비용 없이 다시 읽는 과정, 저장 기준과 한계를 정리했습니다. 신규 환경은 [009 SQL](backend/db/009-disclosure-interpretations.sql)을 포함합니다. 기존 수동 환경도 적용 여부를 확인해 주세요.
+[주제별 화면](docs/topic-selection.md)에서 여러 행을 열어 공시 문장을 함께 읽을 수 있습니다. 같은 행을 다시 누르면 해당 설명만 닫힙니다. [공통 해석과 ERD](docs/shared-interpretation.md)에는 버튼을 눌러 만든 해석을 다른 사용자가 비용 없이 다시 읽는 과정, 저장 기준과 한계를 정리했습니다. 신규 환경은 [009 SQL](backend/db/009-disclosure-interpretations.sql)을 포함합니다. 기존 수동 환경도 적용 여부를 확인해 주세요.
 
-[![LG CNS 클라우드 행과 공개 해석](docs/screens/159-topic-desktop.jpg)](docs/topic-rows.md)
+[![LG CNS의 세 가지 원문을 함께 펼친 화면](docs/screens/161-topics-all.jpg)](docs/topic-selection.md)
 
 ## LG CNS 지원 준비 시연
 

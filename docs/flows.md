@@ -1,6 +1,6 @@
 # 커리어숲 화면 흐름과 문제 해결
 
-[주제별 단일 펼침](topic-rows.md) · [AI 해석과 면접 질문](shared-interpretation.md)
+[여러 주제를 함께 읽기](topic-selection.md) · [이전 단일 펼침](topic-rows.md) · [AI 해석과 면접 질문](shared-interpretation.md)
 
 [LG CNS 실증 · 최신과 전전 보고서 비교, 연구 주제와 지원 가이드](lg-cns.md)
 
