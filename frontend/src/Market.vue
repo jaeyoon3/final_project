@@ -340,7 +340,7 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();cancelLookup()})
       </p>
     </template>
   </section>
-  <footer>출처 · 금융감독원 OpenDART{{restored.length || portal?' 및 DART 최근공시':''}}　기업명은 기업 화면으로 이동하고 공시 제목은 DART 원문을 새 창에서 엽니다.</footer>
+  <footer>출처 · 금융감독원 OpenDART{{restored.length || portal?' 및 DART 최근공시':''}}</footer>
 </template>
 
 <style scoped>
