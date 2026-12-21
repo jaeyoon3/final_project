@@ -39,11 +39,13 @@ class SecurityConfig {
         // 비밀번호를 잊은 회원도 로그인 없이 재설정 링크를 요청하고 사용할 수 있다.
         // 클라이언트는 세션 쿠키 대신 Authorization 헤더로 JWT를 전달하고, 서버는 세션을 만들지 않는다.
         return http.securityMatcher("/api/auth/**", "/api/users/me", "/api/documents", "/api/documents/**",
-                        "/api/v1/applications", "/api/v1/applications/**", "/api/v1/guides/*")
+                        "/api/v1/applications", "/api/v1/applications/**", "/api/v1/guides/*",
+                        "/api/v1/companies/*/disclosures/changes/interpret")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, "/api/auth/google/config").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/google/config",
+                                "/api/v1/companies/*/disclosures/changes/interpret").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/google/challenge", "/api/auth/google").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login",
                                 "/api/auth/password-reset-requests", "/api/auth/password-resets").permitAll()
