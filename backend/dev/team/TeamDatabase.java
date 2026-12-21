@@ -33,6 +33,7 @@ final class TeamDatabase {
         }
         if (scripts.isEmpty()) throw new IllegalStateException("번호가 붙은 db/*.sql 파일이 없습니다.");
         scripts.add(backend.resolve("dev/integration-auth-guide.sql"));
+        scripts.add(backend.resolve("db/c-application-revisions.sql"));
         scripts.add(backend.resolve("dev/team/sample.sql"));
 
         // The named lock belongs to this connection and is released on disconnect, including after a crash.

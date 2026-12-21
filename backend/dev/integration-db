@@ -71,13 +71,22 @@ def install_schema():
     ddl = (DEV / "integration-auth-guide.sql").read_bytes()
     marker = db.BASE / "integration-auth-guide.sha256"
     digest = hashlib.sha256(ddl).hexdigest()
+    deps = [(db.ROOT / "db" / f"{name}.sql").read_text() for name, names in db.MIGRATIONS if names]
     if marker.is_file():
         if marker.read_text().strip() != digest:
             raise RuntimeError("Integration schema changed since installation. Review before applying a migration.")
-        return
-    deps = [(db.ROOT / "db" / f"{name}.sql").read_text() for name, names in db.MIGRATIONS if names]
-    db.apply_create_tables(ddl.decode(), db.DB, TABLES, deps)
-    db.create_private_file(marker, digest + "\n")
+    else:
+        db.apply_create_tables(ddl.decode(), db.DB, TABLES, deps)
+        db.create_private_file(marker, digest + "\n")
+    revision_ddl = (db.ROOT / "db" / "c-application-revisions.sql").read_bytes()
+    revision_marker = db.BASE / "c-application-revisions.sha256"
+    revision_digest = hashlib.sha256(revision_ddl).hexdigest()
+    if revision_marker.is_file():
+        if revision_marker.read_text().strip() != revision_digest:
+            raise RuntimeError("Application revision migration changed after installation.")
+    else:
+        db.apply_create_tables(revision_ddl.decode(), db.DB, ("application_revisions",), [*deps, ddl.decode()])
+        db.create_private_file(revision_marker, revision_digest + "\n")
 
 
 def sql_command():
