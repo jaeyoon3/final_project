@@ -54,7 +54,7 @@
 | --- | --- | --- |
 | [GET /disclosures/activity](../backend/src/main/java/com/ssafy/enterprise/company/MarketActivityController.java) | 오늘 포함 365일 중 한 요청에 1~28일의 지분 제외 건수를 반환한다. 겹치는 날짜는 진행 중인 작업도 공유한다. | 작업자 3개, 대기·진행 합계 최대 56일이다. 오늘은 10분, 지난날은 24시간 재사용하며 자정을 넘긴 당일 집계는 다시 받는다. |
 | [GET /disclosures/market](../backend/src/main/java/com/ssafy/enterprise/company/MarketDisclosureController.java) | 최근 28일의 건수와 날짜별 최신 10건을 제공한다. 전체와 지분 제외 결과를 따로 보관한다. | 기본 요청의 수집 제한은 25초, 지분 제외는 50초다. 지분을 뺀 뒤 미리보기 10건을 채우려면 추가 페이지가 필요할 수 있다. |
-| [GET /disclosures/day](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureDayController.java) | 선택한 날짜의 전체 목록을 검증하고 지분을 제외한 후 10건씩 잘라 반환한다. | 최초 요청은 전체 페이지를 읽는다. 최대 5,000건, 날짜별 캐시 16개, 동시 수집 2개다. |
+| [GET /disclosures/day](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureDayController.java) | 선택한 날짜의 전체 목록을 검증하고 지분을 제외한 후 10건씩 잘라 반환한다. | 최초 요청은 전체 페이지를 읽는다. 필터 적용 전 최대 10,000건, 날짜별 캐시 16개, 동시 수집 2개다. |
 | [GET /companies/{id}/disclosures/calendar](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureCalendarController.java) | 올해와 직전 두 해의 목록을 기업·연도·지분 제외 조건별로 24시간 보관한다. 같은 조건의 수집을 공유한다. | 최대 32개 결과와 동시 수집 4개로 제한한다. `POST …/calendar/check`는 수동 확인 성공본을 60초간 재사용하고 실패 시 이전 성공본을 유지하며 15초간 재시도를 제한한다. |
 | [POST /companies/{id}/refresh](../backend/src/main/java/com/ssafy/enterprise/company/CompanyRefreshService.java) | 최근 2년의 정기보고서와 본문 정정을 확인한다. 성공 후 기본 24시간은 저장본을 쓰고 같은 기업의 진행 중인 수집에는 합류한다. | 기업별 작업 소유권을 DB에서 확보하고 네트워크 대기 중에는 행 잠금을 풀어 둔다. 직전 수집이 실패한 경우 재확인한다. |
 
@@ -96,3 +96,8 @@
 | 4 | 동일 입력의 중복 생성 건수, 모델 대기 시간, 입력·출력 토큰 수 | 사용자·지원 건·입력 버전·선택 문서·모델 기준으로 중복 생성을 제어하고 명시적 재생성은 별도로 허용한다. |
 
 검색을 다시 검증할 때는 [커서 재현 스크립트](../backend/tests/verify_company_scroll.py)로 결과 순서를 먼저 확인한 뒤 [측정 절차](../backend/docs/integration/company-scroll-performance.md)와 [벤치마크 코드](../backend/tests/benchmark_company_scroll.py)를 사용한다. ‘전’ 검색 결과가 4,000곳을 넘어야 201번째 묶음까지 비교할 수 있다. 실험 기록에는 데이터 규모·실행 버전·조건·준비 요청·본측정 횟수를 함께 남긴다.
+
+
+## 결산일과 검색 지연 점검
+
+[실측과 검증 화면](flows.md)에서 외부 연결 중단, 초기 5,000건 제한, 저장한 자료의 범위와 첫 클릭 처리를 확인한다. 완성된 한 글자에 적용하던 250ms 대기를 없앴다. 캐시에는 같은 검색어의 첫 페이지를 30초간 최대 24개 보관한다.

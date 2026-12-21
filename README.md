@@ -2,17 +2,27 @@
 
 지원자가 올린 PDF의 경험을 지원 기업의 공시와 연결해 자기소개서 소재와 면접 질문을 찾는 취업 지원 플랫폼입니다. 예를 들어 삼성전자 보고서에서 **서버 SSD가 개발에서 양산으로 바뀐 근거**를 찾고, 지원자가 직접 개선한 API의 응답시간을 어떤 측정 조건과 함께 설명할지 준비합니다.
 
-[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 214건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
+[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 216건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
 
 | 통합 백엔드 | 검증 환경 | 최근 실행 결과 |
 | --- | --- | --- |
-| [`8e9d7b9`](https://github.com/jaeyoon3/final_project/commit/8e9d7b9ca40378d4029f18fd45b6a8cea1d19917) · 2026-12-21 | JDK 21 · Spring Boot · MyBatis · MySQL 8.0.37 | **214/214 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
+| [`984d594`](https://github.com/jaeyoon3/final_project/commit/984d5948b93da83d336b2a54b00af6a1b81894d1) · 2026-12-21 | JDK 21 · Spring Boot · MyBatis · MySQL 8.0.37 | **216/216 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
 
 `master`에는 A·B·C·D 백엔드와 검증 문서가 있습니다. 로컬에서 직접 실행할 화면은 Swagger입니다. 아래 커리어숲 화면은 별도 Vue 클라이언트의 시연 기록입니다.
 
-| 삼성전자 Job초(草)와 최근 정기보고서 | 지원 직무와 모의 포트폴리오를 연결한 예시 |
+| 삼성전자 JOB초(草)와 최근 정기보고서 | 지원 직무와 모의 포트폴리오를 연결한 예시 |
 | --- | --- |
 | [![삼성전자 지분공시 제외 65건과 보고서 변화](docs/screens/92-jobcho.jpg)](docs/screens/92-jobcho.jpg) | [![IT 백엔드 직무에 맞춘 포트폴리오 2쪽의 근거](docs/screens/96-portfolio.jpg)](docs/screens/96-portfolio.jpg) |
+
+## 최근 시연과 문제 해결
+
+[와이어프레임·기능 흐름·장애 복구·면접 대본](docs/flows.md)에서 화면별 동작과 근거를 확인할 수 있습니다. 365일 집계와 목록은 개발 PC에 보관했습니다. 공시 원본과 개인 환경 파일은 배포하지 않습니다.
+
+| 관심 기업 세 곳 중 두 곳을 선택한 JOB초 | 삼성전자 정기보고서에 새로 나온 문구 |
+| --- | --- |
+| [![선택한 삼성전자와 NAVER의 접수 공시](docs/screens/144-two.jpg)](docs/screens/144-two.jpg) | [![클라우드 AI 에이전트 관련 원문 대조](docs/screens/140-added.jpg)](docs/screens/140-added.jpg) |
+
+3월 31일은 지분 공시를 거르기 전 6,006건이라 기존 상한을 넘었습니다. 날짜별 원본 한도를 10,000건으로 조정한 후 4,679건을 확인했습니다. [마지막 468페이지의 공시 9건](docs/screens/136-march-last.jpg)까지 검증했습니다.
 
 ## 처음 실행하기
 
@@ -41,7 +51,7 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 
 | 기능 | 주요 동작 | 확인할 자료 |
 | --- | --- | --- |
-| **A · 기업과 공시** | 기업명 또는 DART 고유번호로 법인을 식별하고 공시·재무·분석 버전을 조회합니다. Job초는 접수일 기준으로 집계합니다. | [기업 API](backend/docs/company-data/README.md) · [검색 이어보기](backend/docs/integration/company-search-cursor.md) |
+| **A · 기업과 공시** | 기업명 또는 DART 고유번호로 법인을 식별하고 공시·재무·분석 버전을 조회합니다. JOB초는 접수일 기준으로 집계합니다. | [기업 API](backend/docs/company-data/README.md) · [검색 이어보기](backend/docs/integration/company-search-cursor.md) |
 | **B · 인증과 문서** | 회원 인증 후 PDF를 등록합니다. 서버가 소유권과 PDF 구조를 확인해 원본을 보관합니다. 시연 화면은 브라우저에서 페이지별 텍스트를 읽습니다. | [계정 복구](backend/docs/password-reset.md) · [PDF 보관 경로](backend/docs/integration/pdf-storage.md) |
 | **C · 지원 건과 이력** | 기업, 직무, 공고와 본인 문서 1~3개를 묶습니다. 수정 충돌과 공고·문서의 변경 사유를 따로 확인합니다. | [요청 JSON과 상태 코드](backend/docs/application-api.md) · [Swagger 캡처](docs/screens/99-applications.jpg) |
 | **D · AI 가이드** | 저장한 지원 건에서 연결 문서 한 개와 공시 근거를 선택해 가이드를 만듭니다. 인용과 입력 버전을 확인하고 저장합니다. | [가이드 계약](backend/docs/guide-contract.md) · [저장 구조](backend/docs/guide-storage.md) · [GMS 검증 기록](backend/docs/integration/guide-http.md) |
@@ -52,17 +62,17 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 
 ## 테스트 결과
 
-[![Gradle 결과 214건 성공, 실패와 건너뜀 0건](docs/screens/100-gradle.jpg)](docs/test-results.md)
+[![Gradle 결과 216건 성공, 실패와 건너뜀 0건](docs/screens/145-gradle.jpg)](docs/test-results.md)
 
 | 검증 | 결과 | 확인한 경계 조건 |
 | --- | ---: | --- |
-| A 기업·공시 | 58/58 | 동명 법인, 커서 중복, 지분공시 중복 차감, 비교 원문 부족 |
+| A 기업·공시 | 60/60 | 동명 법인, 커서 중복, 지분공시 중복 차감, 비교 원문 부족 |
 | B 인증·문서 | 12/12 | 타인 문서, 계정 연결, 비밀번호 재설정 링크 재사용 |
 | C 지원 건 | 4/4 | 문서 ID 비교, 수정 충돌, 생성 도중 입력 변경 |
 | D 가이드 | 139/139 | PDF 원본, JSON 및 인용 검증, MySQL 저장과 HTTP 재조회 |
 | Spring 기동 | 1/1 | 테스트 프로필에서 애플리케이션 기동 |
 
-단위 126건과 통합 88건을 한 번씩 집계했습니다. `backend`에서 Windows는 `.\gradlew.bat test compileTeamDevJava`, macOS·Linux는 `./gradlew test compileTeamDevJava`로 실행합니다. **MySQL 테스트 설정이 없으면 12건이 건너뛰어집니다.** 이 경우 202건 통과가 정상입니다. [빈 테스트 DB 두 개로 전체 실행하기](docs/verification.md) · [33개 클래스와 214개 개별 결과](docs/test-results.md)
+단위 128건과 통합 88건을 한 번씩 집계했습니다. `backend`에서 Windows는 `.\gradlew.bat test compileTeamDevJava`, macOS·Linux는 `./gradlew test compileTeamDevJava`로 실행합니다. **MySQL 테스트 설정이 없으면 12건이 건너뛰어집니다.** 이 경우 204건 통과가 정상입니다. [빈 테스트 DB 두 개로 전체 실행하기](docs/verification.md) · [33개 클래스와 216개 개별 결과](docs/test-results.md)
 
 실제 MySQL을 사용한 12건은 가이드 HTTP 5건과 저장 7건입니다. 자동 검증에는 모의 모델 응답을 썼습니다. [통합 당시 두 회원과 PDF 두 개로 확인한 권한·버전·삭제 흐름](docs/verification.md#통합-당시-별도-실행한-시나리오)은 이 숫자에서 제외했습니다.
 

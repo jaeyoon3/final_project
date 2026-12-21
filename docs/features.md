@@ -14,13 +14,15 @@
 
 ## A · 전체 시장과 관심 기업
 
-**Job초(草)**의 한 칸은 한국 기준 하루입니다. 날짜는 공시 접수일을 사용합니다. 공시의 기업명을 누르면 법인 상세가 열리고, 보고서 제목을 누르면 DART 원문을 새 창으로 엽니다.
+**JOB초(草)**의 한 칸은 한국 기준 하루입니다. 날짜는 공시 접수일을 사용합니다. 공시의 기업명을 누르면 법인 상세가 열리고, 보고서 제목을 누르면 DART 원문을 새 창으로 엽니다.
 
 | 전체 기업 365일 | 관심 기업만 선택 |
 | --- | --- |
 | ![최근 365일 중 확인한 날짜의 전체 기업 공시](screens/91-year.jpg) | ![관심 기업 한 곳으로 좁힌 뒤의 접수 목록](screens/98-favorites.jpg) |
 
-캡처 당시 외부 연결이 중단돼 **365일 중 확보한 224일의 80,541건**만 집계했습니다. 빈칸과 정상 응답 0건은 구분하며, 이 값은 연간 총계가 아닙니다. 관심 기업도 수집된 기간만 합산합니다. 서버의 집계 경로는 [날짜별 건수](../backend/src/main/java/com/ssafy/enterprise/company/MarketActivityController.java)와 [선택 날짜 목록](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureDayController.java)으로 분리했습니다.
+[후속 복구와 새 화면](flows.md)에서 365일 전체, 관심 기업 다중 선택, 최신·이전 보고서의 문구 변화를 확인할 수 있습니다.
+
+이전 캡처 당시 외부 연결이 중단돼 **365일 중 확보한 224일의 80,541건**만 집계했습니다. 빈칸과 정상 응답 0건은 구분하며, 이 값은 연간 총계가 아닙니다. 관심 기업도 수집된 기간만 합산합니다. 서버의 집계 경로는 [날짜별 건수](../backend/src/main/java/com/ssafy/enterprise/company/MarketActivityController.java)와 [선택 날짜 목록](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureDayController.java)으로 분리했습니다.
 
 ## A · 삼성전자 공시와 보고서 변화
 
@@ -28,7 +30,7 @@
 
 | 주간 달력 | 월간 막대와 11월 선택 |
 | --- | --- |
-| ![삼성전자 2026년 접수일별 Job초](screens/92-jobcho.jpg) | ![삼성전자 11월 접수 공시 11건으로 필터링](screens/93-month.jpg) |
+| ![삼성전자 2026년 접수일별 JOB초](screens/92-jobcho.jpg) | ![삼성전자 11월 접수 공시 11건으로 필터링](screens/93-month.jpg) |
 
 [반기보고서](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814003699)와 [분기보고서](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001482)의 같은 절을 비교했습니다. 서버 SSD PM1763은 개발에서 양산으로 표현이 바뀌었고, 클라우드 기반 AI 에이전트 관련 스토리지 수요가 추가됐습니다. **언급 빠짐**은 해당 절에서 표현을 찾지 못했다는 뜻입니다. 이를 근거로 사업 중단을 추정하지 않습니다. 주요 변화가 세 건 미만일 때는 직전 보고서 쌍의 결과에서 부족분을 보충합니다.
 
