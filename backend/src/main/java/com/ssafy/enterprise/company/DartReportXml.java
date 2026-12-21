@@ -161,7 +161,12 @@ final class DartReportXml {
                     depth++;
                     String name = reader.getLocalName().toUpperCase(Locale.ROOT);
                     if (depth == 1 && !name.equals("DOCUMENT")) throw new IOException("공시 주 문서 형식 오류");
-                    if (technology != null && name.equals("TR")) technology.row.clear();
+                    if (technology != null) {
+                        technology.start(name);
+                        // Keep boundaries between adjacent research bullets inside a TD.
+                        if (name.equals("P") && captureDepth >= 0 && "TD".equals(tag)
+                                && value.length() > 0 && value.length() < 2048) value.append(' ');
+                    }
                     if (captureDepth == -1 && (name.equals("TITLE") || name.equals("DOCUMENT-NAME")
                             || (technology != null && technology.accepts(name))
                             || (name.equals("P") && ((sectionDepth >= 0 && excerpt.isEmpty())
@@ -234,9 +239,39 @@ final class DartReportXml {
         private String heading = "", division = "", subsection = "";
         private boolean research, overview, incomplete;
         private int sectionStart;
+        private int tables;
+        private boolean activityTable;
+        private String pendingTitle = "";
+        private static final Pattern NUMBERED = Pattern.compile("^\\(\\d{1,2}\\)\\s*([^:：]{1,45})(?:[:：](.*))?$");
+
+        void start(String name) {
+            if (name.equals("TR")) row.clear();
+            if (name.equals("TABLE")) {
+                tables++;
+                activityTable = false;
+                pendingTitle = "";
+            }
+        }
+
+        private void paragraph(String text, boolean truncated) {
+            if (text.isBlank()) return;
+            var match = NUMBERED.matcher(text);
+            String content = "";
+            if (match.matches()) {
+                pendingTitle = match.group(1).strip();
+                if (match.group(2) == null || match.group(2).isBlank()) return;
+                content = match.group(2).strip();
+            } else if (text.startsWith(":") || text.startsWith("：")) {
+                content = text.substring(1).strip();
+            }
+            if (!pendingTitle.isBlank() && !truncated && content.length() >= 12 && content.length() <= 350)
+                add(heading + " · 연구 주제 · " + pendingTitle, content, false);
+            pendingTitle = "";
+        }
 
         boolean accepts(String tag) {
-            return sectionDepth >= 0 && !incomplete && (research ? tag.equals("TD") : tag.equals("P"));
+            return sectionDepth >= 0 && !incomplete && (research ? tag.equals("TD") || tag.equals("TH")
+                    || (tables == 0 && tag.equals("P")) : tag.equals("P"));
         }
 
         void accept(String tag, String text, int depth, boolean truncated) {
@@ -248,10 +283,12 @@ final class DartReportXml {
                 sectionStart = passages.size();
                 incomplete = false;
                 heading = text;
-                division = subsection = "";
+                division = subsection = pendingTitle = "";
+                activityTable = false;
             } else if (accepts(tag)) {
                 if (research) {
-                    if (truncated) invalidateSection();
+                    if (tag.equals("P")) paragraph(text, truncated);
+                    else if (truncated) invalidateSection();
                     else if (row.size() < 12) row.add(text);
                 } else if (overview) {
                     if (!text.isEmpty()) add(heading + " · 본문", text, truncated);
@@ -267,7 +304,18 @@ final class DartReportXml {
         }
 
         void end(String name, int depth) {
+            if (name.equalsIgnoreCase("TABLE")) {
+                tables--;
+                activityTable = false;
+            }
             if (research && !incomplete && sectionDepth >= 0 && name.equalsIgnoreCase("TR") && row.size() >= 2 && row.size() < 12) {
+                if (row.size() == 3 && row.stream().map(t -> t.replace(" ", "")).toList()
+                        .equals(List.of("구분", "연구분야", "연구활동"))) {
+                    activityTable = true;
+                } else if (activityTable && row.size() == 3 && !row.getFirst().isBlank()
+                        && row.getFirst().length() <= 45 && row.getLast().startsWith("- ")) {
+                    add(heading + " · 연구 활동 · " + row.getFirst(), row.getLast(), false);
+                }
                 String category = row.get(row.size() - 2);
                 String item = row.getLast();
                 if (!category.isBlank() && category.length() <= 35 && !item.isBlank() && item.length() <= 320)

@@ -30,7 +30,9 @@ final class DisclosureHighlights {
             var before = entry.getValue();
             var next = after.get(section);
             if (next == null || before.equals(next)) continue;
-            if (section.contains("연구개발")) {
+            if (section.contains(" · 연구 주제 · ") || section.contains(" · 연구 활동 · ")) {
+                ResearchChanges.compare(section, before, next, edits);
+            } else if (section.contains("연구개발")) {
                 product(section, before, next, results);
                 DisclosureEdits.productList(section, before, next, edits);
             } else if (section.contains("기타 참고사항")) {
@@ -46,7 +48,7 @@ final class DisclosureHighlights {
         }
         // Prefer specific events; don't repeat one sentence as both an event and an insertion.
         for (var edit : edits) {
-            if (results.stream().noneMatch(h -> h.topic().equals(edit.topic())
+            if (results.stream().noneMatch(h -> (h.topic().equals(edit.topic()) && !edit.section().contains(" · 연구 활동 · "))
                     || h.currentQuote().equals(edit.currentQuote()) && h.previousQuote().equals(edit.previousQuote())))
                 results.add(edit);
         }

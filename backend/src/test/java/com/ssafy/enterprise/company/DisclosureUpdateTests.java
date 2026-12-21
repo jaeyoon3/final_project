@@ -107,11 +107,97 @@ class DisclosureUpdateTests {
         assertEquals(FIRST, result.earlier().previous());
         assertEquals(SECOND, result.earlier().current());
         assertEquals(ADDED, result.earlier().highlights().getFirst().currentQuote());
+        assertEquals(FIRST, result.wider().previous());
+        assertEquals(THIRD, result.wider().current());
+        assertEquals(ADDED, result.wider().highlights().getFirst().currentQuote());
         assertSame(result, api.changes(1, 2026));
         verify(calendar).calendar(1, 2025);
         verify(dart).comparisonPassages(SECOND.rceptNo(), THIRD.rceptNo());
         verify(dart).earlierPassages(FIRST.rceptNo());
         verifyNoMoreInteractions(dart);
+    }
+
+    @Test
+    void immediateMetricsDoNotHideAThirdToLatestTechnicalChange() throws Exception {
+        year(2026, THIRD, FOURTH, FIFTH);
+        var before = List.of(new EvidencePassage("1. 사업의 개요", "해외 12개의 종속기업을 운영합니다."),
+                new EvidencePassage(RESEARCH, "제품 AB111 양산"));
+        var after = List.of(new EvidencePassage("1. 사업의 개요", "해외 11개의 종속기업을 운영합니다."),
+                new EvidencePassage(RESEARCH, "제품 AB111 양산"));
+        when(dart.comparisonPassages(FOURTH.rceptNo(), FIFTH.rceptNo()))
+                .thenReturn(new DartReportClient.PassagePair(before, after));
+        when(dart.earlierPassages(THIRD.rceptNo())).thenReturn(text(RESEARCH, "제품 AB111 개발"));
+        var result = api.changes(1, 2026);
+        assertEquals(1, result.issues().size());
+        assertTrue(result.highlights().isEmpty());
+        assertEquals(THIRD, result.wider().previous());
+        assertEquals(FIFTH, result.wider().current());
+        assertEquals("제품 AB111 개발", result.wider().highlights().getFirst().previousQuote());
+        assertEquals("제품 AB111 양산", result.wider().highlights().getFirst().currentQuote());
+        assertEquals(FOURTH, result.earlier().current());
+        verify(dart).earlierPassages(THIRD.rceptNo());
+    }
+
+    @Test
+    void numericWiderComparisonRequiresAnEmptyImmediateComparison() throws Exception {
+        year(2026, THIRD, FOURTH, FIFTH);
+        var same = text("1. 사업의 개요", "해외 11개의 종속기업을 운영합니다.");
+        when(dart.comparisonPassages(FOURTH.rceptNo(), FIFTH.rceptNo()))
+                .thenReturn(new DartReportClient.PassagePair(same, same));
+        when(dart.earlierPassages(THIRD.rceptNo())).thenReturn(text("1. 사업의 개요", "해외 12개의 종속기업을 운영합니다."));
+        var result = api.changes(1, 2026);
+        assertTrue(result.issues().isEmpty());
+        assertTrue(result.highlights().isEmpty());
+        assertNull(result.earlier());
+        assertEquals(THIRD, result.wider().previous());
+        assertEquals(FIFTH, result.wider().current());
+        assertTrue(result.wider().highlights().isEmpty());
+        assertEquals("12개 → 11개", result.wider().issues().getFirst().description());
+    }
+
+    @Test
+    void existingMetricsDoNotRepeatAsWiderMetrics() throws Exception {
+        year(2026, THIRD, FOURTH, FIFTH);
+        var before = text("1. 사업의 개요", "해외 12개의 종속기업을 운영합니다.");
+        var after = text("1. 사업의 개요", "해외 11개의 종속기업을 운영합니다.");
+        when(dart.comparisonPassages(FOURTH.rceptNo(), FIFTH.rceptNo()))
+                .thenReturn(new DartReportClient.PassagePair(before, after));
+        when(dart.earlierPassages(THIRD.rceptNo())).thenReturn(before);
+        var result = api.changes(1, 2026);
+        assertEquals(1, result.issues().size());
+        assertNull(result.wider());
+    }
+
+    @Test
+    void unchangedTechnicalParagraphRemainsACurrentInterestWithoutAChangeClaim() throws Exception {
+        year(2026, THIRD, FOURTH);
+        year(2025);
+        String quote = "기업 고객을 위한 클라우드 기반 데이터 분석 플랫폼을 개발하고 운영합니다.";
+        var same = text(OVERVIEW, quote);
+        when(dart.comparisonPassages(THIRD.rceptNo(), FOURTH.rceptNo()))
+                .thenReturn(new DartReportClient.PassagePair(same, same));
+        var result = api.changes(1, 2026);
+        assertEquals("NO_MATCH", result.status());
+        assertTrue(result.issues().isEmpty());
+        assertTrue(result.highlights().isEmpty());
+        assertNull(result.wider());
+        assertTrue(result.interests().stream().anyMatch(i -> !i.topic().isBlank()
+                && OVERVIEW.equals(i.section()) && quote.equals(i.quote())));
+        verify(dart, never()).earlierPassages(anyString());
+    }
+
+    @Test
+    void interestsNeverQuoteAFormerReportAsCurrent() throws Exception {
+        year(2026, THIRD, FOURTH, FIFTH);
+        String old = "기업 고객을 위한 클라우드 기반 데이터 분석 플랫폼을 개발하고 운영합니다.";
+        String current = "제조 고객을 위한 클라우드 기반 물류 플랫폼을 구축하고 운영합니다.";
+        var before = text(OVERVIEW, old);
+        when(dart.comparisonPassages(FOURTH.rceptNo(), FIFTH.rceptNo()))
+                .thenReturn(new DartReportClient.PassagePair(before, text(OVERVIEW, current)));
+        when(dart.earlierPassages(THIRD.rceptNo())).thenReturn(before);
+        var result = api.changes(1, 2026);
+        assertFalse(result.interests().isEmpty());
+        assertTrue(result.interests().stream().allMatch(i -> current.equals(i.quote())));
     }
 
     @Test
@@ -129,10 +215,25 @@ class DisclosureUpdateTests {
         assertEquals(1, result.issues().size());
         assertEquals(1, result.highlights().size());
         assertEquals("CHANGED", result.highlights().getFirst().kind());
+        assertNull(result.wider());
         assertEquals(2, result.earlier().highlights().size());
         assertEquals(SECOND, result.earlier().previous());
         assertEquals(THIRD, result.earlier().current());
         verify(dart, never()).earlierPassages(FIRST.rceptNo());
+    }
+
+    @Test
+    void twoCurrentHighlightsLeaveOneEarlierSlotAndNoWiderComparison() throws Exception {
+        year(2026, THIRD, FOURTH, FIFTH);
+        when(dart.comparisonPassages(FOURTH.rceptNo(), FIFTH.rceptNo())).thenReturn(
+                new DartReportClient.PassagePair(products("양산", "개발", "개발"), products("양산", "출시", "양산")));
+        when(dart.earlierPassages(THIRD.rceptNo())).thenReturn(products("개발", "개발", "개발"));
+        var result = api.changes(1, 2026);
+        assertEquals(2, result.highlights().size());
+        assertNull(result.wider());
+        assertEquals(1, result.earlier().highlights().size());
+        assertEquals(THIRD, result.earlier().previous());
+        assertEquals(FOURTH, result.earlier().current());
     }
 
     @Test
@@ -143,6 +244,7 @@ class DisclosureUpdateTests {
         var result = api.changes(1, 2026);
         assertEquals(3, result.highlights().size());
         assertNull(result.earlier());
+        assertNull(result.wider());
         verify(calendar, never()).calendar(1, 2025);
         verify(dart, never()).earlierPassages(anyString());
     }
@@ -163,7 +265,10 @@ class DisclosureUpdateTests {
     @Test
     void emptySelectedYearNeverPresentsPriorYearAsCurrent() {
         year(2026);
-        assertEquals("INSUFFICIENT", api.changes(1, 2026).status());
+        var result = api.changes(1, 2026);
+        assertEquals("INSUFFICIENT", result.status());
+        assertNull(result.wider());
+        assertTrue(result.interests().isEmpty());
         verify(calendar, never()).calendar(1, 2025);
         verifyNoInteractions(dart);
     }

@@ -34,8 +34,16 @@ public class DisclosureChangeController {
         }
     }
     public record Earlier(Disclosure previous, Disclosure current, List<Highlight> highlights) {}
+    public record Wider(Disclosure previous, Disclosure current, List<Change> issues, List<Highlight> highlights) {}
+    public record Interest(String topic, String section, String quote) {}
+    private record Supplement(Wider wider, Earlier earlier) {}
     public record Changes(String status, Disclosure previous, Disclosure current, List<Change> issues,
-                          List<Highlight> highlights, Earlier earlier) {}
+                          List<Highlight> highlights, Earlier earlier, Wider wider, List<Interest> interests) {
+        Changes(String status, Disclosure previous, Disclosure current, List<Change> issues,
+                List<Highlight> highlights, Earlier earlier) {
+            this(status, previous, current, issues, highlights, earlier, null, List.of());
+        }
+    }
     private record Key(long companyId, int year, List<Disclosure> reports) {}
     private record Cached(Instant expires, Changes value) {}
     private record Fact(String template, String quantity, String quote) {}
@@ -52,7 +60,8 @@ public class DisclosureChangeController {
 
     @GetMapping("/api/v1/companies/{companyId}/disclosures/changes")
     @Operation(summary = "최근 정기보고서의 수치 변화와 같은 절에 등장하거나 사라진 표현",
-            description = "최신 비교의 주요 변화가 3개 미만이면 직전 쌍을 earlier로 분리합니다. "
+            description = "주요 변화가 없으면 최신과 전전 보고서를 비교해 wider에 담습니다. 3개 미만이면 직전 쌍도 earlier로 분리합니다. "
+                    + "interests는 최신 보고서 한 건에서 인용한 연구·사업 주제입니다. "
                     + "ADDED와 REMOVED는 해당 절의 언급 여부이며, 반대쪽 인용은 같은 절의 문맥입니다.")
     public Changes changes(@PathVariable long companyId, @RequestParam int year) {
         var latest = periodic(companyId, year);
@@ -112,17 +121,24 @@ public class DisclosureChangeController {
             var highlights = DisclosureHighlights.compare(pair.previous(), pair.current());
             // Keep the two time windows distinct. Organisation counts cannot fill the update quota.
             int missing = 3 - highlights.size();
-            Earlier earlier = missing <= 0 ? null : optional(() -> {
+            Supplement extraPair = missing <= 0 ? null : optional(() -> {
                 if (reportsByDate.size() == 2 && key.reports().size() == 2)
                     reportsByDate.addAll(periodic(key.companyId(), key.year() - 1));
                 if (reportsByDate.size() < 3) return null;
                 var oldest = reportsByDate.get(2);
                 var extra = reports.earlierPassages(oldest.rceptNo());
+                Wider wider = null;
+                if (highlights.isEmpty()) {
+                    var extended = DisclosureHighlights.compare(extra, pair.current());
+                    var metrics = issues.isEmpty() ? compare(extra, pair.current()) : List.<Change>of();
+                    if (!extended.isEmpty() || !metrics.isEmpty()) wider = new Wider(oldest, after, metrics, extended);
+                }
                 var prior = DisclosureHighlights.compare(extra, pair.previous()).stream().limit(missing).toList();
-                return prior.isEmpty() ? null : new Earlier(oldest, before, prior);
+                return new Supplement(wider, prior.isEmpty() ? null : new Earlier(oldest, before, prior));
             });
             return new Changes(issues.isEmpty() && highlights.isEmpty() ? "NO_MATCH" : "CHANGED",
-                    before, after, issues, highlights, earlier);
+                    before, after, issues, highlights, extraPair == null ? null : extraPair.earlier(),
+                    extraPair == null ? null : extraPair.wider(), ResearchChanges.interests(pair.current()));
         } catch (DartReportClient.Failure failure) {
             if (!List.of("DART_013", "DART_014").contains(failure.code())) throw failure;
             return new Changes("INSUFFICIENT", before, after, List.of(), List.of(), null);
