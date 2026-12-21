@@ -1,5 +1,7 @@
 # AI 가이드 생성·저장
 
+C 담당 지원 건 생성·수정·지원 기록·저장 입력 기반 생성 API는 [지원 건·지원 기록 API](application-api.md)를 참고한다.
+
 `guide-api` 프로필에서 B가 발급한 로그인 토큰으로 가이드를 생성하고 조회한다. 두 HTTP 요청에 `Authorization: Bearer <accessToken>` 헤더를 보낸다. 통합 검증 서버 주소는 `http://127.0.0.1:18195`다. [실행 방법과 실제 HTTP 검증 결과](integration/guide-http.md)
 
 ## 가이드 생성과 저장
