@@ -135,3 +135,15 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 | [팀 QuickStart](https://github.com/jaeyoon3/final_project/blob/0c6389b59810b558d97813407cf02eaffb9ec786/README.md) · [기업 검색 이어보기](https://github.com/jaeyoon3/final_project/blob/0f9124c88980700c2797625fcdc132028db8d25a/README.md) | 당시 150건과 154건의 검증 기준 및 실행기 원본 |
 | [기능별 캡처 모음](docs/features.md) · [기존 통합 자료](backend/docs/integration/README.md) | 최신 시연·Gradle 결과와 기존 Swagger·PDF·AI 증빙을 구분해 열람 |
 | [백엔드 개발 문서](backend/README.md) · [DB 스키마와 변경 SQL](backend/db) | 개발 환경, 상세 명령, 데이터 모델과 마이그레이션 |
+
+## 진행 상황과 팀 작업 일지
+
+### 2026.12.21 · DB 구축 및 프론트엔드 데모 페이지 완성
+
+MySQL에 회원·기업·문서·지원 이력과 AI 분석 결과를 저장하도록 구성했습니다. Vue 데모에서 **기업 탐색 → 공시 선택 → 보관함 PDF 연결 → AI 분석 → 저장한 가이드 다시 보기**까지 확인했습니다.
+
+| 정인호 | 전승현 | 공동 작업 |
+| :---: | :---: | --- |
+| 50% | 50% | DB 구축, 프론트엔드 데모 구현, API 연동 및 시연 검증 |
+
+[12월 21일 개발 일지](docs/daily/2026-12-21.md) · [WBS와 작업별 진행도](docs/WBS.md) · [지원 준비 화면](docs/43-application.md) · [AI 분석과 이력](docs/44-sol-guide.md)
