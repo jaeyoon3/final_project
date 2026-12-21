@@ -53,12 +53,12 @@ function openProfile(){
 }
 watch(account,()=>{myPage.value=false})
 const guidePage=ref(false),opening=ref(null)
-const guestFavorites=ref([])
-const favorites=ref([])
+const practiceFavorites=ref([])
+const favorites=ref([]), onlyStars=ref(false)
 const storageScope=import.meta.env.VITE_STORAGE_SCOPE || (import.meta.env.DEV ? 'dev' : 'service')
 const starsKey=computed(()=>account.value ? 'forest-stars-'+storageScope+'-'+mode+'-'+account.value : null)
 watch(starsKey,key=>{
-  if(!key){favorites.value=guestFavorites.value;return}
+  if(!key){favorites.value=sample?practiceFavorites.value:[];return}
   const list=saved(key,[])
   const valid=Array.isArray(list)?list.filter(item=>item?.mode===mode):[]
   favorites.value=sample?samples.filter(s=>valid.some(row=>row.companyId===s.companyId))
@@ -115,10 +115,30 @@ const donut=computed(()=>{
 })
 const favoriteIndex=computed(()=>favorites.value.findIndex(x=>x.mode===mode&&x.companyId===company.value.companyId))
 const metadata=computed(()=>[company.value.code||company.value.corpCode,company.value.market,company.value.sector||company.value.address].filter(Boolean).join('   ·   '))
+function withLogin(message, action){
+  if(demo || sample || account.value)return action()
+  modal.value=''
+  accountMenu.value.requestLogin(message,action)
+}
+function openFavorites(){
+  withLogin('로그인하면 저장한 관심 기업을 볼 수 있어요.',()=>{modal.value='favorites'})
+}
+function filterFavorites(){
+  withLogin('로그인하면 관심 기업의 공시만 모아 볼 수 있어요.',()=>{
+    if(exploring.value && !company.value && !myPage.value)onlyStars.value=true
+  })
+}
 function toggleFavorite(){
-  if(favoriteIndex.value>=0)favorites.value.splice(favoriteIndex.value,1)
-  else favorites.value.push({...company.value,mode:mode})
-  if(starsKey.value)persist(starsKey.value,favorites.value)
+  const {companyId,name}=company.value
+  const add=favoriteIndex.value<0
+  withLogin(`로그인하면 ${name} 관심 등록을 완료해요.`,()=>{
+    if(company.value?.companyId!==companyId)return
+    // A guest may already have saved this company on their account.
+    if(add && favoriteIndex.value<0)favorites.value.push({...company.value,mode})
+    else if(!add && favoriteIndex.value>=0)favorites.value.splice(favoriteIndex.value,1)
+    else return
+    if(starsKey.value)persist(starsKey.value,favorites.value)
+  })
 }
 let calendarRequest
 function clearCalendar(){
@@ -181,6 +201,7 @@ function toggleTheme(){
   })
 }
 function home(){
+  onlyStars.value=false
   exploring.value=false
   myPage.value=false
   window.scrollTo({top:0,behavior:'instant'})
@@ -244,7 +265,11 @@ function openFiling(row){initial.value=row;modal.value='filing'}
 watch(modal,key=>{
   if(key!=='guide'){guidePage.value=false;opening.value=null}
 },{flush:'sync'})
-watch(account,()=>{if(modal.value==='library')modal.value=''})
+watch(account,()=>{
+  onlyStars.value=false
+  if(modal.value==='library'||modal.value==='favorites')modal.value=''
+})
+watch([company,myPage],()=>{onlyStars.value=false})
 function openApplication(row,guideId){
   const owner=account.value
   if(!owner)return
@@ -259,15 +284,10 @@ function leaveGuide(){
 }
 function prepare(row){
   initial.value=row||selected.value.find(r=>r.id===comparison.value?.current?.rceptNo)||selected.value.find(r=>r.type==='정기보고서'&&r.body)||selected.value.find(r=>r.type==='정기보고서')||selected.value[0]||rows.value[0]||null
-  if(!demo&&!sample&&!account.value){
-    modal.value=''
-    accountMenu.value.requestPreparation(company.value)
-    return
-  }
-  modal.value='guide'
-}
-function resumePreparation(id){
-  if(account.value && company.value?.companyId===id)modal.value='guide'
+  const {companyId,name}=company.value
+  withLogin(`로그인하면 ${name} 지원 준비를 이어서 할 수 있어요. 내 PDF를 저장하고 다음 지원에도 사용할 수 있습니다.`,()=>{
+    if(company.value?.companyId===companyId)modal.value='guide'
+  })
 }
 function shortcut(event){
   if(!modal.value &&event.key==='/' && !event.ctrlKey&&!event.metaKey &&!event.target.matches('input,textarea,select')){
@@ -282,11 +302,11 @@ onUnmounted(()=>{controller?.abort();calendarRequest?.abort();window.removeEvent
   <header><div class="shell top">
     <button class="brand" @click="home" aria-label="커리어숲 홈"><span class="logo"><i v-for="i in 9" :key="i"></i></span>커리어숲</button>
     <button :class="!guidePage&&!myPage&&(exploring||company)?'navon':'explore-link'" @click="startExplore">기업 탐색</button>
-    <button class="navfav" @click="modal='favorites'" aria-label="관심 기업"><Star :size="19"/><span>관심 기업</span><b v-if="favorites.length">{{favorites.length}}</b></button>
+    <button class="navfav" @click="openFavorites" aria-label="관심 기업" aria-haspopup="dialog"><Star :size="19"/><span>관심 기업</span><b v-if="favorites.length">{{favorites.length}}</b></button>
     <button v-if="account&&!demo&&!sample" class="my-guides" :class="guidePage?'navon':'navfav'" aria-label="내 지원 가이드" @click="modal='library'"><BriefcaseBusiness :size="18"/><span>내 지원 가이드</span></button>
     <button class="searchbox" @click="modal='search'" aria-label="기업 검색"><Search :size="18"/><span>기업명 검색</span><kbd>/</kbd></button>
     <button class="icon" @click="toggleTheme" :aria-label="dark?'밝은 화면':'어두운 화면'"><Sun v-if="dark" :size="19"/><Moon v-else :size="19"/></button>
-    <Account v-if="!demo" ref="accountMenu" @identity="account=$event" @profile="openProfile" @resume="resumePreparation" />
+    <Account v-if="!demo" ref="accountMenu" @identity="account=$event" @profile="openProfile" />
   </div></header>
   <MyPage v-if="!demo && myPage && account && accountMenu?.user" :user="accountMenu.user" :library="accountMenu.library"
     :account-menu="accountMenu" :expires-at="accountMenu.expiresAt" :busy="accountMenu.busy" @open="openApplication"
@@ -297,9 +317,11 @@ onUnmounted(()=>{controller?.abort();calendarRequest?.abort();window.removeEvent
       <h1 ref="exploreTitle" tabindex="-1">어느 기업에 지원하시나요?</h1>
       <p>기업 공시와 내 포트폴리오를 연결해 자기소개서와 면접을 준비하세요.</p>
       <button class="start-search" @click="modal='search'"><Search :size="19"/>기업명으로 검색<ChevronRight :size="19"/></button>
-      <button v-if="favorites.length" class="saved-link" @click="modal='favorites'"><Star :size="16"/>관심 기업에서 선택</button>
+      <button v-if="favorites.length" class="saved-link" @click="openFavorites"><Star :size="16"/>관심 기업에서 선택</button>
     </section>
-    <Market v-if="!demo && !sample" :active="exploring" @summary="marketSummary=$event" :favorites="favorites" @select="load" @search="modal='search'" />
+    <Market v-if="!demo && !sample" :active="exploring" @summary="marketSummary=$event" :favorites="favorites"
+      :signed-in="!!account" :only-stars="onlyStars" @favorites="filterFavorites" @all="onlyStars=false"
+      @select="load" @search="modal='search'" />
   </main>
   <main v-else-if="!myPage && company" v-show="!guidePage" class="shell" :key="company.companyId">
     <section class="company">

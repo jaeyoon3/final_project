@@ -4,8 +4,9 @@ import { CircleUserRound, X } from 'lucide-vue-next'
 import { AccountError, canAuthenticate, createAccountSession } from './account.js'
 import GoogleAccess from './GoogleAccess.vue'
 
-const emit = defineEmits(['identity','resume','profile'])
-const preparation=ref(null)
+const emit = defineEmits(['identity','profile'])
+const loginHint=ref('')
+let afterLogin
 const available = canAuthenticate()
 const dialog = ref(null)
 const opened = ref(false)
@@ -66,9 +67,15 @@ function showProfile(){
   run('me')
 }
 
-function requestPreparation(company){
-  preparation.value={id:company.companyId,name:company.name}
+function requestLogin(message, resume){
+  loginHint.value=message
+  afterLogin=resume
   open()
+}
+
+function clearIntent(){
+  loginHint.value=''
+  afterLogin=undefined
 }
 
 async function updateName(name,signal) {
@@ -84,7 +91,7 @@ async function changePassword(currentPassword,newPassword,signal) {
   notice.value='비밀번호가 변경됐어요. 새 비밀번호로 로그인해 주세요.'
   open()
 }
-defineExpose({open, requestPreparation, user, expiresAt, remaining, feedback, busy, updateName, changePassword,
+defineExpose({open, requestLogin, user, expiresAt, remaining, feedback, busy, updateName, changePassword,
   extend:()=>run('extend'), logout:()=>run('logout'), library:session.library, interpretChanges:session.interpretChanges})
 
 function toggleGoogle(active) {
@@ -93,11 +100,16 @@ function toggleGoogle(active) {
 }
 
 function signedIn(profile) {
+  clearTimeout(dismiss)
+  feedback.value=''
   user.value = profile
   if (!session.persisted) flash('브라우저에서 저장을 차단해 새로고침하면 다시 로그인해야 해요.')
-  const intent=preparation.value
+  const resume=afterLogin
   close()
-  if(intent)emit('resume',intent.id)
+  // Wait until the parent has restored this member's favorites before applying the action.
+  if(resume)nextTick(()=>{
+    if(user.value?.userId===profile.userId)resume()
+  })
 }
 
 function linked() {
@@ -107,7 +119,7 @@ function linked() {
 function close() {
   // Restoring the tab and explicit logout run independently of this dialog.
   if (!['logout','restore','extend'].includes(controller?.action)) controller?.abort()
-  preparation.value=null
+  clearIntent()
   opened.value = googleActive.value = false
   dialog.value.close()
   switchForm(false)
@@ -126,12 +138,13 @@ async function run(action) {
   try {
     if (action === 'restore') {
       user.value = await session.restore(signal)
-      if(preparation.value && user.value && dialog.value?.open)signedIn(user.value)
+      if(afterLogin && user.value && dialog.value?.open)signedIn(user.value)
       retryRestore.value = false
     } else if (action === 'extend') {
       expiresAt.value=await session.extend(signal)
       flash(session.persisted ? '로그인 시간을 연장했어요.' : '연장했지만 브라우저에서 저장을 차단해 새로고침하면 다시 로그인해야 해요.')
     } else if (action === 'logout') {
+      clearIntent()
       user.value = null
       retryRestore.value = false
       await session.logout(signal)
@@ -208,7 +221,7 @@ onBeforeUnmount(() => {
           미리보기에서는 로그인할 수 없어요. 커리어숲 웹사이트에서 이용해 주세요.
         </p>
         <template v-else>
-          <p v-if="preparation && !user" class="hint">로그인하면 {{preparation.name}} 지원 준비를 이어서 할 수 있어요. 내 PDF를 저장하고 다음 지원에도 사용할 수 있습니다.</p>
+          <p v-if="loginHint && !user" class="hint">{{loginHint}}</p>
           <p v-if="notice" role="status" class="success">{{ notice }}</p>
           <p v-if="error" role="alert" class="error">{{ error }}</p>
           <p v-if="restoring" role="status" class="hint">이 탭의 로그인 상태를 확인하고 있습니다.</p>
@@ -272,6 +285,7 @@ input { width: 100%; height: 44px; padding: 0 12px; margin-top: 6px; font-size: 
   color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
 input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
 .hint, .switch-form, .success, .error { color: var(--muted); font-size: 13px; line-height: 1.55; word-break: keep-all; }
+.hint + form { margin-top:14px; }
 .success, .error { padding: 10px 12px; margin-bottom: 14px; border-radius: 9px; }
 .success { background: var(--tint); color: var(--accent); }
 .error { color: light-dark(#a52330, #ffbac0); background: light-dark(#fff2f2, #40252a); }

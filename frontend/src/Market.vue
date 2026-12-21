@@ -11,8 +11,8 @@ import { jobYear, koreaToday, parseActivity, favoriteDays } from './jobcho.js'
 import { periodLabel } from './calendar.js'
 import { companyMatch, marketDays, landingSummary } from './market.js'
 
-const props = defineProps({ active:{type:Boolean, default:true}, favorites:{type:Array,default:()=>[]} })
-const emit = defineEmits(['select','search','summary'])
+const props = defineProps({ active:{type:Boolean, default:true}, favorites:{type:Array,default:()=>[]}, signedIn:Boolean, onlyStars:Boolean })
+const emit = defineEmits(['select','search','summary','favorites','all'])
 const opening = ref('')
 const unavailable = ref('')
 let lookup
@@ -36,7 +36,7 @@ async function showCompany(row) {
     if (!task.signal.aborted) opening.value = ''
   }
 }
-const onlyStars=ref(false), chosen=ref([])
+const onlyStars=computed(()=>props.signedIn && props.onlyStars), chosen=ref([])
 const starList=computed(()=>props.favorites.filter(c=>/^\d{8}$/.test(c.corpCode)))
 const targets=computed(()=>chosen.value.length?starList.value.filter(c=>chosen.value.includes(c.companyId)):starList.value)
 const end=ref(koreaToday())
@@ -258,7 +258,9 @@ async function load(reset=false){
     if(!signal.aborted)error.value=true
   }finally{ if(!signal.aborted)busy.value=false }
 }
-watch(()=>props.favorites,()=>{chosen.value=[]},{deep:true})
+watch(()=>props.favorites,()=>{
+  if(onlyStars.value || chosen.value.length)chosen.value=[]
+},{deep:true})
 watch([onlyStars,chosen],()=>load(true),{immediate:true})
 // The landing page needs the market aggregate, never a filtered subtotal or a list of documents.
 watch([total,known,busy,onlyStars], ([sum,days,loading,filtered])=>{
@@ -270,7 +272,6 @@ watch(()=>props.active,active=>{
     cancelLookup()
     detail?.abort()
     listing.value=false
-    onlyStars.value=false
   }else if(selected.value && !view.value)showDay(selected.value)
 })
 onBeforeUnmount(()=>{request?.abort();detail?.abort();cancelLookup()})
@@ -282,8 +283,8 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();cancelLookup()})
       <h2 id="market-label"><JobChoLabel /></h2>
       <strong>{{summary}}</strong>
       <div class="scope" :class="{star:onlyStars}" role="group" aria-label="기업 범위">
-        <button :aria-pressed="!onlyStars" @click="onlyStars=false">전체 기업</button>
-        <button :aria-pressed="onlyStars" @click="onlyStars=true">관심 기업 {{starList.length}}</button>
+        <button :aria-pressed="!onlyStars" @click="emit('all')">전체 기업</button>
+        <button :aria-pressed="onlyStars" @click="emit('favorites')">{{signedIn ? '관심 기업 ' + starList.length : '관심 기업'}}</button>
       </div>
       <button class="reload" type="button" :disabled="busy" @click="load()" aria-label="공시 활동 새로고침"><RefreshCw :size="16"/></button>
     </div>
