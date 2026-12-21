@@ -1,16 +1,42 @@
-# 커리어숲
+# 커리어숲 · TEAM-JJ
 
 지원자가 올린 PDF의 경험을 지원 기업의 공시와 연결해 자기소개서 소재와 면접 질문을 찾는 취업 지원 플랫폼입니다. 예를 들어 삼성전자 보고서에서 **서버 SSD가 개발에서 양산으로 바뀐 근거**를 찾고, 지원자가 직접 개선한 API의 응답시간을 어떤 측정 조건과 함께 설명할지 준비합니다.
 
-[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 241건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
+[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 271건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
 
 | 통합 백엔드 | 검증 환경 | 최근 실행 결과 |
 | --- | --- | --- |
-| [`fedfcca`](https://github.com/jaeyoon3/final_project/commit/fedfcca72763474046858ccf10fe603fd8eccb1e) · 2026-12-21 | JDK 21 · Spring Boot · MyBatis · MySQL 8.0.37 | **241/241 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
+| [`3e5b887`](https://github.com/jaeyoon3/final_project/commit/3e5b887a1214683885f0293040d2a7c4211caada) · 2026-12-21 | JDK 21 · Spring Boot · MyBatis · MySQL 8.0.37 | **271/271 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
 
-`master`에는 A·B·C·D 백엔드와 검증 문서가 있습니다. 로컬에서 직접 실행할 화면은 Swagger입니다. 아래 커리어숲 화면은 별도 Vue 클라이언트의 시연 기록입니다.
+## TEAM-JJ에서 시작하기
 
-| 삼성전자 JOB초(草)와 최근 정기보고서 | 지원 직무와 모의 포트폴리오를 연결한 예시 |
+[서버](backend/)와 [웹 화면](frontend/)을 같은 브랜치에서 실행합니다. [작업 기록](docs/44-sol-guide.md)과 [전체 명세](PROJECT_SPEC.md)에서 실제 동작과 남은 과제를 확인할 수 있습니다.
+
+| 경로 | 실행 방법 |
+| --- | --- |
+| [backend/](backend/README.md) | JDK 21과 MySQL 8을 준비한 뒤 Windows에서 `.\gradlew.bat teamStart` 실행. [Swagger](http://127.0.0.1:18196/swagger-ui/index.html)에서 API 확인 |
+| [frontend/](frontend/README.md) | 두 번째 터미널에서 `cd frontend`, `npm ci`, `npm run dev` 순으로 실행. [웹 화면](http://localhost:5173/) 열기 |
+| [docs/](docs/features.md) | 기능별 캡처, API 사용법, 재현 절차, 테스트 결과와 면접 답변 |
+
+처음 받는 경우 아래의 복제 명령부터 실행하세요. 실제 OpenDART와 GMS를 연결하려면 [서버 프로필과 키 설정](docs/quickstart.md#5-실제-데이터와-ai가-필요한-경우)을 따릅니다. 모의 PDF는 [자기소개서](frontend/public/examples/cover-letter.pdf)와 [포트폴리오](frontend/public/examples/portfolio.pdf)를 사용하세요.
+
+웹 화면의 자동 테스트 133건과 수집 도구 테스트 18건을 통과했고 일반 빌드와 Pages 빌드를 확인했습니다. [프론트엔드 기준 커밋](https://github.com/jaeyoon3/final_project/commit/8ea291c80fb39195e70571da0904475ae53b24fc)
+
+## 내 공시와 PDF로 지원 준비하기
+
+1. Vue 화면에서 기업을 고르고 **지원 준비**를 누릅니다. 로그인하지 않았다면 로그인 창이 열리고, 인증을 마치면 같은 기업에서 작성을 이어갑니다.
+2. 선택한 공시와 최근 보고서 등 최대 3건을 먼저 담습니다. **공시 선택**에서 최대 20건까지 바꾸고, 선택한 자료에서 채운 키워드와 최근 이슈를 각각 수정합니다.
+3. **새 PDF 저장**으로 한 번 올린 자료는 다음 지원에도 쓸 수 있습니다. 본인 PDF 1~3개를 연결해 **지원 저장**을 누르면 직무·공고 본문·공시와 PDF를 함께 복원할 수 있습니다.
+4. **AI 분석**을 누르면 선택한 PDF 한 개와 지원 정보를 GMS로 보내며 크레딧을 사용합니다. 결과가 나올 때까지 경과 시간과 분석 자료를 볼 수 있습니다. 자기소개서·이력서 문장 제안이 있으면 수정 이유와 PDF 해당 쪽의 인용을 대조하세요.
+5. 상단 **내 지원 가이드**에서 지원 건과 분석 회차를 골라 **저장된 분석 보기**를 누릅니다. 재조회에는 추가 비용이 들지 않습니다. 같은 자료로 새 결과를 원할 때만 **다시 분석**에서 크레딧 사용을 확인합니다. 기존 결과도 이력에 남습니다.
+
+[지원 준비와 PDF 다시 사용](docs/43-application.md) · [SOL 가이드 생성과 저장본 조회](docs/44-sol-guide.md) · [Swagger 요청 예시](docs/quickstart.md#4-회원pdf지원-건-체험)
+
+| AI 분석 중 경과 시간과 참고 자료 | LG씨엔에스 2차 분석과 당시 공고 본문 |
+| --- | --- |
+| [![결과 영역에 스켈레톤을 표시하고 분석 자료를 유지한 화면](docs/screens/177-guide-skeleton.jpg)](docs/screens/177-guide-skeleton.jpg) | [![분석 이력과 지원 수정, 다시 분석 버튼을 제공하는 내 지원 가이드](docs/screens/180-guide-history.jpg)](docs/screens/180-guide-history.jpg) |
+
+| 삼성전자 JOB초(草)와 최근 정기보고서 | 초기 연습 화면에서 지원 직무와 모의 포트폴리오를 연결한 예시 |
 | --- | --- |
 | [![삼성전자 지분공시 제외 65건과 보고서 변화](docs/screens/92-jobcho.jpg)](docs/screens/92-jobcho.jpg) | [![IT 백엔드 직무에 맞춘 포트폴리오 2쪽의 근거](docs/screens/96-portfolio.jpg)](docs/screens/96-portfolio.jpg) |
 
@@ -43,7 +69,7 @@
 Git, **JDK 21**과 실행 중인 **로컬 MySQL**을 준비합니다. 기본 접속은 `127.0.0.1:3306`, 기본 계정은 `root`입니다. 첫 실행은 Gradle 의존성을 내려받고 개발용 DB `career_team_dev`에 연습 기업과 공시 XML을 준비합니다. 이 과정에는 외부 API 키가 필요 없습니다.
 
 ```sh
-git clone --branch master --single-branch https://github.com/jaeyoon3/final_project.git
+git clone --branch TEAM-JJ --single-branch https://github.com/jaeyoon3/final_project.git
 cd final_project/backend
 ```
 
@@ -66,13 +92,13 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 | 기능 | 주요 동작 | 확인할 자료 |
 | --- | --- | --- |
 | **A · 기업과 공시** | 기업명 또는 DART 고유번호로 법인을 식별하고 공시·재무·분석 버전을 조회합니다. JOB초는 접수일 기준으로 집계합니다. | [기업 API](backend/docs/company-data/README.md) · [검색 이어보기](backend/docs/integration/company-search-cursor.md) |
-| **B · 인증과 문서** | 회원 인증 후 PDF를 등록합니다. 서버가 소유권과 PDF 구조를 확인해 원본을 보관합니다. 시연 화면은 브라우저에서 페이지별 텍스트를 읽습니다. | [계정 복구](backend/docs/password-reset.md) · [PDF 보관 경로](backend/docs/integration/pdf-storage.md) |
-| **C · 지원 건과 이력** | 기업, 직무, 공고와 본인 문서 1~3개를 묶습니다. 수정 충돌과 공고·문서의 변경 사유를 따로 확인합니다. | [요청 JSON과 상태 코드](backend/docs/application-api.md) · [Swagger 캡처](docs/screens/99-applications.jpg) |
-| **D · AI 가이드** | 저장한 지원 건에서 연결 문서 한 개와 공시 근거를 선택해 가이드를 만듭니다. 인용과 입력 버전을 확인하고 저장합니다. | [가이드 계약](backend/docs/guide-contract.md) · [저장 구조](backend/docs/guide-storage.md) · [GMS 검증 기록](backend/docs/integration/guide-http.md) |
+| **B · 인증과 문서** | 서버가 PDF 구조를 확인하고 원본을 보관합니다. 본인만 문서 목록과 원본을 읽을 수 있습니다. | [계정 복구](backend/docs/password-reset.md) · [PDF 보관 경로](backend/docs/integration/pdf-storage.md) |
+| **C · 지원 건과 이력** | 공고와 별도로 공시·키워드·최근 이슈를 버전별로 저장합니다. 직무·공고·연결 문서·참고 자료의 변경 사유를 구분합니다. | [요청 JSON과 상태 코드](backend/docs/application-api.md) · [선택 자료 저장 테이블](backend/db/c-application-context.sql) · [Swagger 캡처](docs/screens/99-applications.jpg) |
+| **D · AI 가이드** | 선택한 접수번호를 해당 기업의 공시 목록에서 확인합니다. 확인한 기업 근거와 지원자의 관심사를 구분하고 인용과 입력 버전을 검토합니다. | [가이드 계약](backend/docs/guide-contract.md) · [저장 구조](backend/docs/guide-storage.md) · [GMS 검증 기록](backend/docs/integration/guide-http.md) |
 
-**기본 서버와 외부 연동**　팀 실행에서는 샘플과 저장본을 확인합니다. 실기업 검색에는 법인 적재가 필요하고 공시 갱신에는 `OPENDART_API_KEY`가 필요합니다. 서버 AI 생성은 `guide-api` 프로필과 `GMS_API_KEY`를 사용합니다. 외부 호출에는 비용이 들 수 있으므로 실습에는 공개 가능한 모의 문서를 사용하세요.
+**기본 서버와 외부 연동**　`teamStart`로 샘플과 저장본을 확인합니다. 실기업 검색에는 법인 적재가 필요하고 공시 갱신에는 `OPENDART_API_KEY`가 필요합니다. 서버 AI까지 실행하려면 [설정 순서](docs/quickstart.md#5-실제-데이터와-ai가-필요한-경우)에 따라 같은 DB와 원본 폴더를 사용해 `team-dev,guide-api`로 기동합니다. 서버에서 `GMS_API_KEY`를 설정하고 `GMS_MODEL`과 `AI_MODEL`은 모두 `gpt-6.1-sol`로 지정합니다. 외부 호출에는 비용이 들 수 있으므로 실습에는 공개 가능한 모의 문서를 사용하세요.
 
-**저장 후 다시 열기**　`POST /api/v1/applications`로 받은 지원 건의 ID와 최신 `revision`을 사용해 `POST /api/v1/applications/{id}/guides/from-saved`를 호출합니다. 응답의 `guideId`로 `GET /api/v1/guides/{guideId}`를 호출하면 모델을 다시 호출하지 않고 저장된 결과를 읽습니다. [가이드 API 명세](backend/docs/api-spec.md)
+**저장과 재분석**　`POST /api/v1/applications/{id}/guides/from-saved`에 최신 `expectedRevision`과 `documentId`를 보냅니다. 같은 조건의 성공본은 재사용합니다. `forceRegenerate=true`를 추가하면 새 분석을 요청합니다. `GET /api/v1/guides/{guideId}`는 해당 회차의 결과와 공고 본문을 읽습니다. 동시 요청을 합치는 범위는 서버 한 대입니다. [가이드 API 명세](backend/docs/api-spec.md)
 
 ## 테스트 결과
 
@@ -80,13 +106,13 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 
 | 검증 | 결과 | 확인한 경계 조건 |
 | --- | ---: | --- |
-| A 기업·공시 | 71/71 | 동명 법인, 커서 중복, 지분공시 중복 차감, 비교 원문 부족 |
-| B 인증·문서 | 12/12 | 타인 문서, 계정 연결, 비밀번호 재설정 링크 재사용 |
-| C 지원 건 | 4/4 | 문서 ID 비교, 수정 충돌, 생성 도중 입력 변경 |
-| D 가이드 | 139/139 | PDF 원본, JSON 및 인용 검증, MySQL 저장과 HTTP 재조회 |
+| A 기업·공시 | 90/90 | 동명 법인, 커서 중복, 지분공시 중복 차감, 비교 원문 부족 |
+| B 인증·문서 | 14/14 | 타인 문서, 계정 연결, 비밀번호 재설정 링크 재사용 |
+| C 지원 건 | 12/12 | 문서 ID 비교, 수정 충돌, 생성 도중 입력 변경 |
+| D 가이드 | 154/154 | PDF 원본, JSON 및 인용 검증, MySQL 저장과 HTTP 재조회 |
 | Spring 기동 | 1/1 | 테스트 프로필에서 애플리케이션 기동 |
 
-단위 150건과 통합 91건을 한 번씩 집계했습니다. `backend`에서 Windows는 `.\gradlew.bat test compileTeamDevJava`, macOS·Linux는 `./gradlew test compileTeamDevJava`로 실행합니다. **MySQL 테스트 설정이 없으면 12건이 건너뛰어집니다.** 이 경우 229건 통과가 정상입니다. [빈 테스트 DB 두 개로 전체 실행하기](docs/verification.md) · [36개 클래스와 241개 개별 결과](docs/test-results.md)
+단위 175건과 통합 96건을 한 번씩 집계했습니다. `backend`에서 Windows는 `.\gradlew.bat test compileTeamDevJava`, macOS·Linux는 `./gradlew test compileTeamDevJava`로 실행합니다. **MySQL 테스트 설정이 없으면 12건이 건너뛰어집니다.** 이 경우 259건 통과가 정상입니다. [빈 테스트 DB 두 개로 전체 실행하기](docs/verification.md) · [39개 클래스와 271개 개별 결과](docs/test-results.md)
 
 실제 MySQL을 사용한 12건은 가이드 HTTP 5건과 저장 7건입니다. 자동 검증에는 모의 모델 응답을 썼습니다. [통합 당시 두 회원과 PDF 두 개로 확인한 권한·버전·삭제 흐름](docs/verification.md#통합-당시-별도-실행한-시나리오)은 이 숫자에서 제외했습니다.
 

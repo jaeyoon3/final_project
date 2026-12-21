@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>커리어숲 · 데이터는 어디에서 올까?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:#172528;font:16px/1.5 'Malgun Gothic',sans-serif;letter-spacing:-.035em}
+main{margin:auto;max-width:1180px;padding:28px 30px}header,.head,nav{display:flex;align-items:center;gap:9px}header{justify-content:space-between}
+h1{font-size:28px;margin:0}button{background:#fff;color:#4b5d62;border:1px solid #d9e3e5;font:inherit;font-size:14px;font-weight:700;border-radius:9px;padding:8px 15px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#126f51;border-color:#126f51}
+section{--tone:#137455;--tint:#e9f7f0;border:1px solid #dbe5e6;border-radius:16px;background:#fff;padding:16px 21px;margin-top:14px}
+section:nth-of-type(2){--tone:#335ca1;--tint:#edf3ff}section:nth-of-type(3){--tone:#6f5498;--tint:#f4effa}
+h2{font-size:18px;margin:0}.head b{border-radius:6px;color:#fff;background:var(--tone);padding:2px 8px;font-size:14px}
+.head p{margin:0 0 0 auto;color:var(--tone);font-size:15px;font-weight:bold}
+.flow{display:flex;align-items:center;gap:10px;margin:14px 0 8px}.flow div{background:var(--tint);color:var(--tone);flex:1;text-align:center;padding:12px 4px;font-size:17px;font-weight:bold;border-radius:10px}
+small{display:block;color:#405258;font-size:14px;font-weight:400}i{color:var(--tone);font-size:22px;font-style:normal}
+section>p,footer{margin:0;color:#52646b;font-size:14px}footer{margin:18px 3px}footer b{color:#193d36}
+@media(max-width:875px){main{padding:16px}header,.head{align-items:flex-start;flex-direction:column}.head p{margin:0}.flow{flex-direction:column;gap:3px}.flow div{width:100%}i{transform:rotate(90deg)}nav{flex-wrap:wrap}button{padding:6px 9px}}
+</style></head><body><main>
+<header><h1>커리어숲의 기업 데이터는 어디에서 올까?</h1><nav aria-label="조회 경로 선택"><button aria-pressed="true">전체</button><button aria-pressed="false">기업 검색</button><button aria-pressed="false">연간 공시</button><button aria-pressed="false">정기보고서</button><button aria-pressed="false">시연</button></nav></header>
+<section><div class="head"><b>01</b><h2>로컬 API에서 기업을 검색할 때</h2><p>이름과 ID 순서로 다음 10곳 조회</p></div>
+<div class="flow"><div>Vue 화면<small>기업 검색 · 더 보기</small></div><i>→</i><div>Spring 서버<small>CompanySearchService</small></div><i>→</i><div>MyBatis<small>CompanyMapper.xml</small></div><i>→</i><div>MySQL<small>companies 테이블</small></div></div>
+<p>서버가 JDBC로 설정된 MySQL에 SQL을 보낸다. 팀 실행기의 기본 DB는 career_team_dev다. 검색 결과와 다음 커서가 화면으로 돌아온다.</p></section>
+<section><div class="head"><b>02</b><h2>공시 잔디를 열거나 연도를 바꿀 때</h2><p>한국 기준 올해와 직전 두 해</p></div>
+<div class="flow"><div>Spring 서버<small>법인 코드와 연도 확인</small></div><i>→</i><div>OpenDART<small>공시검색 목록 · 페이지당 100건</small></div><i>→</i><div>서버 메모리<small>기업과 연도별 최대 24시간</small></div><i>→</i><div>공시 잔디<small>접수일별 건수와 원문 링크</small></div></div>
+<p>목록에 있는 접수번호로 저장된 발췌를 찾는다. 수집 도중 문제가 생기면 같은 연도의 직전 목록이나 저장된 최근 자료를 사용하고 화면에 조회 상태를 알린다.</p></section>
+<section><div class="head"><b>03</b><h2>정기보고서 갱신을 누를 때</h2><p>마지막 성공 후 기본 24시간은 저장본 재사용</p></div>
+<div class="flow"><div>Spring 서버<small>캐시와 기업 코드 확인</small></div><i>→</i><div>OpenDART<small>필요한 경우만 요청</small></div><i>→</i><div>MySQL<small>company_sources 등</small></div><i>→</i><div>기업 상세 화면<small>최근 공시 최대 20건</small></div></div>
+<p>OpenDART 인증키는 서버에서 사용한다. 외부 조회에 실패하면 마지막으로 성공한 자료가 있는지와 실패 상태를 함께 확인한다.</p></section>
+<section><div class="head"><b>04</b><h2>GitHub Pages에서 시연할 때</h2><p>Spring · MySQL · 외부 API 불필요</p></div>
+<div class="flow"><div>Git 저장소<small>Vue 코드 · 가상 예시</small></div><i>→</i><div>정적 빌드<small>npm run build:pages</small></div><i>→</i><div>웹 브라우저<small>공시 잔디 · PDF 텍스트 추출</small></div><i>→</i><div>지원 가이드<small>인용한 쪽과 면접 질문</small></div></div>
+<p>공개용으로 생성할 파일은 HTML과 라이선스 고지 두 개다. 계정 입력을 제외했고 PDF와 공고는 브라우저 안에서만 처리한다.</p></section>
+<footer><b>청크와 벡터의 차이</b>　설계의 청크에는 인용문과 쪽 번호 또는 위치가 들어간다. 현재 구현에는 문장을 수치 벡터로 바꾸어 검색하는 단계가 없다.</footer>
+</main><script>
+const buttons=document.querySelectorAll('button'),groups=document.querySelectorAll('section')
+buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+ buttons.forEach((item,j)=>item.setAttribute('aria-pressed',String(i===j)))
+ groups.forEach((item,j)=>item.hidden=i!==0&&i!==j+1)
+}))
+</script></body></html>

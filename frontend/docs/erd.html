@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>지원 건과 PDF, 가이드의 관계 · 설계안과 통합 스키마</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #f6f8fb; color: #182844; font-family: "Segoe UI", "Malgun Gothic", sans-serif }
+    main { margin: auto; max-width: 1200px }
+    svg { display: block; width: 100%; height: auto }
+    text { fill: #172741; font-size: 14px }
+    .title { font-size: 27px; font-weight: 750; letter-spacing: -1px }
+    .legend { font-size: 13px; font-weight: 600; fill: #455770 }
+    .section { font-size: 19px; font-weight: 750; letter-spacing: -.5px }
+    .num { fill: white; font-size: 14px; font-weight: 750; text-anchor: middle }
+    .source { fill: #52647e; font-size: 14px }
+    .count { text-anchor: end; font-size: 14px; font-weight: 600; fill: #455770 }
+    .plan { fill: #5e49b4 }
+    .live { fill: #00786b }
+    .panel { fill: white; stroke: #dce3ed }
+    .entity { fill: #fff; stroke: #c7d3e4; stroke-width: 1.2 }
+    .header { fill: #edf2f8 }
+    .name { font-size: 15px; font-weight: 700; font-family: Consolas, "Courier New", monospace }
+    .col { font-size: 14px; font-family: Consolas, "Courier New", monospace; fill: #364a67 }
+    .key { font-family: "Segoe UI", sans-serif; font-size: 11.5px; font-weight: 750; fill: #526785 }
+    .pk { fill: #684abb }
+    .fk { fill: #00786b }
+    .muted { fill: #5a6a81; font-size: 13px }
+    .edge, .guess { fill: none; stroke-width: 2; stroke-linejoin: round; marker-end: url(#edge-tip); stroke: #276f8d }
+    .guess { stroke: #8966c5; stroke-dasharray: 5 4; marker-end: url(#guess-tip) }
+    .signal { fill: #e7f8f3; stroke: #acdcd1 }
+    .note { font-size: 13px; font-weight: 600; fill: #1d655e }
+    .code { font: 14px Consolas, "Courier New", monospace; fill: #f3f8ff }
+    .comment { font-size: 13px; fill: #c7d7e8 }
+    .footer { fill: #52647e; font-size: 13px }
+  </style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 1200 778" role="img" aria-labelledby="erd-title erd-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="erd-title">지원 건과 PDF, 가이드의 관계</title>
+  <desc id="erd-desc">지원 가이드에 관련된 핵심 테이블을 비교한다. 실선은 선언된 외래 키, 점선은 열 이름으로 추정한 관계이며 화살표는 부모에서 자식으로 향한다. FINAL_GPT.sql에는 가이드와 문서의 연결 및 인용 테이블이 있다. 통합 스키마에서는 지원 건과 문서를 연결하고 가이드 결과 JSON 안에 인용을 저장한다. 외래 키만으로는 같은 회원이 소유한 문서인지 보장되지 않으므로 가이드 생성 전과 저장 직전에 소유자를 검증한다.</desc>
+  <defs>
+    <marker id="edge-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 10 5 0 10 2 5Z" fill="#276f8d"/>
+    </marker>
+    <marker id="guess-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 10 5 0 10 2 5Z" fill="#8966c5"/>
+    </marker>
+    <g id="small">
+      <rect class="entity" width="160" height="86" rx="8"/>
+      <path class="header" d="M1 9Q1 1 9 1H151Q159 1 159 9V32H1Z"/>
+    </g>
+    <g id="medium">
+      <rect class="entity" width="184" height="86" rx="8"/>
+      <path class="header" d="M1 9Q1 1 9 1H175Q183 1 183 9V32H1Z"/>
+    </g>
+    <g id="bridge">
+      <rect class="entity" width="212" height="86" rx="8"/>
+      <path class="header" d="M1 9Q1 1 9 1H203Q211 1 211 9V32H1Z"/>
+    </g>
+    <g id="document-cols">
+      <text x="12" y="53" class="key pk">PK</text>
+      <text x="41" y="53" class="col">document_id</text>
+      <text x="41" y="74" class="col">user_id</text>
+    </g>
+    <g id="user-cols">
+      <text x="12" y="53" class="key pk">PK</text>
+      <text x="41" y="53" class="col">user_id</text>
+      <text x="41" y="74" class="col">email</text>
+    </g>
+    <g id="company-cols">
+      <text x="12" y="53" class="key pk">PK</text>
+      <text x="41" y="53" class="col">company_id</text>
+      <text x="41" y="74" class="col">corp_code</text>
+    </g>
+    <g id="link-cols">
+      <text x="12" y="53" class="key fk">PK · FK</text>
+      <text x="66" y="53" class="col">application_id</text>
+      <text x="12" y="74" class="key fk">PK · FK</text>
+      <text x="66" y="74" class="col">document_id</text>
+    </g>
+  </defs>
+
+  <rect width="1200" height="778" fill="#f6f8fb"/>
+  <g transform="translate(29 20)" fill="none" stroke="#1a6278" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M7 9V24H24M7 17H23"/>
+    <rect width="14" height="9" rx="2" fill="#e4f4f4"/>
+    <rect x="20" y="12" width="12" height="9" rx="2" fill="#e4f4f4"/>
+    <rect x="20" y="24" width="12" height="8" rx="2" fill="#e4f4f4"/>
+  </g>
+  <text x="76" y="45" class="title">지원 건과 PDF, 가이드의 관계</text>
+  <path d="M600 36H641" class="edge"/>
+  <text x="651" y="41" class="legend">명시된 외래 키</text>
+  <path d="M776 36H817" class="guess"/>
+  <text x="827" y="41" class="legend">열 이름으로 추정</text>
+  <text x="1170" y="41" class="count">부모 1 → 자식 N</text>
+
+  <rect x="20" y="70" width="1160" height="318" rx="15" class="panel"/>
+  <rect x="43" y="88" width="34" height="26" rx="6" class="plan"/>
+  <text x="60" y="106" class="num">01</text>
+  <text x="89" y="107" class="section plan">설계안</text>
+  <text x="174" y="106" class="source">FINAL_GPT.sql</text>
+  <text x="1156" y="106" class="count">전체 테이블 17개  ·  외래 키 8개</text>
+  <g transform="translate(0 146)">
+    <!-- Explicit references exist for the two junction tables shown here. -->
+    <path class="guess" d="M204 43H245"/>
+    <path class="guess" d="M124 87V105H293V122"/>
+    <path class="guess" d="M204 166H245"/>
+    <path class="edge" d="M431 43H471"/>
+    <path class="edge" d="M382 122V105H575V87"/>
+    <path class="edge" d="M338 -1V-17H817V-1"/>
+    <path class="edge" d="M817 122V87"/>
+    <path class="guess" d="M431 166H471"/>
+    <path class="guess" d="M685 166H724"/>
+    <path class="guess" d="M338 210V226H817V210"/>
+    <path class="guess" d="M910 166H950"/>
+    <g transform="translate(44 0)">
+      <use href="#small"/><text class="name" x="12" y="22">app_user</text><use href="#user-cols"/>
+    </g>
+    <g transform="translate(246 0)">
+      <use href="#medium"/><text class="name" x="12" y="22">document</text><use href="#document-cols"/>
+    </g>
+    <g transform="translate(472 0)">
+      <use href="#bridge"/><text class="name" x="12" y="22">application_document</text><use href="#link-cols"/>
+    </g>
+    <g transform="translate(725 0)">
+      <use href="#medium"/><text class="name" x="12" y="22">guide_document</text>
+      <text x="12" y="53" class="key fk">PK · FK</text><text x="66" y="53" class="col">guide_id</text>
+      <text x="12" y="74" class="key fk">PK · FK</text><text x="66" y="74" class="col">document_id</text>
+    </g>
+    <g transform="translate(44 123)">
+      <use href="#small"/><text class="name" x="12" y="22">company</text><use href="#company-cols"/>
+    </g>
+    <g transform="translate(246 123)">
+      <use href="#medium"/><text class="name" x="12" y="22">application</text>
+      <text x="12" y="53" class="key pk">PK</text><text x="41" y="53" class="col">application_id</text>
+      <text x="12" y="74" class="col">user_id, company_id</text>
+    </g>
+    <g transform="translate(472 123)">
+      <use href="#bridge"/><text class="name" x="12" y="22">posting_revision</text>
+      <text x="12" y="53" class="key pk">PK</text><text x="41" y="53" class="col">posting_id</text>
+      <text x="12" y="74" class="col">application_id, body</text>
+    </g>
+    <g transform="translate(725 123)">
+      <use href="#medium"/><text class="name" x="12" y="22">guide</text>
+      <text x="84" y="21" class="key pk">PK</text><text x="107" y="21" class="col">guide_id</text>
+      <text x="12" y="53" class="col">application_id</text>
+      <text x="12" y="74" class="col" style="font-size:12px">posting_id, result_json</text>
+    </g>
+    <g transform="translate(951 0)">
+      <rect width="205" height="209" rx="8" fill="#f9f7ff" stroke="#c8bcee"/>
+      <path fill="#ede8fc" d="M1 9Q1 1 9 1H196Q204 1 204 9V32H1Z"/>
+      <text x="12" y="22" class="name plan">guide_citation</text>
+      <text x="12" y="53" class="key pk">PK</text><text x="41" y="53" class="col">citation_id</text>
+      <text x="12" y="75" class="col">guide_id</text><text x="12" y="97" class="col">output_path</text>
+      <text x="12" y="119" class="col">document_chunk_id</text><text x="12" y="141" class="col">source_chunk_id</text>
+      <text x="12" y="163" class="col">posting_id</text><text x="12" y="185" class="col">quote_text, locator</text>
+    </g>
+  </g>
+
+  <rect x="20" y="402" width="1160" height="314" rx="15" class="panel"/>
+  <rect x="43" y="420" width="34" height="26" rx="6" class="live"/>
+  <text x="60" y="438" class="num">02</text>
+  <text x="89" y="439" class="section live">통합 스키마</text>
+  <text x="215" y="438" class="source">backend/db/001~008   +   backend/dev/integration-auth-guide.sql</text>
+  <text x="1156" y="438" class="count">전체 테이블 15개  ·  외래 키 19개</text>
+  <g transform="translate(0 467)">
+    <path class="edge" d="M204 43H245"/>
+    <path class="edge" d="M124 87V105H293V122"/>
+    <path class="edge" d="M204 166H245"/>
+    <path class="edge" d="M431 43H471"/>
+    <path class="edge" d="M575 122V87"/>
+    <path class="edge" d="M685 166H724"/>
+    <g transform="translate(44 0)">
+      <use href="#small"/><text class="name" x="12" y="22">users</text><use href="#user-cols"/>
+    </g>
+    <g transform="translate(246 0)">
+      <use href="#medium"/><text class="name" x="12" y="22">documents</text><use href="#document-cols"/>
+      <text x="12" y="74" class="key fk">FK</text>
+    </g>
+    <g transform="translate(472 0)">
+      <use href="#bridge"/><text class="name" x="12" y="22">application_documents</text><use href="#link-cols"/>
+    </g>
+    <g transform="translate(725 0)">
+      <rect width="184" height="86" rx="8" class="signal"/>
+      <path d="M14 14L21 11 28 14V20Q28 25 21 29Q14 25 14 20Z M17 19 20 22 25 17" fill="none" stroke="#00786b" stroke-width="1.8" stroke-linejoin="round"/>
+      <text x="37" y="25" font-weight="700" class="live">소유자 확인</text>
+      <text x="13" y="50" class="note">지원 건과 문서의 소유자가</text>
+      <text x="13" y="70" class="note">모두 로그인 회원이어야 함</text>
+    </g>
+    <g transform="translate(44 123)">
+      <use href="#small"/><text class="name" x="12" y="22">companies</text><use href="#company-cols"/>
+    </g>
+    <g transform="translate(246 123)">
+      <rect class="entity" width="438" height="86" rx="8"/>
+      <path class="header" d="M1 9Q1 1 9 1H429Q437 1 437 9V32H1Z"/>
+      <text class="name" x="12" y="22">applications</text>
+      <text x="12" y="53" class="key pk">PK</text><text x="41" y="53" class="col">application_id</text>
+      <text x="12" y="74" class="key fk">FK</text><text x="41" y="74" class="col">user_id, company_id</text>
+      <path stroke="#d6deeb" d="M217 42V76"/>
+      <text x="236" y="53" class="col">job_title</text><text x="236" y="74" class="col">posting_text</text>
+      <text x="360" y="53" class="muted">지원 직무</text><text x="360" y="74" class="muted">공고 본문</text>
+    </g>
+    <g transform="translate(725 123)">
+      <use href="#medium"/><text class="name" x="12" y="22">guides</text>
+      <text x="84" y="21" class="key pk">PK</text><text x="107" y="21" class="col">guide_id</text>
+      <text x="12" y="53" class="key fk">FK</text><text x="41" y="53" class="col">application_id</text>
+      <text x="41" y="74" class="col live">result_json</text>
+    </g>
+    <path d="M910 194H951" fill="none" stroke="#7a93aa" stroke-width="1.4"/>
+    <circle cx="930" cy="194" r="12" fill="#fff" stroke="#c8d4e2"/>
+    <text x="930" y="198" text-anchor="middle" class="key">{ }</text>
+    <g transform="translate(951 0)">
+      <rect width="205" height="209" rx="8" fill="#192f48"/>
+      <text x="13" y="25" style="font-size:15px;font-weight:700;fill:#fff">결과 JSON 속 인용</text>
+      <text x="13" y="49" class="comment">추천 경험의 문서 근거 예시</text>
+      <path d="M13 64H192" stroke="#405571"/>
+      <text x="13" y="88" class="code" style="font-size:13px">recommendedExperiences[]</text>
+      <text x="13" y="112" class="code" style="fill:#6ce2c4">└ evidence[]</text>
+      <text x="33" y="135" class="code">├ documentId</text>
+      <text x="33" y="156" class="code">├ fileName</text>
+      <text x="33" y="177" class="code">├ page</text>
+      <text x="33" y="198" class="code">└ quote</text>
+    </g>
+    <text x="44" y="234" class="note">외래 키만으로는 소유자 일치를 보장할 수 없어 가이드 생성 전과 저장 직전에 확인합니다.</text>
+  </g>
+  <text x="29" y="742" class="footer">가이드에 관련된 핵심 테이블과 열만 표시했습니다. 설계안의 guide_citation.guide_id에는 외래 키가 선언되어 있지 않습니다.</text>
+  <text x="29" y="764" class="footer">구현 근거  ·  GuideDocumentLinkMapper.java   /   GuideMapper.xml   /   GuideGenerationService.java</text>
+</svg>
+<section style="margin:22px 12px;padding:18px 24px;background:white;border:1px solid #c9d9df;border-radius:14px">
+<h2>009　공시 공통 해석</h2>
+<p><strong>companies</strong>　1 ─── 0..N　<strong>company_disclosure_interpretations</strong></p>
+<p>기업 한 곳에 여러 해석을 저장한다. 기업 ID는 외래 키이자 복합 기본 키의 일부다. 이전·최신 접수번호, 모델, 프롬프트 버전, 근거 해시까지 같으면 저장된 해석과 질문을 다시 사용한다.</p>
+<p>공통 해석에는 회원 ID와 PDF를 저장하지 않는다. 위의 개인 지원 건·가이드와 별개로 관리한다.</p>
+</section>
+</main>
+</body>
+</html>

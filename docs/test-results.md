@@ -1,43 +1,46 @@
 # 통합 백엔드 테스트 결과
 
-**241건 통과 · 실패 0 · 오류 0 · 건너뜀 0**
+**271건 통과 · 실패 0 · 오류 0 · 건너뜀 0**
 
-2026년 12월 21일 [백엔드 fedfcca](https://github.com/jaeyoon3/final_project/commit/fedfcca72763474046858ccf10fe603fd8eccb1e)에서 Gradle 9.9.3의 `test compileTeamDevJava`를 실행했습니다. JDK 21.0.11과 격리 MySQL 8.0.37을 사용했습니다. Gradle이 표시한 테스트 소요 시간은 51.776초입니다. 빌드와 DB 준비 시간은 포함하지 않습니다.
+2026년 12월 21일 [TEAM-JJ 백엔드 커밋](https://github.com/jaeyoon3/final_project/commit/3e5b887a1214683885f0293040d2a7c4211caada)에서 Gradle 9.9.3의 `test compileTeamDevJava`를 실행했습니다. JDK 21.0.11과 격리 MySQL 8.0.37을 사용했습니다. Gradle의 테스트 시간은 50.948초입니다. 빌드와 DB 준비 시간은 포함하지 않습니다.
 
 [재현 절차와 별도 HTTP 점검](verification.md) · [기능별 화면](features.md) · [프로젝트 홈](../README.md)
 
-이번에 추가한 14건은 공시 해석 요청과 재사용을 검증한 11건, MyBatis로 결과를 저장하고 읽는 검증 3건입니다. 전체 241건에는 격리 MySQL에서 실행한 가이드 검사 12건이 포함됩니다. LG CNS 실제 GMS 호출과 Vue 테스트는 [별도 점검](verification.md)에 기록했습니다.
+단위 테스트 175건과 통합 테스트 96건을 합해 271건입니다. 통합 테스트 중 12건은 실제 MySQL에서 실행했습니다. 이번에 추가한 15건은 같은 자료로 다시 분석하는 동작 2건, 문장 제안의 응답 형식과 참조 관계 9건, 한 번의 호출로 자기소개서와 이력서 문장을 받는 동작 1건, PDF 원문과 모의 자료 검증 3건입니다.
+
+LG CNS 지원 건을 사용한 GMS `gpt-6.1-sol` 실제 호출 3회와 Vue 테스트 133건은 [별도 검증](verification.md)에 기록했습니다.
 
 <details>
-<summary>이전 실행 화면 · AI 해석 추가 전 227건 통과</summary>
+<summary>이전 실행 화면 · 공시 AI 해석 추가 전 227건 통과</summary>
 
 ![이전 Gradle 실행에서 227건이 통과한 화면](screens/151-final-tests.jpg)
 
 </details>
 
-JUnit XML의 36개 클래스 집계와 Gradle HTML의 성공 항목을 대조했습니다. 아래에서 클래스명을 누르면 테스트 코드가 열립니다. 같은 메서드를 서로 다른 입력으로 실행한 경우도 각각 한 건으로 셉니다. 대괄호 안의 숫자는 해당 메서드의 실행 순번과 총 횟수입니다. 입력값과 서버 로그는 제외했습니다.
+JUnit XML에서 집계한 39개 클래스와 Gradle HTML의 성공 항목을 대조했습니다. 아래에서 클래스명을 누르면 테스트 코드가 열립니다. 같은 메서드를 서로 다른 입력으로 실행한 경우도 각각 한 건으로 셉니다. 대괄호 안의 숫자는 해당 메서드의 실행 순번과 총 횟수입니다. 입력값과 서버 로그는 제외했습니다.
 
-## A 기업·공시 · 85건
+## A 기업·공시 · 90건
 
 | 테스트 클래스 | 통과 | 실패 | 오류 | 건너뜀 | 시간(초) |
 |---|---:|---:|---:|---:|---:|
-| [CompanySearchMapperTests](../backend/src/test/java/com/ssafy/enterprise/company/CompanySearchMapperTests.java) | 3 | 0 | 0 | 0 | 0.221 |
-| [CompanySearchScrollTests](../backend/src/test/java/com/ssafy/enterprise/company/CompanySearchScrollTests.java) | 4 | 0 | 0 | 0 | 0.108 |
-| [DartReportXmlTests](../backend/src/test/java/com/ssafy/enterprise/company/DartReportXmlTests.java) | 3 | 0 | 0 | 0 | 0.059 |
-| [DisclosureCalendarTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureCalendarTests.java) | 10 | 0 | 0 | 0 | 0.417 |
-| [DisclosureChangeTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureChangeTests.java) | 4 | 0 | 0 | 0 | 0.24 |
-| [DisclosureDayTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureDayTests.java) | 8 | 0 | 0 | 0 | 0.682 |
-| [DisclosureHighlightTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureHighlightTests.java) | 4 | 0 | 0 | 0 | 0.097 |
-| [DisclosureInterpretationStoreTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureInterpretationStoreTests.java) | 3 | 0 | 0 | 0 | 0.091 |
-| [DisclosureInterpretationTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureInterpretationTests.java) | 11 | 0 | 0 | 0 | 0.359 |
-| [DisclosureUpdateTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureUpdateTests.java) | 14 | 0 | 0 | 0 | 0.086 |
-| [EquityExcludedMarketTests](../backend/src/test/java/com/ssafy/enterprise/company/EquityExcludedMarketTests.java) | 5 | 0 | 0 | 0 | 0.071 |
-| [MarketActivityTests](../backend/src/test/java/com/ssafy/enterprise/company/MarketActivityTests.java) | 6 | 0 | 0 | 0 | 0.172 |
-| [ResearchChangesTests](../backend/src/test/java/com/ssafy/enterprise/company/ResearchChangesTests.java) | 5 | 0 | 0 | 0 | 0.1 |
-| [MarketDisclosureTests](../backend/src/test/java/com/ssafy/enterprise/company/MarketDisclosureTests.java) | 5 | 0 | 0 | 0 | 0.128 |
+| [CompanySearchMapperTests](../backend/src/test/java/com/ssafy/enterprise/company/CompanySearchMapperTests.java) | 3 | 0 | 0 | 0 | 0.189 |
+| [CompanySearchScrollTests](../backend/src/test/java/com/ssafy/enterprise/company/CompanySearchScrollTests.java) | 4 | 0 | 0 | 0 | 0.094 |
+| [DartReportXmlTests](../backend/src/test/java/com/ssafy/enterprise/company/DartReportXmlTests.java) | 3 | 0 | 0 | 0 | 0.05 |
+| [DisclosureCalendarTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureCalendarTests.java) | 10 | 0 | 0 | 0 | 0.295 |
+| [DisclosureChangeTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureChangeTests.java) | 4 | 0 | 0 | 0 | 0.164 |
+| [DisclosureDayTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureDayTests.java) | 8 | 0 | 0 | 0 | 0.503 |
+| [DisclosureHighlightTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureHighlightTests.java) | 4 | 0 | 0 | 0 | 0.081 |
+| [DisclosureInterpretationStoreTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureInterpretationStoreTests.java) | 3 | 0 | 0 | 0 | 0.072 |
+| [DisclosureInterpretationTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureInterpretationTests.java) | 12 | 0 | 0 | 0 | 0.304 |
+| [DisclosureUpdateTests](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureUpdateTests.java) | 14 | 0 | 0 | 0 | 0.062 |
+| [EquityExcludedMarketTests](../backend/src/test/java/com/ssafy/enterprise/company/EquityExcludedMarketTests.java) | 5 | 0 | 0 | 0 | 0.048 |
+| [GuideDisclosureEvidenceTest](../backend/src/test/java/com/ssafy/enterprise/company/GuideDisclosureEvidenceTest.java) | 4 | 0 | 0 | 0 | 0.017 |
+| [MarketActivityTests](../backend/src/test/java/com/ssafy/enterprise/company/MarketActivityTests.java) | 6 | 0 | 0 | 0 | 0.181 |
+| [MarketDisclosureTests](../backend/src/test/java/com/ssafy/enterprise/company/MarketDisclosureTests.java) | 5 | 0 | 0 | 0 | 0.119 |
+| [ResearchChangesTests](../backend/src/test/java/com/ssafy/enterprise/company/ResearchChangesTests.java) | 5 | 0 | 0 | 0 | 0.091 |
 
 <details>
-<summary>A 기업·공시 개별 테스트 85건 펼치기</summary>
+<summary>A 기업·공시 개별 테스트 90건 펼치기</summary>
 
 **CompanySearchMapperTests**
 
@@ -104,59 +107,59 @@ JUnit XML의 36개 클래스 집계와 Gradle HTML의 성공 항목을 대조했
 
 **DisclosureInterpretationTests**
 
-- 040 · 통과 · `databaseReadFailureCannotTriggerDuplicateSpend()`
-- 041 · 통과 · `fiveUncachedCallsLimitOnlyThatUserAndDoNotBlockCacheHits()`
-- 042 · 통과 · `missingEvidenceIsNotSentForInterpretation()`
-- 043 · 통과 · `noUsefulAnswerIsNotCachedAndRequiresAnExplicitRetry()`
-- 044 · 통과 · `publicLookupNeverGeneratesAndNewProcessCanReadSavedResult()`
-- 045 · 통과 · `rejectsUnknownOrDuplicateEvidenceIdsAndMalformedResponses()`
-- 046 · 통과 · `serverSuppliesTheOriginalTopicAndBothQuotesAndReusesThePublicResultAcrossUsers()`
-- 047 · 통과 · `stalePairCannotSpendCreditsOrReturnAnOldCachedInterpretation()`
-- 048 · 통과 · `twoConcurrentUsersOnlyGenerateOneInterpretation()`
-- 049 · 통과 · `unauthenticatedAndMalformedRequestsNeverReachTheProvider()`
-- 050 · 통과 · `widerComparisonKeepsTheOldestAndLatestReceiptsTogether()`
+- 040 · 통과 · `blankCompanyModelUsesSolAndExplicitOverrideReadsItsOwnCacheKey()`
+- 041 · 통과 · `databaseReadFailureCannotTriggerDuplicateSpend()`
+- 042 · 통과 · `fiveUncachedCallsLimitOnlyThatUserAndDoNotBlockCacheHits()`
+- 043 · 통과 · `missingEvidenceIsNotSentForInterpretation()`
+- 044 · 통과 · `noUsefulAnswerIsNotCachedAndRequiresAnExplicitRetry()`
+- 045 · 통과 · `publicLookupNeverGeneratesAndNewProcessCanReadSavedResult()`
+- 046 · 통과 · `rejectsUnknownOrDuplicateEvidenceIdsAndMalformedResponses()`
+- 047 · 통과 · `serverSuppliesTheOriginalTopicAndBothQuotesAndReusesThePublicResultAcrossUsers()`
+- 048 · 통과 · `stalePairCannotSpendCreditsOrReturnAnOldCachedInterpretation()`
+- 049 · 통과 · `twoConcurrentUsersOnlyGenerateOneInterpretation()`
+- 050 · 통과 · `unauthenticatedAndMalformedRequestsNeverReachTheProvider()`
+- 051 · 통과 · `widerComparisonKeepsTheOldestAndLatestReceiptsTogether()`
 
 **DisclosureUpdateTests**
 
-- 051 · 통과 · `emptySelectedYearNeverPresentsPriorYearAsCurrent()`
-- 052 · 통과 · `enoughCurrentChangesNeedNoEarlierDownloadOrCalendar()`
-- 053 · 통과 · `existingMetricsDoNotRepeatAsWiderMetrics()`
-- 054 · 통과 · `extraDownloadFailurePreservesLatestAndDoesNotTryOtherYears()`
-- 055 · 통과 · `immediateMetricsDoNotHideAThirdToLatestTechnicalChange()`
-- 056 · 통과 · `interestsNeverQuoteAFormerReportAsCurrent()`
-- 057 · 통과 · `modelOmissionChecksAllParagraphsEvenLongOrReformattedOnes()`
-- 058 · 통과 · `numericWiderComparisonRequiresAnEmptyImmediateComparison()`
-- 059 · 통과 · `oneEarlierPairOnlyFillsMissingHighlightsAndCountsDoNotUseASlot()`
-- 060 · 통과 · `oneFilingUsesPriorYearAndReturnsEarlierUpdatesEvenWhenLatestHasNoMatch()`
-- 061 · 통과 · `productListRequiresRetainedSeriesAndOrder()`
-- 062 · 통과 · `sentenceInsertionAndOmissionKeepQuotesOnTheCorrectSide()`
-- 063 · 통과 · `twoCurrentHighlightsLeaveOneEarlierSlotAndNoWiderComparison()`
-- 064 · 통과 · `unchangedTechnicalParagraphRemainsACurrentInterestWithoutAChangeClaim()`
+- 052 · 통과 · `emptySelectedYearNeverPresentsPriorYearAsCurrent()`
+- 053 · 통과 · `enoughCurrentChangesNeedNoEarlierDownloadOrCalendar()`
+- 054 · 통과 · `existingMetricsDoNotRepeatAsWiderMetrics()`
+- 055 · 통과 · `extraDownloadFailurePreservesLatestAndDoesNotTryOtherYears()`
+- 056 · 통과 · `immediateMetricsDoNotHideAThirdToLatestTechnicalChange()`
+- 057 · 통과 · `interestsNeverQuoteAFormerReportAsCurrent()`
+- 058 · 통과 · `modelOmissionChecksAllParagraphsEvenLongOrReformattedOnes()`
+- 059 · 통과 · `numericWiderComparisonRequiresAnEmptyImmediateComparison()`
+- 060 · 통과 · `oneEarlierPairOnlyFillsMissingHighlightsAndCountsDoNotUseASlot()`
+- 061 · 통과 · `oneFilingUsesPriorYearAndReturnsEarlierUpdatesEvenWhenLatestHasNoMatch()`
+- 062 · 통과 · `productListRequiresRetainedSeriesAndOrder()`
+- 063 · 통과 · `sentenceInsertionAndOmissionKeepQuotesOnTheCorrectSide()`
+- 064 · 통과 · `twoCurrentHighlightsLeaveOneEarlierSlotAndNoWiderComparison()`
+- 065 · 통과 · `unchangedTechnicalParagraphRemainsACurrentInterestWithoutAChangeClaim()`
 
 **EquityExcludedMarketTests**
 
-- 065 · 통과 · `classificationFailureNeverFallsBackToUnfilteredValuesOrBlocksTheOriginalView()`
-- 066 · 통과 · `filteredAndOriginalWindowsUseIndependentCaches()`
-- 067 · 통과 · `onlyEquityCanProduceAnEmptyResultAndNoDataSkipsBothCategoryRequests()`
-- 068 · 통과 · `rejectsMismatchedReceiptsAndAChangingCurrentDay()`
-- 069 · 통과 · `unionOfBothCategoriesIsRemovedOnceAndPreviewContinuesToNextMarketPage()`
+- 066 · 통과 · `classificationFailureNeverFallsBackToUnfilteredValuesOrBlocksTheOriginalView()`
+- 067 · 통과 · `filteredAndOriginalWindowsUseIndependentCaches()`
+- 068 · 통과 · `onlyEquityCanProduceAnEmptyResultAndNoDataSkipsBothCategoryRequests()`
+- 069 · 통과 · `rejectsMismatchedReceiptsAndAChangingCurrentDay()`
+- 070 · 통과 · `unionOfBothCategoriesIsRemovedOnceAndPreviewContinuesToNextMarketPage()`
+
+**GuideDisclosureEvidenceTest**
+
+- 071 · 통과 · `acceptsTheSelectedWiderPairWithoutIncludingTheIntermediateFiling()`
+- 072 · 통과 · `doesNotLeakAnotherFilingsPassageWhenOnlyTheLatestIsSelected()`
+- 073 · 통과 · `preservesVerifiedTitlesOnComparisonFailureAndNeverInventsUnavailableEvidence()`
+- 074 · 통과 · `usesIssuerCalendarInSelectionOrderAndOnlyQuotesSelectedPairs()`
 
 **MarketActivityTests**
 
-- 070 · 통과 · `aStalledProviderIsInterruptedAndRateLimited()`
-- 071 · 통과 · `inclusiveSeoulBoundsAndKeyAreCheckedBeforeFetching()`
-- 072 · 통과 · `readsOneMarketPageAndOnlyPaginatesTheTwoExcludedFeeds()`
-- 073 · 통과 · `rejectsChangedTodayAndDoesNotTurnFailedRangesIntoZeros()`
-- 074 · 통과 · `reusesOverlappingDatesAndRefreshesTodayAtTenMinutesAndMidnight()`
-- 075 · 통과 · `threeWorkersShareOverlappingRequestsAcrossUsers()`
-
-**ResearchChangesTests**
-
-- 076 · 통과 · `addedAndRemovedBulletsQuoteOnlyTheCorrespondingResearchRow()`
-- 077 · 통과 · `extraResearchEvidenceDoesNotExpandTheDefaultDatabasePassages()`
-- 078 · 통과 · `formattingAloneOrAnUnrelatedHeadingDoesNotEstablishAChange()`
-- 079 · 통과 · `pairsNumberedResearchDescriptionsAcrossSeparateAndInlineParagraphs()`
-- 080 · 통과 · `reorderingAndPunctuationAreIgnoredAndOneSharedBulletIsInsufficient()`
+- 075 · 통과 · `aStalledProviderIsInterruptedAndRateLimited()`
+- 076 · 통과 · `inclusiveSeoulBoundsAndKeyAreCheckedBeforeFetching()`
+- 077 · 통과 · `readsOneMarketPageAndOnlyPaginatesTheTwoExcludedFeeds()`
+- 078 · 통과 · `rejectsChangedTodayAndDoesNotTurnFailedRangesIntoZeros()`
+- 079 · 통과 · `reusesOverlappingDatesAndRefreshesTodayAtTenMinutesAndMidnight()`
+- 080 · 통과 · `threeWorkersShareOverlappingRequestsAcrossUsers()`
 
 **MarketDisclosureTests**
 
@@ -166,274 +169,315 @@ JUnit XML의 36개 클래스 집계와 Gradle HTML의 성공 항목을 대조했
 - 084 · 통과 · `singleDateNoCorpFilterUsesTotalAndOnlyFirstTenFilings()`
 - 085 · 통과 · `timeoutFailsTheWholeWindow()`
 
+**ResearchChangesTests**
+
+- 086 · 통과 · `addedAndRemovedBulletsQuoteOnlyTheCorrespondingResearchRow()`
+- 087 · 통과 · `extraResearchEvidenceDoesNotExpandTheDefaultDatabasePassages()`
+- 088 · 통과 · `formattingAloneOrAnUnrelatedHeadingDoesNotEstablishAChange()`
+- 089 · 통과 · `pairsNumberedResearchDescriptionsAcrossSeparateAndInlineParagraphs()`
+- 090 · 통과 · `reorderingAndPunctuationAreIgnoredAndOneSharedBulletIsInsufficient()`
+
 </details>
 
-## B 인증·문서 · 12건
+## B 인증·문서 · 14건
 
 | 테스트 클래스 | 통과 | 실패 | 오류 | 건너뜀 | 시간(초) |
 |---|---:|---:|---:|---:|---:|
-| [GoogleAuthApiTest](../backend/src/test/java/com/ssafy/enterprise/auth/GoogleAuthApiTest.java) | 2 | 0 | 0 | 0 | 6.685 |
-| [GoogleIdentityVerifierTest](../backend/src/test/java/com/ssafy/enterprise/auth/GoogleIdentityVerifierTest.java) | 3 | 0 | 0 | 0 | 0.768 |
-| [PasswordResetApiTest](../backend/src/test/java/com/ssafy/enterprise/auth/PasswordResetApiTest.java) | 5 | 0 | 0 | 0 | 4.808 |
-| [DocumentApiTest](../backend/src/test/java/com/ssafy/enterprise/document/DocumentApiTest.java) | 2 | 0 | 0 | 0 | 2.398 |
+| [GoogleAuthApiTest](../backend/src/test/java/com/ssafy/enterprise/auth/GoogleAuthApiTest.java) | 2 | 0 | 0 | 0 | 6.316 |
+| [GoogleIdentityVerifierTest](../backend/src/test/java/com/ssafy/enterprise/auth/GoogleIdentityVerifierTest.java) | 3 | 0 | 0 | 0 | 0.54 |
+| [PasswordResetApiTest](../backend/src/test/java/com/ssafy/enterprise/auth/PasswordResetApiTest.java) | 5 | 0 | 0 | 0 | 4.189 |
+| [DocumentApiTest](../backend/src/test/java/com/ssafy/enterprise/document/DocumentApiTest.java) | 2 | 0 | 0 | 0 | 2.588 |
+| [DocumentFileServiceTests](../backend/src/test/java/com/ssafy/enterprise/document/DocumentFileServiceTests.java) | 2 | 0 | 0 | 0 | 0.152 |
 
 <details>
-<summary>B 인증·문서 개별 테스트 12건 펼치기</summary>
+<summary>B 인증·문서 개별 테스트 14건 펼치기</summary>
 
 **GoogleAuthApiTest**
 
-- 086 · 통과 · `requiresHeaderAndBrowserCookie()`
-- 087 · 통과 · `sameEmailDoesNotLinkWithoutPasswordAndBearerAndGoogleCannotChangeOwner()`
+- 091 · 통과 · `requiresHeaderAndBrowserCookie()`
+- 092 · 통과 · `sameEmailDoesNotLinkWithoutPasswordAndBearerAndGoogleCannotChangeOwner()`
 
 **GoogleIdentityVerifierTest**
 
-- 088 · 통과 · `checksSignatureIssuerAudienceAuthorizedPartyTimeSubjectEmailAndNonce()`
-- 089 · 통과 · `expiresReplacesAndConsumesChallenges()`
-- 090 · 통과 · `noClientIdDisablesTheExchange()`
+- 093 · 통과 · `checksSignatureIssuerAudienceAuthorizedPartyTimeSubjectEmailAndNonce()`
+- 094 · 통과 · `expiresReplacesAndConsumesChallenges()`
+- 095 · 통과 · `noClientIdDisablesTheExchange()`
 
 **PasswordResetApiTest**
 
-- 091 · 통과 · `changesPasswordOnceAndRevokesEverySessionForOnlyThisMember()`
-- 092 · 통과 · `concurrentSubmissionsCanOnlyChangePasswordOnce()`
-- 093 · 통과 · `invalidPasswordDoesNotConsumeTheLink()`
-- 094 · 통과 · `limitsMailPerAccount()`
-- 095 · 통과 · `rejectsInvalidExpiredAndDeactivatedLinksWithoutChangingPassword()`
+- 096 · 통과 · `changesPasswordOnceAndRevokesEverySessionForOnlyThisMember()`
+- 097 · 통과 · `concurrentSubmissionsCanOnlyChangePasswordOnce()`
+- 098 · 통과 · `invalidPasswordDoesNotConsumeTheLink()`
+- 099 · 통과 · `limitsMailPerAccount()`
+- 100 · 통과 · `rejectsInvalidExpiredAndDeactivatedLinksWithoutChangingPassword()`
 
 **DocumentApiTest**
 
-- 096 · 통과 · `savesRealUploadForAuthenticatedOwnerAndHidesItFromOtherAccount()`
-- 097 · 통과 · `updatesProfileRevokesOneTokenAndBlocksAllAccessAfterDeactivation()`
+- 101 · 통과 · `savesRealUploadForAuthenticatedOwnerAndHidesItFromOtherAccount()`
+- 102 · 통과 · `updatesProfileRevokesOneTokenAndBlocksAllAccessAfterDeactivation()`
+
+**DocumentFileServiceTests**
+
+- 103 · 통과 · `rejectsDamagedOrOversizeCopiesBeforeReturningBytes()`
+- 104 · 통과 · `rejectsRelativeAndAbsolutePathsOutsideTheConfiguredStorage()`
 
 </details>
 
-## C 지원 건 · 4건
+## C 지원 건 · 12건
 
 | 테스트 클래스 | 통과 | 실패 | 오류 | 건너뜀 | 시간(초) |
 |---|---:|---:|---:|---:|---:|
-| [ApplicationApiTest](../backend/src/test/java/com/ssafy/enterprise/application/ApplicationApiTest.java) | 2 | 0 | 0 | 0 | 4.29 |
-| [ApplicationGuideControllerTest](../backend/src/test/java/com/ssafy/enterprise/application/ApplicationGuideControllerTest.java) | 2 | 0 | 0 | 0 | 0.976 |
+| [ApplicationApiTest](../backend/src/test/java/com/ssafy/enterprise/application/ApplicationApiTest.java) | 4 | 0 | 0 | 0 | 4.819 |
+| [ApplicationGuideControllerTest](../backend/src/test/java/com/ssafy/enterprise/application/ApplicationGuideControllerTest.java) | 8 | 0 | 0 | 0 | 1.279 |
 
 <details>
-<summary>C 지원 건 개별 테스트 4건 펼치기</summary>
+<summary>C 지원 건 개별 테스트 12건 펼치기</summary>
 
 **ApplicationApiTest**
 
-- 098 · 통과 · `comparesStoredDocumentIdsByValueAndOnlyForTheirOwner()`
-- 099 · 통과 · `ownerCanCreateReviseReadAndDeleteWithVersionHistory()`
+- 105 · 통과 · `comparesStoredDocumentIdsByValueAndOnlyForTheirOwner()`
+- 106 · 통과 · `keepsMultipleFilingsAndPersonalTopicsPerRevisionAndReusesTheSamePdf()`
+- 107 · 통과 · `ownerCanCreateReviseReadAndDeleteWithVersionHistory()`
+- 108 · 통과 · `rejectsInvalidContextOnCreateAndUpdateWithoutChangingExistingInput()`
 
 **ApplicationGuideControllerTest**
 
-- 100 · 통과 · `doesNotPublishWhenInputChangedDuringGeneration()`
-- 101 · 통과 · `generatesWithServerInputAndChecksSnapshotBeforeSaving()`
+- 109 · 통과 · `doesNotPublishWhenInputChangedDuringGeneration()`
+- 110 · 통과 · `forceRegenerateCreatesANewGuideWithoutReadingOrReplacingAnExistingGuide()`
+- 111 · 통과 · `generatesWithServerInputAndChecksSnapshotBeforeSaving()`
+- 112 · 통과 · `keepsUnverifiedTitlesOutOfCompanyFactsAndReportsTheMissingCount()`
+- 113 · 통과 · `missingOrFalseForceRegenerateStillReusesExistingGuides()`
+- 114 · 통과 · `noExternalLookupsForAnotherMembersApplication()`
+- 115 · 통과 · `onlyPassesSavedApplicationInterestsAsSeparateMemberInput()`
+- 116 · 통과 · `reusesOnlyAnOwnedGuideWithoutCallingTheModelOrSavingAgain()`
 
 </details>
 
-## D 가이드 · 139건
+## D 가이드 · 154건
 
 | 테스트 클래스 | 통과 | 실패 | 오류 | 건너뜀 | 시간(초) |
 |---|---:|---:|---:|---:|---:|
-| [GmsConnectionServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GmsConnectionServiceTests.java) | 2 | 0 | 0 | 0 | 3.216 |
-| [GuideAiResultParserTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideAiResultParserTests.java) | 17 | 0 | 0 | 0 | 0.147 |
-| [GuideCreationServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideCreationServiceTests.java) | 6 | 0 | 0 | 0 | 0.019 |
-| [GuideDemoConfigurationTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideDemoConfigurationTests.java) | 2 | 0 | 0 | 0 | 0.114 |
-| [GuideGenerationServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideGenerationServiceTests.java) | 13 | 0 | 0 | 0 | 1.321 |
-| [GuideResultValidatorTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideResultValidatorTests.java) | 19 | 0 | 0 | 0 | 0.049 |
-| [LinkedGuideDocumentTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/LinkedGuideDocumentTests.java) | 4 | 0 | 0 | 0 | 1.132 |
-| [LocalPdfLoaderTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/LocalPdfLoaderTests.java) | 5 | 0 | 0 | 0 | 0.089 |
-| [GuideApiIntegrationTests](../backend/src/test/java/com/ssafy/enterprise/guide/api/GuideApiIntegrationTests.java) | 5 | 0 | 0 | 0 | 3.941 |
-| [GuideControllerTests](../backend/src/test/java/com/ssafy/enterprise/guide/api/GuideControllerTests.java) | 33 | 0 | 0 | 0 | 1.383 |
-| [GuideQueryControllerTests](../backend/src/test/java/com/ssafy/enterprise/guide/api/GuideQueryControllerTests.java) | 7 | 0 | 0 | 0 | 0.74 |
-| [GuideGenerationInputTests](../backend/src/test/java/com/ssafy/enterprise/guide/dto/GuideGenerationInputTests.java) | 3 | 0 | 0 | 0 | 0.017 |
-| [GuidePersistenceMySqlTests](../backend/src/test/java/com/ssafy/enterprise/guide/persistence/GuidePersistenceMySqlTests.java) | 7 | 0 | 0 | 0 | 1.061 |
-| [GuidePersistenceServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/persistence/GuidePersistenceServiceTests.java) | 2 | 0 | 0 | 0 | 0.171 |
-| [GuideQueryServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/persistence/GuideQueryServiceTests.java) | 14 | 0 | 0 | 0 | 0.019 |
+| [GmsConnectionServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GmsConnectionServiceTests.java) | 2 | 0 | 0 | 0 | 2.891 |
+| [GuideAiResultParserTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideAiResultParserTests.java) | 21 | 0 | 0 | 0 | 0.13 |
+| [GuideCreationServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideCreationServiceTests.java) | 6 | 0 | 0 | 0 | 0.022 |
+| [GuideDemoConfigurationTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideDemoConfigurationTests.java) | 3 | 0 | 0 | 0 | 0.135 |
+| [GuideGenerationServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideGenerationServiceTests.java) | 15 | 0 | 0 | 0 | 2.32 |
+| [GuideResultValidatorTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideResultValidatorTests.java) | 24 | 0 | 0 | 0 | 0.053 |
+| [LinkedGuideDocumentTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/LinkedGuideDocumentTests.java) | 4 | 0 | 0 | 0 | 0.87 |
+| [LocalPdfLoaderTests](../backend/src/test/java/com/ssafy/enterprise/guide/ai/LocalPdfLoaderTests.java) | 5 | 0 | 0 | 0 | 0.069 |
+| [WritingSuggestionVerifierTest](../backend/src/test/java/com/ssafy/enterprise/guide/ai/WritingSuggestionVerifierTest.java) | 3 | 0 | 0 | 0 | 0.05 |
+| [GuideApiIntegrationTests](../backend/src/test/java/com/ssafy/enterprise/guide/api/GuideApiIntegrationTests.java) | 5 | 0 | 0 | 0 | 3.845 |
+| [GuideControllerTests](../backend/src/test/java/com/ssafy/enterprise/guide/api/GuideControllerTests.java) | 33 | 0 | 0 | 0 | 1.317 |
+| [GuideQueryControllerTests](../backend/src/test/java/com/ssafy/enterprise/guide/api/GuideQueryControllerTests.java) | 7 | 0 | 0 | 0 | 0.577 |
+| [GuideGenerationInputTests](../backend/src/test/java/com/ssafy/enterprise/guide/dto/GuideGenerationInputTests.java) | 3 | 0 | 0 | 0 | 0.014 |
+| [GuidePersistenceMySqlTests](../backend/src/test/java/com/ssafy/enterprise/guide/persistence/GuidePersistenceMySqlTests.java) | 7 | 0 | 0 | 0 | 1.008 |
+| [GuidePersistenceServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/persistence/GuidePersistenceServiceTests.java) | 2 | 0 | 0 | 0 | 0.217 |
+| [GuideQueryServiceTests](../backend/src/test/java/com/ssafy/enterprise/guide/persistence/GuideQueryServiceTests.java) | 14 | 0 | 0 | 0 | 0.03 |
 
 <details>
-<summary>D 가이드 개별 테스트 139건 펼치기</summary>
+<summary>D 가이드 개별 테스트 154건 펼치기</summary>
 
 **GmsConnectionServiceTests**
 
-- 102 · 통과 · `doesNotAutomaticallyRetryFailedConnectionCheck()`
-- 103 · 통과 · `sendsResponsesRequestThroughSpringAiAndReadsText()`
+- 117 · 통과 · `doesNotAutomaticallyRetryFailedConnectionCheck()`
+- 118 · 통과 · `sendsResponsesRequestThroughSpringAiAndReadsText()`
 
 **GuideAiResultParserTests**
 
-- 104 · 통과 · `parsesCompleteTypedGuide()`
-- 105 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [1/16]`
-- 106 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [2/16]`
-- 107 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [3/16]`
-- 108 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [4/16]`
-- 109 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [5/16]`
-- 110 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [6/16]`
-- 111 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [7/16]`
-- 112 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [8/16]`
-- 113 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [9/16]`
-- 114 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [10/16]`
-- 115 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [11/16]`
-- 116 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [12/16]`
-- 117 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [13/16]`
-- 118 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [14/16]`
-- 119 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [15/16]`
-- 120 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [16/16]`
+- 119 · 통과 · `parsesCompleteTypedGuide()`
+- 120 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [1/20]`
+- 121 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [2/20]`
+- 122 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [3/20]`
+- 123 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [4/20]`
+- 124 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [5/20]`
+- 125 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [6/20]`
+- 126 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [7/20]`
+- 127 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [8/20]`
+- 128 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [9/20]`
+- 129 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [10/20]`
+- 130 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [11/20]`
+- 131 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [12/20]`
+- 132 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [13/20]`
+- 133 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [14/20]`
+- 134 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [15/20]`
+- 135 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [16/20]`
+- 136 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [17/20]`
+- 137 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [18/20]`
+- 138 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [19/20]`
+- 139 · 통과 · `rejectsInvalidOutputWithoutExposingItsContents(String, String) [20/20]`
 
 **GuideCreationServiceTests**
 
-- 121 · 통과 · `checksApplicationThenGeneratesAndSaves()`
-- 122 · 통과 · `doesNotGenerateIfApplicationDoesNotExist()`
-- 123 · 통과 · `doesNotSaveIfGenerationFailsValidation()`
-- 124 · 통과 · `failsBeforeAiWhenDatabaseModeIsNotConfigured()`
-- 125 · 통과 · `hidesTransactionFailureDetails()`
-- 126 · 통과 · `keepsFileOnlyModeWithoutDatabase()`
+- 140 · 통과 · `checksApplicationThenGeneratesAndSaves()`
+- 141 · 통과 · `doesNotGenerateIfApplicationDoesNotExist()`
+- 142 · 통과 · `doesNotSaveIfGenerationFailsValidation()`
+- 143 · 통과 · `failsBeforeAiWhenDatabaseModeIsNotConfigured()`
+- 144 · 통과 · `hidesTransactionFailureDetails()`
+- 145 · 통과 · `keepsFileOnlyModeWithoutDatabase()`
 
 **GuideDemoConfigurationTests**
 
-- 127 · 통과 · `httpProfileKeepsWebServerRunningAndEnablesPersistenceWithoutCliRunner()`
-- 128 · 통과 · `pdfDemoKeepsItsOwnTimeoutWhenGmsProfileIsIncluded()`
+- 146 · 통과 · `httpProfileKeepsWebServerRunningAndEnablesPersistenceWithoutCliRunner()`
+- 147 · 통과 · `pdfDemoKeepsItsOwnTimeoutWhenGmsProfileIsIncluded()`
+- 148 · 통과 · `teamPreviewEnablesSavedGuidesWithSolAndIndependentCompanyModel()`
 
 **GuideGenerationServiceTests**
 
-- 129 · 통과 · `doesNotCreateOrOverwriteResultFileWhenGenerationIsInvalid(boolean) [1/2]`
-- 130 · 통과 · `doesNotCreateOrOverwriteResultFileWhenGenerationIsInvalid(boolean) [2/2]`
-- 131 · 통과 · `refusesPdfOutsideStorageBeforeCallingAi()`
-- 132 · 통과 · `rejectsCitationToAnUnavailableChangeSummary()`
-- 133 · 통과 · `rejectsIncompleteResponseEvenIfItsJsonLooksValid()`
-- 134 · 통과 · `rejectsInventedCitationReference()`
-- 135 · 통과 · `rejectsNonexistentPageReturnedByAi()`
-- 136 · 통과 · `rejectsSelectedPageBeforeCallingAi()`
-- 137 · 통과 · `reportsProviderFailureWithoutRetryOrLeakingItsBody()`
-- 138 · 통과 · `sendsPdfBytesAndRequestedContextWithStructuredOutputThroughSpringAi()`
-- 139 · 통과 · `treatsMissingOrEmptyReportTextsAsNoCompanyData()`
-- 140 · 통과 · `usesChangeSummaryWhenSummaryIsBlank()`
-- 141 · 통과 · `usesSummaryWhenChangeSummaryIsMissing()`
+- 149 · 통과 · `doesNotCreateOrOverwriteResultFileWhenGenerationIsInvalid(boolean) [1/2]`
+- 150 · 통과 · `doesNotCreateOrOverwriteResultFileWhenGenerationIsInvalid(boolean) [2/2]`
+- 151 · 통과 · `refusesPdfOutsideStorageBeforeCallingAi()`
+- 152 · 통과 · `rejectsCitationToAnUnavailableChangeSummary()`
+- 153 · 통과 · `rejectsIncompleteResponseEvenIfItsJsonLooksValid()`
+- 154 · 통과 · `rejectsInventedCitationReference()`
+- 155 · 통과 · `rejectsNonexistentPageReturnedByAi()`
+- 156 · 통과 · `rejectsSelectedPageBeforeCallingAi()`
+- 157 · 통과 · `reportsProviderFailureWithoutRetryOrLeakingItsBody()`
+- 158 · 통과 · `returnsBothWritingSuggestionsFromOneCallOnlyAfterMatchingThePdfPage()`
+- 159 · 통과 · `sendsPdfBytesAndRequestedContextWithStructuredOutputThroughSpringAi()`
+- 160 · 통과 · `sendsVerifiedReportAndMemberNotesSeparatelyAndHashesAllGenerationInputs()`
+- 161 · 통과 · `treatsMissingOrEmptyReportTextsAsNoCompanyData()`
+- 162 · 통과 · `usesChangeSummaryWhenSummaryIsBlank()`
+- 163 · 통과 · `usesSummaryWhenChangeSummaryIsMissing()`
 
 **GuideResultValidatorTests**
 
-- 142 · 통과 · `acceptsLastActualPage()`
-- 143 · 통과 · `rejectsBrokenPageOrReference(String, String) [1/17]`
-- 144 · 통과 · `rejectsBrokenPageOrReference(String, String) [2/17]`
-- 145 · 통과 · `rejectsBrokenPageOrReference(String, String) [3/17]`
-- 146 · 통과 · `rejectsBrokenPageOrReference(String, String) [4/17]`
-- 147 · 통과 · `rejectsBrokenPageOrReference(String, String) [5/17]`
-- 148 · 통과 · `rejectsBrokenPageOrReference(String, String) [6/17]`
-- 149 · 통과 · `rejectsBrokenPageOrReference(String, String) [7/17]`
-- 150 · 통과 · `rejectsBrokenPageOrReference(String, String) [8/17]`
-- 151 · 통과 · `rejectsBrokenPageOrReference(String, String) [9/17]`
-- 152 · 통과 · `rejectsBrokenPageOrReference(String, String) [10/17]`
-- 153 · 통과 · `rejectsBrokenPageOrReference(String, String) [11/17]`
-- 154 · 통과 · `rejectsBrokenPageOrReference(String, String) [12/17]`
-- 155 · 통과 · `rejectsBrokenPageOrReference(String, String) [13/17]`
-- 156 · 통과 · `rejectsBrokenPageOrReference(String, String) [14/17]`
-- 157 · 통과 · `rejectsBrokenPageOrReference(String, String) [15/17]`
-- 158 · 통과 · `rejectsBrokenPageOrReference(String, String) [16/17]`
-- 159 · 통과 · `rejectsBrokenPageOrReference(String, String) [17/17]`
-- 160 · 통과 · `rejectsCitationOutsideSelectedPageEvenIfItExistsInPdf()`
+- 164 · 통과 · `acceptsLastActualPage()`
+- 165 · 통과 · `rejectsBrokenPageOrReference(String, String) [1/22]`
+- 166 · 통과 · `rejectsBrokenPageOrReference(String, String) [2/22]`
+- 167 · 통과 · `rejectsBrokenPageOrReference(String, String) [3/22]`
+- 168 · 통과 · `rejectsBrokenPageOrReference(String, String) [4/22]`
+- 169 · 통과 · `rejectsBrokenPageOrReference(String, String) [5/22]`
+- 170 · 통과 · `rejectsBrokenPageOrReference(String, String) [6/22]`
+- 171 · 통과 · `rejectsBrokenPageOrReference(String, String) [7/22]`
+- 172 · 통과 · `rejectsBrokenPageOrReference(String, String) [8/22]`
+- 173 · 통과 · `rejectsBrokenPageOrReference(String, String) [9/22]`
+- 174 · 통과 · `rejectsBrokenPageOrReference(String, String) [10/22]`
+- 175 · 통과 · `rejectsBrokenPageOrReference(String, String) [11/22]`
+- 176 · 통과 · `rejectsBrokenPageOrReference(String, String) [12/22]`
+- 177 · 통과 · `rejectsBrokenPageOrReference(String, String) [13/22]`
+- 178 · 통과 · `rejectsBrokenPageOrReference(String, String) [14/22]`
+- 179 · 통과 · `rejectsBrokenPageOrReference(String, String) [15/22]`
+- 180 · 통과 · `rejectsBrokenPageOrReference(String, String) [16/22]`
+- 181 · 통과 · `rejectsBrokenPageOrReference(String, String) [17/22]`
+- 182 · 통과 · `rejectsBrokenPageOrReference(String, String) [18/22]`
+- 183 · 통과 · `rejectsBrokenPageOrReference(String, String) [19/22]`
+- 184 · 통과 · `rejectsBrokenPageOrReference(String, String) [20/22]`
+- 185 · 통과 · `rejectsBrokenPageOrReference(String, String) [21/22]`
+- 186 · 통과 · `rejectsBrokenPageOrReference(String, String) [22/22]`
+- 187 · 통과 · `rejectsCitationOutsideSelectedPageEvenIfItExistsInPdf()`
 
 **LinkedGuideDocumentTests**
 
-- 161 · 통과 · `ignoresStaleClientFilenameAndPath()`
-- 162 · 통과 · `readsStoredBytesAndOriginalDisplayNameUsingOnlyIds()`
-- 163 · 통과 · `requiresBothApplicationLinkAndSameOwner()`
-- 164 · 통과 · `storedFileMustBeInsideUploadDirectory()`
+- 188 · 통과 · `ignoresStaleClientFilenameAndPath()`
+- 189 · 통과 · `readsStoredBytesAndOriginalDisplayNameUsingOnlyIds()`
+- 190 · 통과 · `requiresBothApplicationLinkAndSameOwner()`
+- 191 · 통과 · `storedFileMustBeInsideUploadDirectory()`
 
 **LocalPdfLoaderTests**
 
-- 165 · 통과 · `countsPagesAndPreservesOriginalPdfBytes()`
-- 166 · 통과 · `rejectsBrokenPdfEvenIfItStartsWithPdfHeader()`
-- 167 · 통과 · `rejectsPasswordProtectedPdf()`
-- 168 · 통과 · `rejectsPdfWithoutPages()`
-- 169 · 통과 · `rejectsSelectedPageBeyondActualPageCount()`
+- 192 · 통과 · `countsPagesAndPreservesOriginalPdfBytes()`
+- 193 · 통과 · `rejectsBrokenPdfEvenIfItStartsWithPdfHeader()`
+- 194 · 통과 · `rejectsPasswordProtectedPdf()`
+- 195 · 통과 · `rejectsPdfWithoutPages()`
+- 196 · 통과 · `rejectsSelectedPageBeyondActualPageCount()`
+
+**WritingSuggestionVerifierTest**
+
+- 197 · 통과 · `checksTheCitedPageNotJustTheDocumentAndIgnoresLayoutSpacing()`
+- 198 · 통과 · `excludesUncitedNumbersIncludingPercentagesCalculatedByTheModel()`
+- 199 · 통과 · `respectsTheFirstPageSampleNoticeForEveryPage()`
 
 **GuideApiIntegrationTests**
 
-- 170 · 통과 · `http201MeansActualGuideWasSavedWithApplicationAndCompletionTime()`
-- 171 · 통과 · `invalidAiResultReturns502AndCreatesNoDatabaseRow()`
-- 172 · 통과 · `invalidGuideIdReturns400WithoutCallingAi()`
-- 173 · 통과 · `missingGuideReturns404WithoutCallingAi()`
-- 174 · 통과 · `pathMismatchReturns400WithoutAiOrDatabaseInsert()`
+- 200 · 통과 · `http201MeansActualGuideWasSavedWithApplicationAndCompletionTime()`
+- 201 · 통과 · `invalidAiResultReturns502AndCreatesNoDatabaseRow()`
+- 202 · 통과 · `invalidGuideIdReturns400WithoutCallingAi()`
+- 203 · 통과 · `missingGuideReturns404WithoutCallingAi()`
+- 204 · 통과 · `pathMismatchReturns400WithoutAiOrDatabaseInsert()`
 
 **GuideControllerTests**
 
-- 175 · 통과 · `doesNotReturnCreatedForAnUnsavedGuide()`
-- 176 · 통과 · `hidesUnexpectedExceptionDetails()`
-- 177 · 통과 · `mapsServiceErrorsToHttp(String, int) [1/7]`
-- 178 · 통과 · `mapsServiceErrorsToHttp(String, int) [2/7]`
-- 179 · 통과 · `mapsServiceErrorsToHttp(String, int) [3/7]`
-- 180 · 통과 · `mapsServiceErrorsToHttp(String, int) [4/7]`
-- 181 · 통과 · `mapsServiceErrorsToHttp(String, int) [5/7]`
-- 182 · 통과 · `mapsServiceErrorsToHttp(String, int) [6/7]`
-- 183 · 통과 · `mapsServiceErrorsToHttp(String, int) [7/7]`
-- 184 · 통과 · `receivesSnakeCaseRequestAndReturnsStoredGuideWith201()`
-- 185 · 통과 · `rejectsDifferentPathAndBodyIds()`
-- 186 · 통과 · `rejectsDisabledPersistenceBeforeService()`
-- 187 · 통과 · `rejectsInvalidPathId(String) [1/4]`
-- 188 · 통과 · `rejectsInvalidPathId(String) [2/4]`
-- 189 · 통과 · `rejectsInvalidPathId(String) [3/4]`
-- 190 · 통과 · `rejectsInvalidPathId(String) [4/4]`
-- 191 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [1/14]`
-- 192 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [2/14]`
-- 193 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [3/14]`
-- 194 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [4/14]`
-- 195 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [5/14]`
-- 196 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [6/14]`
-- 197 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [7/14]`
-- 198 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [8/14]`
-- 199 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [9/14]`
-- 200 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [10/14]`
-- 201 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [11/14]`
-- 202 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [12/14]`
-- 203 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [13/14]`
-- 204 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [14/14]`
-- 205 · 통과 · `rejectsMissingBody()`
-- 206 · 통과 · `rejectsPostingUrlBeforeService()`
-- 207 · 통과 · `requiresJsonAndPostAndJsonAccept()`
+- 205 · 통과 · `doesNotReturnCreatedForAnUnsavedGuide()`
+- 206 · 통과 · `hidesUnexpectedExceptionDetails()`
+- 207 · 통과 · `mapsServiceErrorsToHttp(String, int) [1/7]`
+- 208 · 통과 · `mapsServiceErrorsToHttp(String, int) [2/7]`
+- 209 · 통과 · `mapsServiceErrorsToHttp(String, int) [3/7]`
+- 210 · 통과 · `mapsServiceErrorsToHttp(String, int) [4/7]`
+- 211 · 통과 · `mapsServiceErrorsToHttp(String, int) [5/7]`
+- 212 · 통과 · `mapsServiceErrorsToHttp(String, int) [6/7]`
+- 213 · 통과 · `mapsServiceErrorsToHttp(String, int) [7/7]`
+- 214 · 통과 · `receivesSnakeCaseRequestAndReturnsStoredGuideWith201()`
+- 215 · 통과 · `rejectsDifferentPathAndBodyIds()`
+- 216 · 통과 · `rejectsDisabledPersistenceBeforeService()`
+- 217 · 통과 · `rejectsInvalidPathId(String) [1/4]`
+- 218 · 통과 · `rejectsInvalidPathId(String) [2/4]`
+- 219 · 통과 · `rejectsInvalidPathId(String) [3/4]`
+- 220 · 통과 · `rejectsInvalidPathId(String) [4/4]`
+- 221 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [1/14]`
+- 222 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [2/14]`
+- 223 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [3/14]`
+- 224 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [4/14]`
+- 225 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [5/14]`
+- 226 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [6/14]`
+- 227 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [7/14]`
+- 228 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [8/14]`
+- 229 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [9/14]`
+- 230 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [10/14]`
+- 231 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [11/14]`
+- 232 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [12/14]`
+- 233 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [13/14]`
+- 234 · 통과 · `rejectsInvalidRequestBeforeService(String, String) [14/14]`
+- 235 · 통과 · `rejectsMissingBody()`
+- 236 · 통과 · `rejectsPostingUrlBeforeService()`
+- 237 · 통과 · `requiresJsonAndPostAndJsonAccept()`
 
 **GuideQueryControllerTests**
 
-- 208 · 통과 · `mapsQueryFailuresToHttpStatus(String, int) [1/4]`
-- 209 · 통과 · `mapsQueryFailuresToHttpStatus(String, int) [2/4]`
-- 210 · 통과 · `mapsQueryFailuresToHttpStatus(String, int) [3/4]`
-- 211 · 통과 · `mapsQueryFailuresToHttpStatus(String, int) [4/4]`
-- 212 · 통과 · `rejectsInvalidPathTypeBeforeService(String) [1/2]`
-- 213 · 통과 · `rejectsInvalidPathTypeBeforeService(String) [2/2]`
-- 214 · 통과 · `returnsGuideAsJsonObjectForFrontend()`
+- 238 · 통과 · `mapsQueryFailuresToHttpStatus(String, int) [1/4]`
+- 239 · 통과 · `mapsQueryFailuresToHttpStatus(String, int) [2/4]`
+- 240 · 통과 · `mapsQueryFailuresToHttpStatus(String, int) [3/4]`
+- 241 · 통과 · `mapsQueryFailuresToHttpStatus(String, int) [4/4]`
+- 242 · 통과 · `rejectsInvalidPathTypeBeforeService(String) [1/2]`
+- 243 · 통과 · `rejectsInvalidPathTypeBeforeService(String) [2/2]`
+- 244 · 통과 · `returnsGuideAsJsonObjectForFrontend()`
 
 **GuideGenerationInputTests**
 
-- 215 · 통과 · `receivesSnakeCaseFieldsAndOnlyTwoCompanyReportTexts()`
-- 216 · 통과 · `rejectsExtraCompanyMetadata()`
-- 217 · 통과 · `rejectsOldCamelCaseInput()`
+- 245 · 통과 · `receivesSnakeCaseFieldsAndOnlyTwoCompanyReportTexts()`
+- 246 · 통과 · `rejectsExtraCompanyMetadata()`
+- 247 · 통과 · `rejectsOldCamelCaseInput()`
 
 **GuidePersistenceMySqlTests**
 
-- 218 · 통과 · `assignsDistinctIdsWithoutAutoIncrement()`
-- 219 · 통과 · `insertsFourColumnsAndReadsBackExactGuideAndGenerationTime()`
-- 220 · 통과 · `mysqlJsonColumnRejectsInvalidJson()`
-- 221 · 통과 · `rechecksApplicationDeletedDuringGeneration()`
-- 222 · 통과 · `rejectsDifferentApplicationId()`
-- 223 · 통과 · `rejectsInvalidGenerationTime()`
-- 224 · 통과 · `rejectsMissingApplicationWithoutCreatingGuide()`
+- 248 · 통과 · `assignsDistinctIdsWithoutAutoIncrement()`
+- 249 · 통과 · `insertsFourColumnsAndReadsBackExactGuideAndGenerationTime()`
+- 250 · 통과 · `mysqlJsonColumnRejectsInvalidJson()`
+- 251 · 통과 · `rechecksApplicationDeletedDuringGeneration()`
+- 252 · 통과 · `rejectsDifferentApplicationId()`
+- 253 · 통과 · `rejectsInvalidGenerationTime()`
+- 254 · 통과 · `rejectsMissingApplicationWithoutCreatingGuide()`
 
 **GuidePersistenceServiceTests**
 
-- 225 · 통과 · `failsSafelyIfAllGeneratedIdsCollide()`
-- 226 · 통과 · `retriesIdCollisionWithoutChangingGenerationTimeOrInput()`
+- 255 · 통과 · `failsSafelyIfAllGeneratedIdsCollide()`
+- 256 · 통과 · `retriesIdCollisionWithoutChangingGenerationTimeOrInput()`
 
 **GuideQueryServiceTests**
 
-- 227 · 통과 · `hidesDatabaseErrorDetails()`
-- 228 · 통과 · `missingGuideReturnsNotFound()`
-- 229 · 통과 · `parsesStoredTextAndRestoresAuthoritativeRowMetadataWithoutWriting()`
-- 230 · 통과 · `rejectsInvalidIdBeforeDatabase(Long) [1/3]`
-- 231 · 통과 · `rejectsInvalidIdBeforeDatabase(Long) [2/3]`
-- 232 · 통과 · `rejectsInvalidIdBeforeDatabase(Long) [3/3]`
-- 233 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [1/8]`
-- 234 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [2/8]`
-- 235 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [3/8]`
-- 236 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [4/8]`
-- 237 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [5/8]`
-- 238 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [6/8]`
-- 239 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [7/8]`
-- 240 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [8/8]`
+- 257 · 통과 · `hidesDatabaseErrorDetails()`
+- 258 · 통과 · `missingGuideReturnsNotFound()`
+- 259 · 통과 · `parsesStoredTextAndRestoresAuthoritativeRowMetadataWithoutWriting()`
+- 260 · 통과 · `rejectsInvalidIdBeforeDatabase(Long) [1/3]`
+- 261 · 통과 · `rejectsInvalidIdBeforeDatabase(Long) [2/3]`
+- 262 · 통과 · `rejectsInvalidIdBeforeDatabase(Long) [3/3]`
+- 263 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [1/8]`
+- 264 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [2/8]`
+- 265 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [3/8]`
+- 266 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [4/8]`
+- 267 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [5/8]`
+- 268 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [6/8]`
+- 269 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [7/8]`
+- 270 · 통과 · `rejectsMalformedOrNonObjectTextWithoutLeakingIt(String) [8/8]`
 
 </details>
 
@@ -441,13 +485,13 @@ JUnit XML의 36개 클래스 집계와 Gradle HTML의 성공 항목을 대조했
 
 | 테스트 클래스 | 통과 | 실패 | 오류 | 건너뜀 | 시간(초) |
 |---|---:|---:|---:|---:|---:|
-| [EnterpriseApplicationTests](../backend/src/test/java/com/ssafy/enterprise/EnterpriseApplicationTests.java) | 1 | 0 | 0 | 0 | 12.538 |
+| [EnterpriseApplicationTests](../backend/src/test/java/com/ssafy/enterprise/EnterpriseApplicationTests.java) | 1 | 0 | 0 | 0 | 11.846 |
 
 <details>
 <summary>Spring 기동 개별 테스트 1건 펼치기</summary>
 
 **EnterpriseApplicationTests**
 
-- 241 · 통과 · `contextLoads()`
+- 271 · 통과 · `contextLoads()`
 
 </details>

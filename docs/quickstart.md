@@ -1,6 +1,6 @@
-# 로컬에서 기업 검색부터 지원 건 저장까지
+# 로컬에서 기업 검색부터 지원 저장과 AI 분석까지
 
-`master`의 백엔드를 실행해 **팀연습전자 검색 → 상세 → 공시 XML → 검색 이어보기**를 확인한다. 여기까지는 회원가입과 외부 API 키가 필요 없다. 이어서 테스트 회원으로 PDF를 올리고 지원 건을 저장할 수 있다. 실제 공시와 AI 가이드 생성은 별도 설정이 필요하다.
+`TEAM-JJ`의 백엔드를 실행해 **팀연습전자 검색 → 상세 → 공시 XML → 검색 이어보기**를 확인한다. 여기까지는 회원가입과 외부 API 키가 필요 없다. 이어서 테스트 회원으로 PDF를 올리고 지원 건을 저장할 수 있다. 실제 공시와 AI 가이드 생성은 별도 설정이 필요하다.
 
 기존 `feat/team-quickstart`의 샘플과 `feat/company-search-cursor`의 검색 이어보기를 모두 사용할 수 있다. 이 저장소에서는 루트의 `dev/start`·`dev/start.ps1` 대신 **`backend`에서 Gradle의 `teamStart`**를 실행한다. 이전 통합 기록에서 SQL로 만들던 지원 건과 문서 연결도 이제 API로 처리한다.
 
@@ -10,11 +10,13 @@
 - MySQL 기본 접속은 `127.0.0.1:3306`, 기본 계정은 `root`다. 전용 계정을 쓰려면 이 주소로 TCP 접속할 수 있고 `career_team_dev` 스키마 생성, 테이블·인덱스·외래 키 구성, 조회 및 쓰기 권한이 있어야 한다. 운영 DB와 공용 DB에는 연결하지 않는다.
 
 ```sh
-git clone --branch master --single-branch https://github.com/jaeyoon3/final_project.git
+git clone --branch TEAM-JJ --single-branch https://github.com/jaeyoon3/final_project.git
 cd final_project/backend
 ```
 
-이미 `master`에 있다면 저장소 루트에서 `git pull --ff-only origin master` 후 `cd backend`로 이동한다. 아래 명령은 모두 `backend` 기준이다.
+기존 저장소에서는 작업 중인 변경을 보존하고 `git fetch origin TEAM-JJ` 후 `git switch TEAM-JJ`를 사용한다. 아래 서버 명령은 `backend` 기준이다.
+
+프론트엔드는 별도 터미널에서 저장소 루트의 `frontend`로 이동해 `npm ci`와 `npm run dev`를 차례로 실행한다. 기본 포트는 5173이고 개발 서버가 `/api` 요청을 18196번 포트로 전달한다. [프론트엔드 실행과 환경 설정](../frontend/README.md)
 
 ## 2. 서버 실행
 
@@ -78,19 +80,27 @@ try {
 
 1. `POST /api/auth/signup`에 JSON으로 `email`, `name`, `password`를 보낸다. 비밀번호는 8자 이상, UTF-8 기준 72바이트 이하다. 가입 성공은 201이다.
 2. `POST /api/auth/login`에 같은 `email`과 `password`를 보내 `accessToken`을 받는다. `GET /api/users/me`로 인증을 확인한다. 토큰은 30분간 유효하다.
-3. `POST /api/documents`에 `multipart/form-data`의 **file** 필드로 열 수 있는 10MB 이하 PDF를 전송한다. 201 응답의 `documentId`를 기록한다. `GET /api/documents`로 본인 문서 목록도 확인할 수 있다.
-4. `POST /api/v1/applications`에 아래 JSON을 보낸다. **10과 21은 각각 3절의 기업 ID와 방금 받은 문서 ID로 교체한다.** 본인 문서 1~3개를 연결한다. 공고 본문은 생략 가능하며 URL만 넣으면 400이다.
+3. `POST /api/documents`에 `multipart/form-data`의 **file** 필드로 10MB 이하 PDF를 보낸다. 201 응답의 `documentId`를 기록한다. 이미 올렸다면 `GET /api/documents`에서 본인 문서를 선택한다.
+4. `GET /api/documents/{documentId}`로 상세 정보를 읽고 `GET /api/documents/{documentId}/content`로 원본을 확인한다. 다른 회원의 문서에 접근하면 404다.
+5. `POST /api/v1/applications`에 아래 JSON을 보낸다. **10과 21은 각각 3절의 기업 ID와 3단계의 본인 문서 ID로 교체한다.** 문서는 1~3개를 연결한다. 공고 본문은 생략 가능하며 URL만 넣으면 400이다. 샘플 XML의 `TEAM-DEMO-0001`은 DART의 14자리 접수번호 형식에 맞지 않아 공시 배열을 비운다.
 
 ```json
 {
   "companyId": 10,
-  "roleName": "백엔드 개발자",
+  "roleName": "IT 백엔드",
   "postingText": "외부 API 연동 경험 우대",
-  "documentIds": [21]
+  "documentIds": [21],
+  "disclosures": [],
+  "keywords": ["API 설계", "재시도"],
+  "recentIssues": []
 }
 ```
 
-201 응답에서 `applicationId`, `revision`을 확인한다. `GET /api/v1/applications/{id}`로 다시 읽고, 첫 버전이 1이라면 같은 경로에 `PATCH`로 `{"expectedRevision":1,"postingText":null}`을 보내 공고를 지워 본다. 최신 버전과 다르면 409다. [지원 기록과 버전 관리](../backend/docs/application-api.md)
+**다시 열기**　201 응답의 `applicationId`와 `revision`을 기록한다. 다시 로그인해 `GET /api/v1/applications`에서 해당 지원 건을 찾고 `GET /api/v1/applications/{id}`에서 세 배열과 `documents`를 확인한다. 각 문서 ID로 4단계의 원본을 받아 다시 읽는다. 이미 올린 파일은 다른 지원 건에도 같은 ID로 연결할 수 있다.
+
+**수정하기**　현재 버전이 1이라면 같은 경로에 `PATCH`로 `{"expectedRevision":1,"postingText":null}`을 보내 공고만 지워 본다. 생략한 배열은 유지되며 `[]`로 비울 수 있다. 최신 버전과 다르면 409다. [지원 기록과 버전 관리](../backend/docs/application-api.md)
+
+**Vue 화면에서 확인하기**　서버에 연결한 화면에서 비회원이 **지원 준비**를 누르면 로그인 창이 열린다. 인증 후 같은 기업에서 직무를 입력하고 공시를 확인한다. **새 PDF 저장**으로 한 번에 한 개씩 20쪽 이하의 텍스트 PDF를 올리거나 기존 자료를 골라 **지원 저장**을 누른다. 창을 닫았다가 **내 지원 불러오기**에서 같은 기록을 선택해 공시와 문서가 함께 복원되는지 확인한다. [화면과 검증 순서](43-application.md)
 
 ## 5. 실제 데이터와 AI가 필요한 경우
 
@@ -103,7 +113,56 @@ try {
 | 공시 해석 | [009 테이블](../backend/db/009-disclosure-interpretations.sql)과 백엔드 GMS 설정이 필요하다. [공개 조회와 로그인 생성](shared-interpretation.md)은 같은 접수번호·근거의 결과를 재사용한다. |
 | 기업 비교·분석 | 실제 법인의 `POST /api/v1/companies/{id}/select`는 공시를 수집·비교한다. 기업 분석 모델은 `AI_MODEL`, 인증은 `GMS_API_KEY` 또는 `AI_API_KEY`를 사용한다. 금융위 개황 연동에는 `FSC_API_KEY`가 별도로 필요하다. |
 | Google 로그인 | 웹 클라이언트의 `GOOGLE_CLIENT_ID`를 설정하고 허용할 프론트 출처를 등록한다. 기존 회원이 비밀번호로 본인 확인 후 Google 계정을 연결한다. 미설정 시 이메일 로그인을 사용한다. |
-| 가이드 생성 | `guide-api` 프로필이 `gms`와 `mysql`을 활성화한다. 서버에 `GMS_API_KEY`, 필요 시 `GMS_MODEL`을 설정한다. PDF 원본과 입력이 외부 서비스에 전달되고 비용이 발생할 수 있다. |
+| 개인 가이드 | 팀 DB에서는 `team-dev,guide-api`를 함께 사용한다. `guide-api`가 `gms`와 `mysql`을 활성화한다. 분석 요청 시 선택한 PDF 원본과 지원 정보가 외부 서비스에 전달되고 비용이 발생할 수 있다. |
+
+### 실기업의 참고 공시를 여러 건 저장하기
+
+법인 목록을 적재했다면 [LG씨엔에스 비교 사례](lg-cns.md)의 고유번호 `00139834`를 확인하고 검색 결과에서 **내부 companyId**를 복사한다. 해당 기업의 2026년 공시 달력에서 두 접수번호를 대조한다. 4절의 지원 건 생성 예시에서 기업 ID를 바꾸고 아래 세 필드를 교체한다. 문서도 같은 DB와 계정의 ID를 사용한다.
+
+```json
+{
+  "disclosures": [
+    {"rceptNo": "20261116001319", "title": "분기보고서 (2026.09)", "publishedOn": "2026-11-16"},
+    {"rceptNo": "20260814002448", "title": "반기보고서 (2026.06)", "publishedOn": "2026-08-14"}
+  ],
+  "keywords": ["GPUaaS", "AI 가속기"],
+  "recentIssues": ["분기보고서에 GPU·NPU·DPU를 한 플랫폼에서 통합 제공한다는 설명이 추가됐다."]
+}
+```
+
+Vue 화면은 사용자가 고른 공시와 최신·직전 정기보고서를 우선해 최대 3건까지 자동 선택한다. **공시 선택**으로 최대 20건을 담고, 선택 자료에서 채워진 키워드와 최근 이슈를 각각 수정할 수 있다. 서버는 공시 한 건당 14자리 접수번호, 300자 이내 제목과 날짜를 받는다. 키워드는 각 50자 이내 12개, 최근 이슈는 각 450자 이내 6건까지 입력한다. 공시 자동 선택은 Vue가 수행하므로 Swagger에서는 배열을 직접 보낸다.
+
+### 팀 DB에서 SOL 가이드 실행하기
+
+1. 2절의 `teamStart`로 DB 초기화를 마치고 `Ctrl+C`로 서버를 종료한다. 이 실행기는 `team-dev`만 지정하므로 개인 가이드 생성에는 아래 `bootRun`을 사용한다.
+2. 서버 실행 환경에 `DB_USER`, `DB_PASSWORD`, `JWT_SECRET_BASE64`(32바이트 이상 무작위 키의 Base64), `GMS_API_KEY`를 지정한다. 실기업의 공시를 확인하려면 `OPENDART_API_KEY`도 설정한다. 원본 저장 위치를 변경했다면 업로드 때와 같은 `GUIDE_STORAGE_ROOT`를 쓴다. 셸 또는 IDE의 환경 변수로 전달하고 비밀값을 명령 기록이나 저장소에 남기지 않는다.
+3. `backend`에서 아래 명령을 실행한다. 기본 팀 DB 포트가 다르면 URL도 바꾼다. macOS·Linux에서는 같은 변수들을 `export`하고 `./gradlew --console=plain bootRun`을 실행한다.
+
+```powershell
+$env:DB_URL = 'jdbc:mysql://127.0.0.1:3306/career_team_dev?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8'
+$env:SPRING_PROFILES_ACTIVE = 'team-dev,guide-api'
+$env:SERVER_PORT = '18196'
+$env:GMS_MODEL = 'gpt-6.1-sol'
+$env:AI_MODEL = 'gpt-6.1-sol'
+.\gradlew.bat --console=plain bootRun
+```
+
+4. 다시 로그인한다. 저장한 지원 건의 최신 `revision`과 **연결한 PDF 중 한 개**의 ID를 사용한다. `POST /api/v1/applications/{id}/guides/from-saved`의 본문은 `{"expectedRevision":1,"documentId":21}`에서 실제 값으로 교체한다. 연결 문서가 하나일 때만 ID를 생략할 수 있다.
+5. 응답에서 `verifiedDisclosures`와 `unverifiedDisclosureCount`를 확인한다. 서버는 선택한 접수번호를 해당 기업의 OpenDART 달력과 대조해 확인된 자료만 기업 근거로 사용한다. 입력한 키워드와 최근 이슈는 지원자의 관심사로 다룬다.
+6. 생성 요청은 신규·재사용 모두 201이다. 같은 입력의 성공본을 재사용하면 `generation.reused=true`다. `GET /api/v1/guides/{guideId}`로 직접 읽으면 추가 모델 호출이 없다.
+
+### 저장본 조회와 같은 자료로 다시 분석하기
+
+| 하려는 일 | Vue 화면 | API에서 확인할 내용 |
+| --- | --- | --- |
+| 처음 분석 | **AI가 분석할 PDF**를 고른 뒤 **AI 분석**을 누른다. [분석 중 화면](screens/177-guide-skeleton.jpg)에서 경과 시간과 입력 자료를 확인한다. | 위 4단계의 생성 요청을 사용한다. 새 결과에는 `guideId`가 부여된다. |
+| 이력 보기 | 상단 **내 지원 가이드**에서 지원 건과 회차를 선택하고 **저장된 분석 보기**를 누른다. [분석 이력](screens/180-guide-history.jpg)에서 다른 회차로도 이동할 수 있다. | `GET /api/v1/applications/{id}`의 `guides`에서 원하는 ID를 골라 `GET /api/v1/guides/{guideId}`로 읽는다. `applicationInput.postingText`는 그 회차의 공고 본문이다. |
+| 지원 내용 변경 | **지원 수정**으로 현재 저장된 직무·공고 본문·공시·문서를 복원한다. 입력을 바꾸고 **수정 저장**을 누른다. | 변경한 지원 버전과 이전 가이드의 `applicationRevision`을 비교한다. 이전 회차를 열어 공고가 원래 본문으로 표시되는지 확인한다. |
+| 같은 조건으로 재분석 | 현재 입력과 일치하는 분석에서 **다시 분석 → 크레딧 사용 후 다시 분석**을 누른다. 선택한 PDF와 지원 정보가 GMS로 다시 전달된다. | 생성 본문에 `"forceRegenerate": true`를 추가한다. 성공하면 같은 지원 버전에 새 가이드가 생기며 기존 ID도 조회할 수 있다. |
+
+**문장과 근거 확인**　`writingSuggestions`가 있으면 **자기소개서·이력서 문장 다듬기**에서 추천 문장과 수정 이유를 읽는다. 인용한 쪽의 PDF 원문을 대조하고, **원문 확인됨**이 표시될 때만 제공되는 **문장 복사**를 사용한다. 제안이 없는 기존 저장본도 그대로 조회할 수 있다. [가이드와 인용 확인](44-sol-guide.md)
+
+**동시 실행 주의**　중복 생성 요청은 같은 서버 안에서 합쳐진다. 여러 서버 사이에는 DB를 통한 요청 선점 처리가 없어 동시에 같은 요청을 보내면 크레딧이 중복 사용될 수 있다.
 
 ### 선택 실습 · 별도 통합 DB로 실행
 
@@ -136,7 +195,13 @@ macOS·Linux에서 JDK 21, Python 3.9 이상, `mysql`과 `mysqld`가 PATH에 있
 | HTTP 포트 충돌·Swagger 연결 실패 | 빈 `TEAM_HTTP_PORT`를 지정한다. 검증 직후 종료됐다면 `TEAM_SMOKE_ONLY`를 해제하고 재실행한다. |
 | 로그인 401·커서 400 | 기본 팀 실행은 재시작 때 서명 키를 새로 만든다. 다시 로그인하고 검색은 커서 없이 시작한다. |
 | 문서 404·PDF 원본 누락 | 회원과 문서 소유자가 같은지 확인한다. 기본 저장 경로는 `backend/local-data/documents`다. `GUIDE_STORAGE_ROOT`를 바꿨다면 업로드와 가이드 서버가 같은 원본 폴더를 사용해야 한다. |
+| 지원 건 수정 또는 분석 409 | 상세를 다시 읽고 변경 내용을 확인한 뒤 최신 `revision`으로 요청한다. |
+| 예전 결과에 공고가 보이지 않음 | 해당 분석의 지원 버전과 공고 입력 여부를 확인한다. 공고를 비운 직무 기준 분석에는 본문이 없다. |
+| 문장 제안에 원문 대조 필요 표시 | 분석 당시의 PDF와 인용 쪽을 확인한다. 원본을 읽지 못했거나 인용과 해당 쪽의 텍스트가 다르면 복사 버튼이 숨겨진다. |
+| `application_preparation_context` 테이블 누락 | 팀 DB라면 최신 `teamStart`로 마이그레이션한다. 직접 관리하는 DB라면 아래 SQL의 적용 순서를 확인한다. |
 | 기업 달력 422·503·502 | 422는 법인 고유번호 누락, 503은 키 설정, 502는 외부 조회 실패를 확인한다. 실패와 정상 응답의 빈 목록을 구분한다. |
-| 가이드 생성 경로가 안 보임 | `team-dev`에서는 저장본 조회가 가능하다. 새 가이드 생성은 `guide-api`로 실행한 서버의 Swagger에서 확인한다. |
+| 가이드 생성 경로가 안 보임 | 기본 `teamStart`에서는 저장본을 조회할 수 있다. 5절처럼 `team-dev,guide-api`로 실행한 서버의 Swagger에서 생성 경로를 확인한다. |
 
-첫 실행은 [TeamDatabase](../backend/dev/team/TeamDatabase.java)가 `db/001`~`009` 순서의 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, `dev/team/sample.sql`을 적용한다. 재실행할 때 `team_dev_migrations`의 완료 기록과 체크섬을 확인하므로 기존 데이터는 유지된다. 이 DB에 `db/schema.sql`을 별도로 실행하지 않는다. 암호·키·토큰·PDF와 로컬 설정 파일은 저장소나 화면 캡처에 넣지 않는다.
+첫 실행은 [TeamDatabase](../backend/dev/team/TeamDatabase.java)가 `db/001`~`009` 순서의 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, [db/c-application-context.sql](../backend/db/c-application-context.sql), `dev/team/sample.sql`을 적용한다. 재실행할 때 `team_dev_migrations`의 완료 기록과 체크섬을 확인하므로 기존 데이터는 유지된다. 이 DB에 `db/schema.sql`을 별도로 실행하지 않는다.
+
+팀 실행기와 별도로 관리하는 기존 DB는 `c-application-revisions.sql` 적용을 확인한 뒤 `application_preparation_context`가 없으면 `c-application-context.sql`을 한 번 적용한다. 이전 지원 건에 참고 자료 행이 없으면 빈 목록으로 복원한다. 암호·키·토큰·PDF와 로컬 설정 파일은 저장소나 화면 캡처에 넣지 않는다.
