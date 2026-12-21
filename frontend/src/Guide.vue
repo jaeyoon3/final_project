@@ -2,6 +2,7 @@
 import { computed, watch, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import {ArrowLeft, ArrowRight, BookOpen, ChevronDown, ExternalLink, FileText,
   MessagesSquare, PencilLine, X, Check, FolderOpen} from 'lucide-vue-next'
+import { applicationTime } from './updates.js'
 import GuidePage from './GuidePage.vue'
 import {matchingGuide,existingGuide,unchangedApplication} from './savedGuide.js'
 import FocusPanel from './FocusPanel.vue'
@@ -250,6 +251,7 @@ async function submit(showGuide,regenerate=false){
         <button class="icon" aria-label="닫기" @click="emit('close')"><X :size="20" /></button>
       </div>
 
+      <slot name="session" />
       <div ref="content" class="content" tabindex="-1" aria-labelledby="prepare-title">
         <form v-show="!result" id="guide-form" novalidate autocomplete="off" @submit.prevent="submit(!library)"
           :inert="saving||restoring" @input="error=notice=''">
@@ -258,7 +260,7 @@ async function submit(showGuide,regenerate=false){
             <select id="saved-application" :value="previous?.applicationId??''" :disabled="locked" @change="switchRecord">
               <option value="">새 지원 작성</option>
               <option v-for="row of history" :key="row.applicationId" :value="row.applicationId">
-                {{row.roleName}} · {{String(row.updatedAt).replace('T',' ').slice(0,16)}} · {{String(row.applicationId).slice(-4)}}
+                {{row.roleName}} · {{applicationTime(row.updatedAt)}} · {{String(row.applicationId).slice(-4)}}
               </option>
             </select>
           </div>

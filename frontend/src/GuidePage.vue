@@ -1,6 +1,7 @@
 <script setup>
 import {ref,onMounted,onBeforeUnmount,computed,watch,nextTick} from 'vue'
 import {ArrowLeft,RotateCw,ArrowUpRight,FileText,LoaderCircle,PencilLine,ScrollText} from 'lucide-vue-next'
+import {applicationTime} from './updates.js'
 import SolGuide from './SolGuide.vue'
 import {savedReferences} from './preparation.js'
 
@@ -46,7 +47,7 @@ onBeforeUnmount(()=>clearInterval(clock))
       <div class="tools" v-if="!pending">
         <select aria-label="분석 이력" v-if="guides.length>1" :value="ai?.guideId" :disabled="loading" @change="emit('read',Number($event.target.value))">
           <option v-for="(item,i) of guides" :key="item.guideId" :value="item.guideId">
-            {{i===0?'최신 · ':''}}{{guides.length-i}}차 분석 · {{String(item.createdAt).slice(0,10)}}
+            {{i===0?'최신 · ':''}}{{guides.length-i}}차 분석 · {{applicationTime(item.createdAt).slice(0,10)}}
           </option>
         </select>
         <button class="btn" :disabled="loading" @click="emit('edit')"><PencilLine :size="16"/>지원 수정</button>

@@ -10,7 +10,6 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -23,16 +22,16 @@ class GoogleAuthController {
     private final GoogleIdentityMapper identities;
     private final UserMapper users;
     private final PasswordEncoder passwords;
-    private final JwtEncoder tokens;
+    private final MemberSessions sessions;
 
     GoogleAuthController(GoogleIdentityVerifier google, GoogleChallenges challenges, GoogleIdentityMapper identities,
-                         UserMapper users, PasswordEncoder passwords, JwtEncoder tokens) {
+                         UserMapper users, PasswordEncoder passwords, MemberSessions sessions) {
         this.google = google;
         this.challenges = challenges;
         this.identities = identities;
         this.users = users;
         this.passwords = passwords;
-        this.tokens = tokens;
+        this.sessions = sessions;
     }
 
     record Config(String clientId) {}
@@ -74,7 +73,7 @@ class GoogleAuthController {
         if (owner == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "기존 계정에서 Google 계정을 먼저 연결해 주세요.");
         var user = users.findById(owner);
         if (user == null) throw GoogleIdentityVerifier.denied();
-        return AuthController.issueLogin(tokens, user);
+        return sessions.issue(user);
     }
 
     @PostMapping("/link")

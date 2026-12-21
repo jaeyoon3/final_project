@@ -2,20 +2,34 @@
 
 ## 확인한 범위
 
-**2026년 12월 21일, 통합 백엔드 39개 테스트 클래스에서 271건 모두 통과했다.** 실패·오류·건너뜀은 모두 0건이다. [TEAM-JJ 백엔드 커밋](https://github.com/jaeyoon3/final_project/commit/3e5b887a1214683885f0293040d2a7c4211caada)에서 JDK 21과 별도 MySQL 8.0.37 인스턴스의 빈 스키마 두 개를 사용해 `test compileTeamDevJava`를 한 번에 실행했다. Gradle의 테스트 시간은 50.948초였다. [클래스별 결과](test-results.md)에서 각 테스트의 건수와 시간을 확인할 수 있다.
+**2026년 12월 21일, 통합 백엔드 41개 테스트 클래스에서 276건 모두 통과했다.** 실패·오류·건너뜀은 모두 0건이다. TEAM-JJ 계정·마이페이지 작업본에서 JDK 21과 별도 MySQL 8.0.37 인스턴스의 빈 스키마 두 개를 사용해 `test compileTeamDevJava`를 한 번에 실행했다. Gradle의 테스트 시간은 54.168초였다. [클래스별 결과](test-results.md)에서 각 테스트의 건수와 시간을 확인할 수 있다.
 
-저장한 PDF와 복수 공시를 연결하고, 같은 지원 건에서 분석 결과를 다시 읽거나 새로 생성하는 과정을 검사했다. 문장 제안의 인용과 모의 자료 처리도 확인했다. 아래 표에는 수정 후 마지막 실행만 집계했다.
+기존 지원 가이드 검사에 로그인 만료·연장과 비밀번호 변경 검사 5건을 추가했다. 표에는 이번 백엔드 실행만 집계했다. 프론트엔드 142건과 공시 수집 도구 18건은 별도로 확인했다.
 
 | 구분 | 일반 테스트 | MySQL 전용 | 검증한 내용 |
 | --- | ---: | ---: | --- |
 | A 기업·공시 | 90 | 0 | 기업 검색과 커서, 날짜별 집계와 페이지 이동, 지분공시 제외, 원문 비교, 공통 해석 재사용, 선택한 접수번호와 근거 대조 |
-| B 인증·문서 | 14 | 0 | Google 로그인과 계정 연결 조건, 비밀번호 재설정, PDF 업로드, 소유자별 원본 조회와 저장 경로 검사 |
+| B 인증·문서 | 19 | 0 | 만료 시각과 연장, 비밀번호 변경·재설정, Google 로그인·연결 조건, PDF 업로드와 소유권·저장 경로 검사 |
 | C 지원 건·이력 | 12 | 0 | 지원 건 생성·수정·삭제, 공시·키워드·이슈 버전 관리, 동일 PDF 재사용, 분석 이력과 재분석, 입력 버전 대조 |
 | D 가이드 | 142 | 12 | PDF 원문 인용과 문장 제안 검증, 공시 근거와 개인 메모 구분, 입력별 재사용 기준, 모델 설정, 생성·저장·조회 오류 처리 |
 | 애플리케이션 기동 | 1 | 0 | 테스트 프로필에서 Spring 컨텍스트 로딩 |
-| **합계** | **259** | **12** | **271건** |
+| **합계** | **264** | **12** | **276건** |
 
-일반 테스트 259건은 단위 175건과 통합 84건이다. MySQL 전용 통합 12건을 더하면 통합 테스트는 총 96건이다. [Gradle 설정](../backend/build.gradle)에서 `test`는 두 그룹을 모두 실행한다. `unitTest`와 `integrationTest`의 결과를 다시 더하지 않는다.
+일반 테스트 264건은 단위 177건과 통합 87건이다. MySQL 전용 통합 12건을 더하면 통합 테스트는 총 99건이다. [Gradle 설정](../backend/build.gradle)에서 `test`는 두 그룹을 모두 실행한다. `unitTest`와 `integrationTest`의 결과를 다시 더하지 않는다.
+
+### 이번에 추가한 계정 검사
+
+[세션 API 통합 테스트 3건](../backend/src/test/java/com/ssafy/enterprise/auth/MemberSessionApiTest.java)은 MockMvc로 아래 동작을 확인했다.
+
+| 동작 | 검증한 결과 |
+| --- | --- |
+| 로그인과 연장 | 기본 수명은 3,600초다. `GET /api/users/me`를 반복해도 만료 시각이 바뀌지 않는다. `POST /api/auth/extend` 후 직전 토큰으로 조회·연장하면 401이며 같은 회원의 다른 세션은 유지된다. 로그아웃한 토큰도 연장할 수 없다. |
+| 만료 직후 연장 | 만료 시각이 막 지난 토큰으로 연장을 요청하면 401이다. |
+| 비밀번호 변경 | `PATCH /api/users/me/password`에서 현재 비밀번호 오류는 403, 짧거나 동일한 새 비밀번호와 UTF-8 72바이트 초과는 400이다. 성공하면 204를 반환하고 본인의 기존 토큰과 재설정 링크를 무효화한다. 다른 회원의 세션은 유지된다. |
+
+[세션 단위 테스트 2건](../backend/src/test/java/com/ssafy/enterprise/auth/MemberSessionsTest.java)은 설정한 만료 시간이 토큰과 응답에 일치하는지, 비밀번호 해시가 토큰에 포함되지 않는지 검사했다. 사용자 행 잠금을 기다리는 동안 인증이 무효화된 상황에서는 연장과 비밀번호 변경을 모두 거부했다. [계정 API와 설정](../backend/docs/session-and-profile.md)에서 요청 형식을 확인할 수 있다.
+
+### 함께 실행한 기존 검사
 
 - [보고서 업데이트](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureUpdateTests.java)는 같은 절의 추가·누락 문구를 양쪽 인용과 대조한다. 조직 수 변화는 주요 변화 개수에서 제외한다. 최신 변화가 3건 미만일 때 직전 비교로 부족분을 채우고, 이전 원문 조회가 실패해도 최신 결과를 보존하는지 확인했다.
 - [공시 AI 해석 12건](../backend/src/test/java/com/ssafy/enterprise/company/DisclosureInterpretationTests.java)은 로그인과 접수번호 검사, 서버 원문 인용, 전전 보고서 비교, 잘못된 근거 ID 거부, 동시 요청 처리와 사용자별 호출 제한을 확인한다. 기본 모델과 별도로 지정한 모델이 각자의 결과만 읽는지도 확인했다. 조회만 하거나 저장소 읽기에 실패하면 GMS를 호출하지 않는지 검사한다.
@@ -27,11 +41,11 @@
 - [응답 해석](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideAiResultParserTests.java)과 [참조 검증](../backend/src/test/java/com/ssafy/enterprise/guide/ai/GuideResultValidatorTests.java)은 알 수 없는 문장 종류, 수정 이유 누락, 잘못된 경험 ID와 다른 경험의 PDF 인용을 거부한다. [문장 검증 3건](../backend/src/test/java/com/ssafy/enterprise/guide/ai/WritingSuggestionVerifierTest.java)은 인용한 쪽의 실제 문구, 출처가 없는 수치와 단위, 첫 쪽의 모의 자료 표시가 다음 쪽에도 적용되는지 확인한다.
 - [MySQL 저장 7건](../backend/src/test/java/com/ssafy/enterprise/guide/persistence/GuidePersistenceMySqlTests.java)은 실제 JSON 컬럼, 완료 시각, 고유 ID, 생성 도중 지원 건 삭제 등을 확인한다. [가이드 HTTP 5건](../backend/src/test/java/com/ssafy/enterprise/guide/api/GuideApiIntegrationTests.java)은 임의 포트에서 Spring 서버를 띄우고 로컬 모의 AI 응답을 사용한다. 201 응답 후 저장 행을 대조하며, 잘못된 결과에는 502를 반환하고 저장하지 않는지 검사한다.
 
-### 수정 후 다시 검증한 항목
+### 이전 검증 기록 · 모의 자료의 1인칭 문장
 
-모의 포트폴리오에 근거한 “저는 응답 시간을 개선했습니다.”가 실제 지원자의 경험처럼 제안되는 사례에서 테스트가 실패했다. 한글 ‘저는’ 뒤의 단어 경계를 정규식이 인식하지 못했다. [문장 검사 코드](../backend/src/main/java/com/ssafy/enterprise/guide/ai/WritingSuggestionVerifier.java)에서 유니코드 단어 경계(`(?U)`)를 적용했다. 같은 테스트에서 모의 자료의 1인칭 주장과 수치가 담긴 문장을 제외하고 허용한 제안에는 `[가상 사례]`를 붙이는지 확인했다. 수정 후 전체 271건을 다시 실행해 모두 통과했다.
+모의 포트폴리오에 근거한 “저는 응답 시간을 개선했습니다.”가 실제 지원자의 경험처럼 제안되는 사례에서 테스트가 실패했다. 한글 ‘저는’ 뒤의 단어 경계를 정규식이 인식하지 못했다. [문장 검사 코드](../backend/src/main/java/com/ssafy/enterprise/guide/ai/WritingSuggestionVerifier.java)에서 유니코드 단어 경계(`(?U)`)를 적용했다. 같은 테스트에서 모의 자료의 1인칭 주장과 수치가 담긴 문장을 제외하고 허용한 제안에는 `[가상 사례]`를 붙이는지 확인했다. 수정 후 [TEAM-JJ 백엔드 커밋](https://github.com/jaeyoon3/final_project/commit/3e5b887a1214683885f0293040d2a7c4211caada)에서 당시 전체 271건을 다시 실행해 모두 통과했다. 이 사례는 이번 276건에도 포함된다.
 
-## LG CNS 지원 가이드 실제 생성
+## 이전 별도 검증 · LG CNS 지원 가이드 실제 생성
 
 LG CNS 공시를 사용한 두 지원 건에서 **GMS `gpt-6.1-sol`을 총 3회 호출했다.** 채용 공고와 2쪽짜리 포트폴리오는 실습용이다. 두 지원 건에 같은 PDF를 연결했다. 실제 요청과 아래의 Vue 점검은 백엔드 자동 테스트 건수에서 제외했다.
 
@@ -62,11 +76,35 @@ LG CNS 공시를 사용한 두 지원 건에서 **GMS `gpt-6.1-sol`을 총 3회 
 
 이 사례에서는 조회와 재사용으로 추가 생성이 발생하지 않았다. 실제 차감 크레딧이나 해석의 정확도는 측정하지 않았다.
 
-## Vue 개발본 별도 점검
+## 프론트엔드와 공시 수집 도구
 
-프로젝트의 [frontend/](../frontend/)에서 `npm test` 133건이 모두 통과했다. 실패·취소·건너뜀은 모두 0건이다. 같은 이름의 PDF를 바이트 단위로 대조하고, 계정을 바꾸면 이전 회원의 PDF 처리를 멈추는지 확인했다. 지원 건·버전·문서가 일치할 때만 저장한 분석을 다시 열고, 다른 문서나 다른 쪽에 있는 문구에는 원문 확인 표시를 붙이지 않는지도 검사했다.
+| 검사 | 확인한 결과 | 실행 시간 |
+| --- | --- | ---: |
+| `npm test` | 142건 통과, 실패·취소·건너뜀 0건 | 약 2.113초 |
+| `npm run build` | 일반 서비스 빌드 성공 | 7.41초 |
+| `npm run build:pages` | 정적 시연용 Pages 빌드 성공 | 6.47초 |
+| 공시 수집 도구 오프라인 테스트 | 18건 통과 | 0.064초 |
 
-`npm run build`와 `npm run build:pages`가 모두 성공했다. Pages 빌드는 정적 시연용이다.
+계정·마이페이지 변경 전에는 프론트엔드 133건이 통과했다. 이번에는 [계정 테스트](../frontend/tests/account.test.js)에 8건과 [한국 시간 변환](../frontend/tests/updates.test.js) 1건을 더했다. 모의 서버 응답과 시계를 사용해 다음 동작을 확인했다.
+
+- **복원과 연장**　같은 탭에서 새로고침하면 남은 시간을 유지한다. 직접 연장했을 때만 토큰을 교체한다. 교체 전후에 이전 토큰의 401 응답이 도착해도 유효한 새 로그인이 풀리지 않는다.
+- **요청 순서**　연장 중 중복 요청을 차단한다. 로그아웃이나 다른 회원 로그인 뒤에 도착한 이전 연장·비밀번호 변경 응답은 현재 계정을 바꾸지 않는다.
+- **내 정보 수정**　이름을 검증한 후 `PATCH /api/users/me`를 보내고 서버에서 프로필을 다시 읽는다. 현재 비밀번호가 틀리면 로그인을 유지하고, 변경에 성공하면 이 탭의 로그인 정보를 지운다.
+
+기존 검사에는 같은 이름의 PDF를 바이트 단위로 대조하고, 계정을 바꾸면 이전 회원의 PDF 처리를 멈추는 동작이 포함된다. 지원 건·버전·문서가 일치할 때만 저장한 분석을 다시 열고, 다른 문서나 다른 쪽의 문구에는 원문 확인 표시를 붙이지 않는지도 검사했다.
+
+공시 도구의 [과거 공시 11건](../frontend/tools/test_history.py)과 [OpenDART 보관 7건](../frontend/tools/test_opendart.py)은 별도 오프라인 실행 기록이다. 누락된 페이지와 실제 0건 구분, 접수번호 중복, 날짜·총계 불일치, 중간 실패 시 마지막 정상 보관본 보존을 확인했다. 외부 서버의 실시간 응답은 이 검사에서 사용하지 않았다.
+
+위 검사를 재현하려면 저장소 루트에서 다음 명령을 실행한다.
+
+```powershell
+Set-Location frontend
+npm ci
+npm test
+npm run build
+npm run build:pages
+python -m unittest discover -s tools
+```
 
 ## 자동 테스트 재현
 
@@ -81,7 +119,7 @@ Set-Location backend
 .\gradlew.bat --console=plain --rerun-tasks test compileTeamDevJava
 ```
 
-성공 기준은 **259건 통과, 12건 건너뜀**이다. `compileTeamDevJava`는 팀 실행용 소스의 컴파일만 확인한다. 서버와 샘플 데이터 검사는 아래 `teamStart` 절차에서 진행한다.
+성공 기준은 **264건 통과, 12건 건너뜀**이다. `compileTeamDevJava`는 팀 실행용 소스의 컴파일만 확인한다. 서버와 샘플 데이터 검사는 아래 `teamStart` 절차에서 진행한다.
 
 ### 2. MySQL 전용 12건까지 확인
 
@@ -112,7 +150,7 @@ $env:JWT_SECRET_BASE64 = [Convert]::ToBase64String($key)
 .\gradlew.bat --no-daemon --no-build-cache --rerun-tasks --console=plain test compileTeamDevJava
 ```
 
-전체 실행은 `build/reports/tests/test/index.html`과 `build/test-results/test/TEST-*.xml`에서 **271건, 실패·오류·건너뜀 각 0건**을 확인한다. `BUILD SUCCESSFUL`만으로는 MySQL 검사 실행 여부를 알 수 없다. 두 클래스만 재검사할 때는 같은 환경에서 다음 명령을 실행하고 `integrationTest` 결과에서 7건과 5건을 확인한다.
+전체 실행은 `build/reports/tests/test/index.html`과 `build/test-results/test/TEST-*.xml`에서 **276건, 실패·오류·건너뜀 각 0건**을 확인한다. `BUILD SUCCESSFUL`만으로는 MySQL 검사 실행 여부를 알 수 없다. 두 클래스만 재검사할 때는 같은 환경에서 다음 명령을 실행하고 `integrationTest` 결과에서 7건과 5건을 확인한다.
 
 ```powershell
 .\gradlew.bat integrationTest --rerun-tasks --tests '*GuidePersistenceMySqlTests' --tests '*GuideApiIntegrationTests'
@@ -120,7 +158,7 @@ $env:JWT_SECRET_BASE64 = [Convert]::ToBase64String($key)
 
 ## 통합 당시 별도 실행한 시나리오
 
-다음 두 점검은 A·B·C·D 통합 당시에 성공했다. 이후 A의 지분공시 제외 처리 등이 변경됐다. 아래 점검은 JUnit 271건의 집계에서 제외했다.
+다음 두 점검은 A·B·C·D 통합 당시에 성공했다. 이후 A의 지분공시 제외 처리 등이 변경됐다. 아래 점검은 JUnit 276건의 집계에서 제외했다.
 
 ### 팀 서버를 같은 DB에서 두 번 실행
 

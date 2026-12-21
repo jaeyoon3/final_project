@@ -1,10 +1,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CircleUserRound, LogOut, X } from 'lucide-vue-next'
+import { CircleUserRound, X } from 'lucide-vue-next'
 import { AccountError, canAuthenticate, createAccountSession } from './account.js'
 import GoogleAccess from './GoogleAccess.vue'
 
-const emit = defineEmits(['identity','resume'])
+const emit = defineEmits(['identity','resume','profile'])
 const preparation=ref(null)
 const available = canAuthenticate()
 const dialog = ref(null)
@@ -14,6 +14,24 @@ const passwordInput = ref(null)
 const email = ref('')
 const name = ref('')
 const user = ref(null)
+const expiresAt=ref(null), remaining=ref(0), feedback=ref('')
+let countdown, dismiss
+function updateClock() {
+  clearTimeout(countdown)
+  const ms=Math.max(0,(expiresAt.value || 0)-Date.now())
+  remaining.value=Math.ceil(ms/60000)
+  if(ms>0)countdown=setTimeout(updateClock,ms%60000||60000)
+}
+function flash(message){
+  feedback.value=message
+  clearTimeout(dismiss)
+  dismiss=setTimeout(()=>{feedback.value=''},4200)
+}
+watch(expiresAt,updateClock)
+watch(user,value=>{
+  expiresAt.value=value?session.expiresAt:null
+  if(!value) feedback.value=''
+},{flush:'sync'})
 watch(() => user.value?.userId, () => { googleActive.value = false }, { flush: 'sync' })
 watch(() => user.value?.userId ?? null, id => emit('identity', id), { flush: 'sync' })
 const signup = ref(false)
@@ -22,10 +40,11 @@ const restoring = ref(false)
 const retryRestore = ref(false)
 const error = ref('')
 const notice = ref('')
-const title = computed(() => user.value ? '내 계정' : restoring.value || retryRestore.value ? '로그인 확인' : signup.value ? '회원가입' : '로그인')
+const title = computed(() => user.value ? 'Google 계정 연결' : restoring.value || retryRestore.value ? '로그인 확인' : signup.value ? '회원가입' : '로그인')
 const session = createAccountSession(() => {
   user.value = null
   retryRestore.value = false
+  if(!dialog.value?.open)flash('로그인이 만료됐어요. 다시 로그인해 주세요.')
   error.value = '로그인이 만료됐습니다. 다시 로그인해 주세요.'
 })
 let controller
@@ -42,12 +61,31 @@ function open() {
   if (user.value) run('me')
 }
 
+function showProfile(){
+  emit('profile')
+  run('me')
+}
+
 function requestPreparation(company){
   preparation.value={id:company.companyId,name:company.name}
   open()
 }
 
-defineExpose({open, requestPreparation, library:session.library, interpretChanges:session.interpretChanges})
+async function updateName(name,signal) {
+  const profile=await session.changeName(name,signal)
+  user.value=profile
+  return profile
+}
+async function changePassword(currentPassword,newPassword,signal) {
+  await session.changePassword(currentPassword,newPassword,signal)
+  user.value=null
+  switchForm(false)
+  await nextTick()
+  notice.value='비밀번호가 변경됐어요. 새 비밀번호로 로그인해 주세요.'
+  open()
+}
+defineExpose({open, requestPreparation, user, expiresAt, remaining, feedback, busy, updateName, changePassword,
+  extend:()=>run('extend'), logout:()=>run('logout'), library:session.library, interpretChanges:session.interpretChanges})
 
 function toggleGoogle(active) {
   googleActive.value = active
@@ -56,6 +94,7 @@ function toggleGoogle(active) {
 
 function signedIn(profile) {
   user.value = profile
+  if (!session.persisted) flash('브라우저에서 저장을 차단해 새로고침하면 다시 로그인해야 해요.')
   const intent=preparation.value
   close()
   if(intent)emit('resume',intent.id)
@@ -67,7 +106,7 @@ function linked() {
 
 function close() {
   // Restoring the tab and explicit logout run independently of this dialog.
-  if (!['logout','restore'].includes(controller?.action)) controller?.abort()
+  if (!['logout','restore','extend'].includes(controller?.action)) controller?.abort()
   preparation.value=null
   opened.value = googleActive.value = false
   dialog.value.close()
@@ -89,11 +128,14 @@ async function run(action) {
       user.value = await session.restore(signal)
       if(preparation.value && user.value && dialog.value?.open)signedIn(user.value)
       retryRestore.value = false
+    } else if (action === 'extend') {
+      expiresAt.value=await session.extend(signal)
+      flash(session.persisted ? '로그인 시간을 연장했어요.' : '연장했지만 브라우저에서 저장을 차단해 새로고침하면 다시 로그인해야 해요.')
     } else if (action === 'logout') {
       user.value = null
       retryRestore.value = false
       await session.logout(signal)
-      if (!dialog.value?.open) return
+      if (!dialog.value?.open) { flash('로그아웃했어요.');return }
       notice.value = '로그아웃했습니다.'
     } else if (action === 'me') {
       user.value = await session.me(signal)
@@ -110,7 +152,15 @@ async function run(action) {
       retryRestore.value = session.persisted
       if (retryRestore.value) return
     }
-    if (!dialog.value?.open) return
+    if (!dialog.value?.open) {
+      if(action==='extend' && user.value){
+        flash('로그인을 연장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.')
+        // A timeout can occur after the server has already revoked the old token.
+        nextTick(()=>{if(user.value)run('me')})
+      }
+      if(action==='logout')flash('기기에서 로그아웃했어요. 서버 연결을 확인해 주세요.')
+      return
+    }
     error.value = action === 'logout'
       ? '이 탭에서는 로그아웃했지만 계정 연결 상태를 확인하지 못했습니다.'
       : err instanceof AccountError ? err.message : '계정 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.'
@@ -127,20 +177,27 @@ async function run(action) {
   }
 }
 
-onMounted(() => run('restore'))
+onMounted(() => {document.addEventListener('visibilitychange',updateClock);run('restore')})
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange',updateClock)
+  clearTimeout(countdown)
+  clearTimeout(dismiss)
   controller?.abort()
   session.dispose()
 })
 </script>
 
 <template>
-  <button class="account-trigger" :class="{ signed: user }" aria-haspopup="dialog"
-    :aria-label="user ? user.name + ' 내 계정' : restoring || retryRestore ? '로그인 확인' : '로그인'" @click="open">
+  <button class="account-trigger" :class="{ signed: user }" :aria-haspopup="user?undefined:'dialog'"
+    :aria-label="user ? user.name + ' 마이페이지' : restoring || retryRestore ? '로그인 확인' : '로그인'" @click="user ? showProfile() : open()">
     <CircleUserRound :size="19" aria-hidden="true" />
     <span>{{ user?.name || (restoring ? '확인 중…' : retryRestore ? '로그인 확인' : '로그인') }}</span>
   </button>
   <Teleport to="body">
+    <div class="session-banner" v-if="feedback || (user && remaining>0 && remaining<=5)" role="status">
+      <template v-if="feedback">{{feedback}}</template>
+      <template v-else>로그인 만료까지 {{remaining}}분 <button type="button" :disabled="busy" @click="run('extend')">시간 연장</button></template>
+    </div>
     <dialog ref="dialog" aria-labelledby="account-title" @cancel.prevent="close" @click.self="close" @keydown.stop>
       <div class="box">
         <div class="heading">
@@ -163,12 +220,6 @@ onBeforeUnmount(() => {
           <div v-else-if="user" class="profile">
             <strong>{{ user.name }}</strong>
             <p>{{ user.email }}</p>
-            <p v-if="!googleActive" class="hint">{{ busy ? '계정 확인 중…' : session.persisted
-              ? '로그인 후 최대 30분 동안 이 탭에서 새로고침해도 유지됩니다.'
-              : '브라우저 저장소를 사용할 수 없어 새로고침하면 로그아웃됩니다.' }}</p>
-            <button v-if="!googleActive" class="action" :disabled="busy" @click="run('logout')">
-              <LogOut :size="16" /> 로그아웃
-            </button>
           </div>
           <form v-else-if="!googleActive" autocomplete="off" @submit.prevent="run('submit')">
             <label v-if="signup">이름
@@ -182,7 +233,6 @@ onBeforeUnmount(() => {
               <input ref="passwordInput" type="password" autocomplete="off" :minlength="signup ? 8 : 1"
                 :placeholder="signup ? '8자 이상 입력해 주세요' : '비밀번호 입력'" required :disabled="busy" />
             </label>
-            <p class="hint">로그인은 이 탭에서 최대 30분간 유지됩니다.</p>
             <button class="action" :disabled="busy">{{ busy ? '처리 중…' : title }}</button>
             <button type="button" class="switch-form" :disabled="busy" @click="switchForm(!signup)">
               {{ signup ? '이미 계정이 있어요' : '처음 방문하셨나요?' }}
@@ -198,6 +248,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.session-banner{position:fixed;z-index:20;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel);color:var(--ink);padding:12px 17px;border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 24px #0002;font-size:14px;width:max-content;max-width:92vw}
+.session-banner button{color:var(--accent);font-weight:700;margin-left:12px}
 .account-trigger { display: flex; flex: none; align-items: center; gap: 6px; min-height: 34px; font-size: 14px; font-weight: 600; }
 .account-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 76px; }
 .signed, .switch-form strong { color: var(--accent); }

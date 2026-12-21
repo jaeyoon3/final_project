@@ -11,7 +11,7 @@ class SessionExpired extends AccountError {}
 
 const scope = import.meta.env?.VITE_STORAGE_SCOPE || (import.meta.env?.DEV ? 'dev' : 'service')
 const sessionKey = 'forest-session-v1-' + scope
-const maxLifetime = 30 * 60 * 1000
+const maxLifetime = 60 * 60 * 1000
 
 function removeSaved() {
   if (!canAuthenticate()) return
@@ -45,6 +45,20 @@ function validSession(accessToken, expiresAt) {
   return expiresAt > now ? { accessToken, expiresAt } : null
 }
 
+// Older servers only provide expiresIn. An absolute server deadline, when
+// present, can only shorten the local timer, including on tab restoration.
+function deadline(limit, expiresAt) {
+  if (expiresAt === undefined) return limit
+  return typeof expiresAt === 'string' ? Math.min(limit, Date.parse(expiresAt)) : NaN
+}
+
+function issuedSession(response) {
+  if (response?.tokenType !== 'Bearer' || !Number.isInteger(response.expiresIn) ||
+      response.expiresIn <= 0 || response.expiresIn * 1000 > maxLifetime) return null
+  const limit = Date.now() + response.expiresIn * 1000
+  return validSession(response.accessToken, deadline(limit, response.expiresAt))
+}
+
 function readSaved() {
   if (!canAuthenticate()) return null
   try {
@@ -58,7 +72,7 @@ function readSaved() {
   return null
 }
 
-async function request(path, status, { body, token, signal, onError } = {}) {
+async function request(path, status, { method = 'POST', body, token, signal, onError } = {}) {
   if (!canAuthenticate()) throw new AccountError('웹 서버에서 접속한 뒤 이용해 주세요.')
   const headers = { Accept: 'application/json' }
   const googleLink = path === 'auth/google/link'
@@ -66,7 +80,7 @@ async function request(path, status, { body, token, signal, onError } = {}) {
   if (body) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = 'Bearer ' + token
   const response = await fetch('/api/' + path, {
-    method: path === 'users/me' ? 'GET' : 'POST',
+    method,
     mode: 'same-origin', redirect: 'error', cache: 'no-store', credentials: googleLink ? 'same-origin' : 'omit',
     headers, signal, body: body && JSON.stringify(body),
   })
@@ -74,6 +88,8 @@ async function request(path, status, { body, token, signal, onError } = {}) {
     if (response.status !== 401 && onError) throw onError(response.status)
     if (googleLink && response.status === 409) throw new AccountError('이미 연결된 계정입니다.')
     if (googleLink && response.status === 400) throw new AccountError('Google 계정과 비밀번호를 확인해 주세요.')
+    if (path === 'users/me/password' && response.status === 403) throw new AccountError('현재 비밀번호를 확인해 주세요.')
+    if (path === 'users/me/password' && response.status === 400) throw new AccountError('새 비밀번호를 확인해 주세요.')
     if (response.status === 409) throw new AccountError('이미 가입한 이메일입니다. 로그인해 주세요.')
     if (response.status === 400) throw new AccountError('입력한 회원 정보를 확인해 주세요.')
     if (response.status === 401) {
@@ -88,11 +104,15 @@ async function request(path, status, { body, token, signal, onError } = {}) {
 
 function credentials(email, password, signup = false) {
   if (!email.trim() || !password.trim()) throw new AccountError('이메일과 비밀번호를 입력해 주세요.')
-  if (signup && password.length < 8) throw new AccountError('비밀번호는 8자 이상 입력해 주세요.')
+  validatePassword(password, signup)
+  return { email: email.trim(), password }
+}
+
+function validatePassword(password, creating) {
+  if (creating && password.length < 8) throw new AccountError('비밀번호는 8자 이상 입력해 주세요.')
   if (new TextEncoder().encode(password).length > 72) {
     throw new AccountError('비밀번호가 너무 깁니다. 72바이트 이내로 줄여 주세요.')
   }
-  return { email: email.trim(), password }
 }
 
 export function createAccountSession(onExpire = () => {}) {
@@ -101,11 +121,14 @@ export function createAccountSession(onExpire = () => {}) {
   let persisted = false
   let generation = 0
   let expiry
+  let editing = null
+  let profileVersion = 0
 
   // Unmounting the UI cancels outstanding work without logging out on reload.
   function dispose() {
     generation++
     clearTimeout(expiry)
+    editing = null
     current = null
     verified = persisted = false
   }
@@ -115,17 +138,39 @@ export function createAccountSession(onExpire = () => {}) {
     removeSaved()
   }
 
-  function expire(session) {
-    if (session !== current) return
+  function expire(session, token = session.accessToken) {
+    if (session !== current || token !== session.accessToken) return
     clear()
     onExpire()
+  }
+
+  function rejectedToken(session, token) {
+    // A parallel request may observe server-side revocation just before the
+    // extension response arrives. Never postpone the actual expiry timer.
+    if (token !== session.accessToken) return
+    if (editing?.session === session && editing.renewing && session.expiresAt > Date.now()) {
+      editing.rejected = token
+    } else {
+      expire(session, token)
+    }
+  }
+
+  function scheduleExpiry(session) {
+    clearTimeout(expiry)
+    const token = session.accessToken
+    expiry = setTimeout(() => expire(session, token), session.expiresAt - Date.now())
+  }
+
+  function persist(session) {
+    persisted = save(session)
+    if (!persisted) removeSaved()
   }
 
   function begin(session, restored) {
     dispose()
     current = session
     persisted = restored
-    expiry = setTimeout(() => expire(session), session.expiresAt - Date.now())
+    scheduleExpiry(session)
   }
 
   async function signup(email, password, name, signal) {
@@ -135,19 +180,29 @@ export function createAccountSession(onExpire = () => {}) {
   }
 
   async function verify(session, signal) {
+    const token = session.accessToken
+    const version = profileVersion
     try {
-      const profile = await request('users/me', 200, { token: session.accessToken, signal })
+      const profile = await request('users/me', 200, { method: 'GET', token, signal })
       signal?.throwIfAborted()
       if (current !== session || session.expiresAt <= Date.now()) throw new SessionExpired('다시 로그인해 주세요.')
+      if (version !== profileVersion || token !== session.accessToken) throw new AccountError('회원 정보가 변경됐습니다. 다시 확인해 주세요.')
       if (!Number.isSafeInteger(profile?.userId) || profile.userId <= 0 ||
           typeof profile.email !== 'string' || !profile.email.trim() ||
           typeof profile.name !== 'string' || !profile.name.trim()) {
         throw new AccountError('회원 정보를 확인할 수 없습니다.')
       }
+      const expiresAt = deadline(session.expiresAt, profile.expiresAt)
+      if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) throw new SessionExpired('다시 로그인해 주세요.')
+      if (expiresAt < session.expiresAt) {
+        session.expiresAt = expiresAt
+        scheduleExpiry(session)
+        if (persisted) persist(session)
+      }
       verified = true
       return { userId: profile.userId, email: profile.email, name: profile.name }
     } catch (error) {
-      if (error instanceof SessionExpired || session.expiresAt <= Date.now()) expire(session)
+      if (error instanceof SessionExpired || session.expiresAt <= Date.now()) rejectedToken(session, token)
       throw error
     }
   }
@@ -165,22 +220,78 @@ export function createAccountSession(onExpire = () => {}) {
     return verify(activeSession(), signal)
   }
 
-  // Keep the verified bearer inside this session. Only filing IDs go over the wire.
-  async function interpretChanges(selection, signal) {
+  // An extension rotates the bearer within the same verified account. A late
+  // 401 for the retired token must not sign out the newly extended session.
+  async function authorized(operation, signal) {
     const session = activeSession()
+    const token = session.accessToken
     signal?.throwIfAborted()
     try {
-      const result = await request(interpretationPath(selection), 200, {
-        token: session.accessToken, signal,
-        onError: status => Object.assign(new Error('공시 해석 요청에 실패했습니다.'), {status}),
-      })
+      const result = await operation(token)
       signal?.throwIfAborted()
       if (session !== current || session.expiresAt <= Date.now()) throw new SessionExpired('다시 로그인해 주세요.')
       return result
     } catch (error) {
-      if (error instanceof SessionExpired || session.expiresAt <= Date.now()) expire(session)
+      if (error instanceof SessionExpired || error?.status === 401 || session.expiresAt <= Date.now()) rejectedToken(session, token)
       throw error
     }
+  }
+
+  function interpretChanges(selection, signal) {
+    return authorized(token => request(interpretationPath(selection), 200, {
+      token, signal,
+      onError: status => Object.assign(new Error('공시 해석 요청에 실패했습니다.'), {status}),
+    }), signal)
+  }
+
+  async function edit(path, body, signal, apply) {
+    const session = activeSession()
+    if (editing?.session === session) throw new AccountError('계정 변경을 처리 중입니다. 잠시 후 다시 시도해 주세요.')
+    const renewing = path === 'auth/extend'
+    const change = { session, renewing }
+    editing = change
+    try {
+      const result = await authorized(token => request(path, renewing ? 200 : 204, {
+        method: renewing ? 'POST' : 'PATCH', body, token, signal,
+      }), signal)
+      signal?.throwIfAborted()
+      if (session !== current) throw new AccountError('계정 변경 요청이 취소됐습니다.')
+      return await apply(session, result)
+    } finally {
+      if (editing === change) editing = null
+      if (change.rejected) expire(session, change.rejected)
+    }
+  }
+
+  function extend(signal) {
+    return edit('auth/extend', undefined, signal, (session, response) => {
+      const renewed = issuedSession(response)
+      if (!renewed) {
+        expire(session)
+        throw new AccountError('로그인 연장 정보를 확인할 수 없습니다. 다시 로그인해 주세요.')
+      }
+      Object.assign(session, renewed)
+      scheduleExpiry(session)
+      persist(session)
+      return session.expiresAt
+    })
+  }
+
+  async function changeName(name, signal) {
+    const trimmed = name.trim()
+    if (!trimmed || trimmed.length > 50) throw new AccountError('이름은 1~50자로 입력해 주세요.')
+    return edit('users/me', { name: trimmed }, signal, session => {
+      profileVersion++
+      return verify(session, signal)
+    })
+  }
+
+  async function changePassword(currentPassword, newPassword, signal) {
+    if (!currentPassword.trim() || !newPassword.trim()) throw new AccountError('현재 비밀번호와 새 비밀번호를 입력해 주세요.')
+    validatePassword(currentPassword, false)
+    validatePassword(newPassword, true)
+    if (currentPassword === newPassword) throw new AccountError('현재 비밀번호와 다른 새 비밀번호를 입력해 주세요.')
+    return edit('users/me/password', { currentPassword, newPassword }, signal, clear)
   }
 
   async function restore(signal) {
@@ -200,15 +311,14 @@ export function createAccountSession(onExpire = () => {}) {
     const response = await getToken()
     signal?.throwIfAborted()
     if (generation !== attempt) throw new AccountError('로그인 요청이 취소됐습니다.')
-    const session = response?.tokenType === 'Bearer' && Number.isInteger(response.expiresIn)
-      && validSession(response.accessToken, Date.now() + response.expiresIn * 1000)
+    const session = issuedSession(response)
     if (!session) throw new AccountError('로그인 정보를 확인할 수 없습니다.')
     begin(session, false)
     try {
       const profile = await verify(session, signal)
       signal?.throwIfAborted()
       if (current !== session) throw new AccountError('로그인 요청이 취소됐습니다.')
-      persisted = save(session)
+      persist(session)
       return profile
     } catch (error) {
       if (current === session) clear()
@@ -251,20 +361,10 @@ export function createAccountSession(onExpire = () => {}) {
     if (token) await request('auth/logout', 204, { token, signal })
   }
 
-  const library=applicationLibrary(async (operation,signal)=>{
-    const session=activeSession()
-    signal?.throwIfAborted()
-    try {
-      const result=await operation(session.accessToken)
-      signal?.throwIfAborted()
-      if(session!==current || session.expiresAt<=Date.now())throw new SessionExpired('다시 로그인해 주세요.')
-      return result
-    }catch(error){
-      if(error.status===401 || session.expiresAt<=Date.now())expire(session)
-      throw error
-    }
-  })
+  const library = applicationLibrary(authorized)
 
   return { library, signup, login, acceptLogin, linkGoogle, restore, me, interpretChanges, logout, clear, dispose,
+    extend, changeName, changePassword,
+    get expiresAt() { return verified && current?.expiresAt > Date.now() ? current.expiresAt : null },
     get persisted() { return persisted } }
 }

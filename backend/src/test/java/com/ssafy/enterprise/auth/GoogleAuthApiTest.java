@@ -88,7 +88,7 @@ class GoogleAuthApiTest {
                 .andExpect(status().isConflict());
         var login = exchange("", null);
         var response = mvc.perform(login).andExpect(status().isOk()).andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(1800)).andReturn().getResponse();
+                .andExpect(jsonPath("$.expiresIn").value(3600)).andReturn().getResponse();
         mvc.perform(login).andExpect(status().isUnauthorized());
         var bearer = "Bearer " + json.readTree(response.getContentAsByteArray()).get("accessToken").asString();
         mvc.perform(get("/api/users/me").header("Authorization", bearer))

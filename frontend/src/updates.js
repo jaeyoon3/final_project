@@ -17,6 +17,18 @@ export function formatChecked(iso) {
   return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))
 }
 
+const seoulTime = new Intl.DateTimeFormat('sv-SE', {
+  timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+})
+
+// MySQL session and LocalDateTime values are UTC. Keep explicit offsets from guide responses.
+export function applicationTime(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return ''
+  const date = new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(value) ? value : value + 'Z')
+  return Number.isFinite(date.getTime()) ? seoulTime.format(date).replaceAll('-', '.') : ''
+}
+
 function verifiedPair(response, reports) {
   const [a,b] = [response.current,response.previous]
   if (!a || !b || a.rceptNo===b.rceptNo || !reports.length ||

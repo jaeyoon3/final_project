@@ -12,6 +12,7 @@ import CompanySearch from './CompanySearch.vue'
 import FilingDialog from './FilingDialog.vue'
 import Activity from './Activity.vue'
 import Market from './Market.vue'
+import MyPage from './MyPage.vue'
 import MyApplications from './MyApplications.vue'
 import Guide from './Guide.vue'
 import Account from './Account.vue'
@@ -33,6 +34,14 @@ const dark=ref(saved(darkKey,false))
 const company=ref(samples[0]??null), detail=ref(null)
 const account=ref(null)
 const accountMenu=ref(null)
+const myPage=ref(false)
+function openProfile(){
+  if(!account.value)return
+  modal.value=''
+  myPage.value=true
+  window.scrollTo({top:0,behavior:'instant'})
+}
+watch(account,()=>{myPage.value=false})
 const guidePage=ref(false),opening=ref(null)
 const guestFavorites=ref([])
 const favorites=ref([])
@@ -162,6 +171,7 @@ function toggleTheme(){
   })
 }
 function home(){
+  myPage.value=false
   window.scrollTo({top:0,behavior:'instant'})
   clearCalendar()
   controller?.abort()
@@ -182,6 +192,7 @@ watch(dark,v=>{ document.documentElement.classList.toggle('dark',v);persist(dark
 let controller
 async function load(next,nextMode,refresh=false){
   if(nextMode!==mode)return
+  myPage.value=false
   modal.value=''
   controller?.abort()
   const req=controller=new AbortController()
@@ -259,14 +270,17 @@ onUnmounted(()=>{controller?.abort();calendarRequest?.abort();window.removeEvent
 <template>
   <header><div class="shell top">
     <button class="brand" @click="home" aria-label="커리어숲 홈"><span class="logo"><i v-for="i in 9" :key="i"></i></span>커리어숲</button>
-    <button :class="guidePage?'explore-link':'navon'" @click="modal='search'">기업 탐색</button>
+    <button :class="guidePage||myPage?'explore-link':'navon'" @click="modal='search'">기업 탐색</button>
     <button class="navfav" @click="modal='favorites'" aria-label="관심 기업"><Star :size="19"/><span>관심 기업</span><b v-if="favorites.length">{{favorites.length}}</b></button>
     <button v-if="account&&!demo&&!sample" class="my-guides" :class="guidePage?'navon':'navfav'" aria-label="내 지원 가이드" @click="modal='library'"><BriefcaseBusiness :size="18"/><span>내 지원 가이드</span></button>
     <button class="searchbox" @click="modal='search'" aria-label="기업 검색"><Search :size="18"/><span>기업명 검색</span><kbd>/</kbd></button>
     <button class="icon" @click="toggleTheme" :aria-label="dark?'밝은 화면':'어두운 화면'"><Sun v-if="dark" :size="19"/><Moon v-else :size="19"/></button>
-    <Account v-if="!demo" ref="accountMenu" @identity="account=$event" @resume="resumePreparation" />
+    <Account v-if="!demo" ref="accountMenu" @identity="account=$event" @profile="openProfile" @resume="resumePreparation" />
   </div></header>
-  <main v-if="!company" class="shell">
+  <MyPage v-if="!demo && myPage && account && accountMenu?.user" :user="accountMenu.user" :library="accountMenu.library"
+    :account-menu="accountMenu" :expires-at="accountMenu.expiresAt" :busy="accountMenu.busy" @open="openApplication"
+    @extend="accountMenu.extend()" @logout="accountMenu.logout()" @home="home" @google="accountMenu.open()"/>
+  <main v-else-if="!company" class="shell">
     <section class="welcome">
       <h1>어느 기업에 지원하시나요?</h1>
       <p>기업 공시와 내 포트폴리오를 연결해 자기소개서와 면접을 준비하세요.</p>
@@ -369,10 +383,21 @@ onUnmounted(()=>{controller?.abort();calendarRequest?.abort();window.removeEvent
   <MyApplications v-if="!demo&&account&&modal==='library'" :key="account" :library="accountMenu.library" @open="openApplication" @close="modal=''"/>
   <Guide v-if="modal==='guide' && (demo || sample || account)" :key="company.companyId+'-'+account"
     :opening="opening" @page="guidePage=$event" :company-id="company.companyId" :year="year" :library="demo||sample?null:accountMenu.library"
-    :comparison="comparison" :interpretation="interpretation" :loading="calendarBusy" :rows="rows" :initial="initial" :name="company.name" @close="leaveGuide"/>
+    :comparison="comparison" :interpretation="interpretation" :loading="calendarBusy" :rows="rows" :initial="initial" :name="company.name" @close="leaveGuide">
+    <template v-if="!demo && account && accountMenu" #session>
+      <div class="renew" role="status" v-if="accountMenu.feedback || (accountMenu.remaining>0 && accountMenu.remaining<=5)">
+        <template v-if="accountMenu.feedback">{{accountMenu.feedback}}</template>
+        <template v-else>로그인 만료까지 {{accountMenu.remaining}}분
+          <button type="button" :disabled="accountMenu.busy" @click="accountMenu.extend()">시간 연장</button>
+        </template>
+      </div>
+    </template>
+  </Guide>
 </template>
 
 <style scoped>
+.renew{padding:8px var(--pad);border-bottom:1px solid var(--line);color:var(--ink)}
+.renew button{color:var(--accent);font-weight:700;margin-inline-start:12px;min-height:32px}
 .my-guides svg{display:none}
 .explore-link{color:var(--muted);font-weight:630}
 @media(max-width:760px){.shell .explore-link{display:none}}

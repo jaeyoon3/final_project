@@ -2,11 +2,11 @@
 
 지원자가 올린 PDF의 경험을 지원 기업의 공시와 연결해 자기소개서 소재와 면접 질문을 찾는 취업 지원 플랫폼입니다. 예를 들어 삼성전자 보고서에서 **서버 SSD가 개발에서 양산으로 바뀐 근거**를 찾고, 지원자가 직접 개선한 API의 응답시간을 어떤 측정 조건과 함께 설명할지 준비합니다.
 
-[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 271건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
+[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 276건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
 
 | 통합 백엔드 | 검증 환경 | 최근 실행 결과 |
 | --- | --- | --- |
-| [`3e5b887`](https://github.com/jaeyoon3/final_project/commit/3e5b887a1214683885f0293040d2a7c4211caada) · 2026-12-21 | JDK 21 · Spring Boot · MyBatis · MySQL 8.0.37 | **271/271 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
+| [TEAM-JJ · 인증·마이페이지 검증](docs/verification.md) · 2026-12-21 | JDK 21 · Spring Boot · MyBatis · MySQL 8.0.37 | **276/276 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
 
 ## TEAM-JJ에서 시작하기
 
@@ -20,7 +20,7 @@
 
 처음 받는 경우 아래의 복제 명령부터 실행하세요. 실제 OpenDART와 GMS를 연결하려면 [서버 프로필과 키 설정](docs/quickstart.md#5-실제-데이터와-ai가-필요한-경우)을 따릅니다. 모의 PDF는 [자기소개서](frontend/public/examples/cover-letter.pdf)와 [포트폴리오](frontend/public/examples/portfolio.pdf)를 사용하세요.
 
-웹 화면의 자동 테스트 133건과 수집 도구 테스트 18건을 통과했고 일반 빌드와 Pages 빌드를 확인했습니다. [프론트엔드 기준 커밋](https://github.com/jaeyoon3/final_project/commit/8ea291c80fb39195e70571da0904475ae53b24fc)
+웹 화면 자동 테스트 142건과 수집 도구 테스트 18건이 통과했고 일반 빌드와 Pages 빌드를 확인했습니다. [실행 결과와 재현 방법](docs/verification.md)
 
 ## 내 공시와 PDF로 지원 준비하기
 
@@ -92,7 +92,7 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 | 기능 | 주요 동작 | 확인할 자료 |
 | --- | --- | --- |
 | **A · 기업과 공시** | 기업명 또는 DART 고유번호로 법인을 식별하고 공시·재무·분석 버전을 조회합니다. JOB초는 접수일 기준으로 집계합니다. | [기업 API](backend/docs/company-data/README.md) · [검색 이어보기](backend/docs/integration/company-search-cursor.md) |
-| **B · 인증과 문서** | 서버가 PDF 구조를 확인하고 원본을 보관합니다. 본인만 문서 목록과 원본을 읽을 수 있습니다. | [계정 복구](backend/docs/password-reset.md) · [PDF 보관 경로](backend/docs/integration/pdf-storage.md) |
+| **B · 인증과 문서** | 서버가 PDF 구조를 확인하고 원본을 보관합니다. 본인만 문서 목록과 원본을 읽을 수 있습니다. | [로그인·연장 API](backend/docs/session-and-profile.md) · [계정 복구](backend/docs/password-reset.md) · [PDF 보관 경로](backend/docs/integration/pdf-storage.md) |
 | **C · 지원 건과 이력** | 공고와 별도로 공시·키워드·최근 이슈를 버전별로 저장합니다. 직무·공고·연결 문서·참고 자료의 변경 사유를 구분합니다. | [요청 JSON과 상태 코드](backend/docs/application-api.md) · [선택 자료 저장 테이블](backend/db/c-application-context.sql) · [Swagger 캡처](docs/screens/99-applications.jpg) |
 | **D · AI 가이드** | 선택한 접수번호를 해당 기업의 공시 목록에서 확인합니다. 확인한 기업 근거와 지원자의 관심사를 구분하고 인용과 입력 버전을 검토합니다. | [가이드 계약](backend/docs/guide-contract.md) · [저장 구조](backend/docs/guide-storage.md) · [GMS 검증 기록](backend/docs/integration/guide-http.md) |
 
@@ -107,12 +107,12 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 | 검증 | 결과 | 확인한 경계 조건 |
 | --- | ---: | --- |
 | A 기업·공시 | 90/90 | 동명 법인, 커서 중복, 지분공시 중복 차감, 비교 원문 부족 |
-| B 인증·문서 | 14/14 | 타인 문서, 계정 연결, 비밀번호 재설정 링크 재사용 |
+| B 인증·문서 | 19/19 | 로그인 연장, 이전 토큰 폐기, 비밀번호 변경, 타인 문서, 계정 연결과 복구 |
 | C 지원 건 | 12/12 | 문서 ID 비교, 수정 충돌, 생성 도중 입력 변경 |
 | D 가이드 | 154/154 | PDF 원본, JSON 및 인용 검증, MySQL 저장과 HTTP 재조회 |
 | Spring 기동 | 1/1 | 테스트 프로필에서 애플리케이션 기동 |
 
-단위 175건과 통합 96건을 한 번씩 집계했습니다. `backend`에서 Windows는 `.\gradlew.bat test compileTeamDevJava`, macOS·Linux는 `./gradlew test compileTeamDevJava`로 실행합니다. **MySQL 테스트 설정이 없으면 12건이 건너뛰어집니다.** 이 경우 259건 통과가 정상입니다. [빈 테스트 DB 두 개로 전체 실행하기](docs/verification.md) · [39개 클래스와 271개 개별 결과](docs/test-results.md)
+단위 177건과 통합 99건을 한 번씩 집계했습니다. `backend`에서 Windows는 `.\gradlew.bat test compileTeamDevJava`, macOS·Linux는 `./gradlew test compileTeamDevJava`로 실행합니다. **MySQL 테스트 설정이 없으면 12건이 건너뛰어집니다.** 이 경우 264건 통과가 정상입니다. [빈 테스트 DB 두 개로 전체 실행하기](docs/verification.md) · [41개 클래스와 276개 개별 결과](docs/test-results.md)
 
 실제 MySQL을 사용한 12건은 가이드 HTTP 5건과 저장 7건입니다. 자동 검증에는 모의 모델 응답을 썼습니다. [통합 당시 두 회원과 PDF 두 개로 확인한 권한·버전·삭제 흐름](docs/verification.md#통합-당시-별도-실행한-시나리오)은 이 숫자에서 제외했습니다.
 
@@ -145,5 +145,7 @@ MySQL에 회원·기업·문서·지원 이력과 AI 분석 결과를 저장하�
 | 정인호 | 전승현 | 공동 작업 |
 | :---: | :---: | --- |
 | 50% | 50% | DB 구축, 프론트엔드 데모 구현, API 연동 및 시연 검증 |
+
+**마이페이지**에서 로그인 남은 시간 확인과 1시간 연장, 이름·비밀번호 변경, 이전 지원 이어 쓰기를 할 수 있습니다. [화면과 검증 기록](docs/46-account.md)
 
 [12월 21일 개발 일지](docs/daily/2026-12-21.md) · [WBS와 작업별 진행도](docs/WBS.md) · [지원 준비 화면](docs/43-application.md) · [AI 분석과 이력](docs/44-sol-guide.md)

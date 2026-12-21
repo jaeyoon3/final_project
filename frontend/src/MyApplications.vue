@@ -1,10 +1,12 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { applicationTime } from './updates.js'
 import { ArrowRight, ChevronLeft, ChevronRight, FolderOpen, PencilLine, X } from 'lucide-vue-next'
 
-const props = defineProps({ library: { type: Object, required: true } })
+const props = defineProps({ library: { type: Object, required: true }, embedded: Boolean, disabled: Boolean })
 const emit = defineEmits(['close', 'open'])
 const dialog = ref(null), content = ref(null)
+const titleId = useId()
 const records = shallowRef(null)
 const page = computed(() => records.value?.page ?? 0)
 const pages = computed(() => Math.ceil((records.value?.totalElements ?? 0) / (records.value?.size || 20)))
@@ -12,9 +14,6 @@ const selected = ref({})
 const busy = ref(false), error = ref(''), retryPage = ref(0)
 let request
 
-function displayTime(value) {
-  return value?.slice(0, 16).replace('T', ' ').replaceAll('-', '.') ?? ''
-}
 function selectedGuide(row) {
   return row.guides?.find(guide => guide.guideId === selected.value[row.applicationId])
 }
@@ -33,11 +32,14 @@ async function load(index) {
       return load(Math.max(0, Math.ceil(data.totalElements / (data.size || 20)) - 1))
     }
     if (!data.items.length && data.totalElements > 0) throw new Error('Missing application records')
+    const changingPage = records.value && page.value !== data.page
     records.value = data
     selected.value = Object.fromEntries(data.items.map(row =>
       [row.applicationId, row.latestGuideId ?? row.guides?.[0]?.guideId ?? null]))
     await nextTick()
-    if (content.value && !controller.signal.aborted) content.value.scrollTop = 0
+    if (controller.signal.aborted) return
+    if (props.embedded && changingPage) dialog.value?.scrollIntoView({ block: 'start' })
+    else if (content.value) content.value.scrollTop = 0
   } catch (err) {
     if (!controller.signal.aborted) error.value = err.status === 401
       ? '로그인 시간이 지났어요. 다시 로그인해 주세요.'
@@ -47,18 +49,19 @@ async function load(index) {
   }
 }
 
-onMounted(() => { dialog.value.showModal(); load(0) })
+onMounted(() => { if (!props.embedded) dialog.value.showModal(); load(0) })
 watch(() => props.library, () => { records.value = null; load(0) })
-onBeforeUnmount(() => { request?.abort(); dialog.value.close() })
+onBeforeUnmount(() => { request?.abort(); if (!props.embedded) dialog.value.close() })
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="applications-title" @click.self="emit('close')" @cancel.prevent="emit('close')">
+  <component :is="embedded ? 'section' : 'dialog'" ref="dialog" :class="{ panel: embedded, embedded }"
+    :aria-labelledby="titleId" @click.self="!embedded && emit('close')" @cancel.prevent="!embedded && emit('close')">
     <div class="sheet">
       <div class="heading">
-        <h2 id="applications-title">내 지원 가이드</h2>
+        <h2 :id="titleId">{{ embedded ? '지원 이력' : '내 지원 가이드' }}</h2>
         <span v-if="records">총 {{ records.totalElements }}건 · 최근 수정순</span>
-        <button type="button" aria-label="닫기" @click="emit('close')"><X :size="20" /></button>
+        <button v-if="!embedded" type="button" aria-label="닫기" @click="emit('close')"><X :size="20" /></button>
       </div>
       <div v-if="error" class="feedback" role="alert">
         {{ error }}
@@ -71,10 +74,10 @@ onBeforeUnmount(() => { request?.abort(); dialog.value.close() })
           <strong>아직 저장한 지원이 없어요.</strong>
           <p>기업 화면에서 ‘지원 준비’를 누르고 관심 있는 직무를 저장해 보세요.</p>
         </div>
-        <article v-for="row in records?.items" :key="row.applicationId" :aria-labelledby="'role-' + row.applicationId">
+        <article v-for="row in records?.items" :key="row.applicationId" :aria-labelledby="titleId + '-role-' + row.applicationId">
           <div class="title">
-            <h3 :id="'role-' + row.applicationId"><span>{{ row.companyName }}</span> {{ row.roleName }}</h3>
-            <time v-if="row.updatedAt" :datetime="row.updatedAt">{{ displayTime(row.updatedAt) }}</time>
+            <h3 :id="titleId + '-role-' + row.applicationId"><span>{{ row.companyName }}</span> {{ row.roleName }}</h3>
+            <time v-if="row.updatedAt" :datetime="row.updatedAt">{{ applicationTime(row.updatedAt) }}</time>
           </div>
           <template v-if="row.postingText">
             <p class="posting">{{ row.postingText.slice(0, 100) }}{{ row.postingText.length > 100 ? '…' : '' }}</p>
@@ -90,16 +93,16 @@ onBeforeUnmount(() => { request?.abort(); dialog.value.close() })
               <select v-if="row.guides?.length > 1" v-model="selected[row.applicationId]"
                 :aria-label="row.companyName + ' ' + row.roleName + ' 저장된 분석 선택'">
                 <option v-for="(guide, i) in row.guides" :key="guide.guideId" :value="guide.guideId">
-                  {{ i === 0 ? '최근 분석' : '이전 분석 ' + i }} · {{ displayTime(guide.createdAt) }}
+                  {{ i === 0 ? '최신 · ' : '' }}{{ row.guides.length - i }}차 분석 · {{ applicationTime(guide.createdAt) }}
                 </option>
               </select>
               <p v-if="selectedGuide(row)?.changeReasons?.length" class="changed">분석 후 지원 정보가 변경됐어요.</p>
             </div>
             <div class="actions">
-              <button type="button" class="btn" :disabled="busy" @click="emit('open', row, null)">
+              <button type="button" class="btn" :disabled="busy || disabled" @click="emit('open', row, null)">
                 <PencilLine :size="15" aria-hidden="true" />{{ selected[row.applicationId] ? '지원 수정' : '지원 준비' }}
               </button>
-              <button v-if="selected[row.applicationId]" type="button" class="btn primary" :disabled="busy"
+              <button v-if="selected[row.applicationId]" type="button" class="btn primary" :disabled="busy || disabled"
                 @click="emit('open', row, selected[row.applicationId])">
                 저장된 분석 보기 <ArrowRight :size="16" aria-hidden="true" />
               </button>
@@ -117,7 +120,7 @@ onBeforeUnmount(() => { request?.abort(); dialog.value.close() })
         </button>
       </nav>
     </div>
-  </dialog>
+  </component>
 </template>
 
 <style scoped>
@@ -128,6 +131,11 @@ dialog {
 }
 dialog::backdrop { background:rgb(15 30 24 / 38%); backdrop-filter:blur(3px); }
 .sheet { --pad:24px; display:flex; flex-direction:column; max-height:min(82dvh, 840px); }
+.embedded { min-width:0; scroll-margin-top:84px; }
+.embedded .sheet { max-height:none; }
+.embedded .heading { padding-block:20px; }
+.embedded .heading span { margin-left:auto; }
+.embedded .content { overflow:visible; }
 .heading,.title,.bottom,.actions,.feedback,nav { display:flex; align-items:center; gap:10px; }
 .heading { border-bottom:1px solid var(--line); padding:14px var(--pad); }
 .heading span,time,.metadata,nav { font-size:13px; color:var(--muted); }

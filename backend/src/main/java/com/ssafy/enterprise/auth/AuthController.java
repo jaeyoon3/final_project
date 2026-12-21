@@ -1,8 +1,6 @@
 package com.ssafy.enterprise.auth;
 
-import java.time.Duration;
 import java.time.Instant;
-import java.util.UUID;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -12,12 +10,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -34,17 +27,15 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 class AuthController {
 
-    private static final Duration TOKEN_TTL = Duration.ofMinutes(30);
-
     private final UserMapper users;
     private final PasswordEncoder passwords;
-    private final JwtEncoder tokens;
+    private final MemberSessions sessions;
     private final RevokedTokenMapper revokedTokens;
 
-    AuthController(UserMapper users, PasswordEncoder passwords, JwtEncoder tokens, RevokedTokenMapper revokedTokens) {
+    AuthController(UserMapper users, PasswordEncoder passwords, MemberSessions sessions, RevokedTokenMapper revokedTokens) {
         this.users = users;
         this.passwords = passwords;
-        this.tokens = tokens;
+        this.sessions = sessions;
         this.revokedTokens = revokedTokens;
     }
 
@@ -71,24 +62,12 @@ class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
         }
 
-        return issueLogin(tokens, user);
+        return sessions.issue(user);
     }
 
-    static LoginResponse issueLogin(JwtEncoder tokens, UserMapper.User user) {
-        // 토큰의 subject에는 서버에서 확인한 회원 ID만 넣는다. 문서 API도 이 값을 소유자 ID로 사용한다.
-        // JWT는 서명되더라도 내부 내용을 읽을 수 있으므로 비밀번호나 비밀번호 해시는 넣지 않는다.
-        Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer(SecurityConfig.ISSUER)
-                .subject(Long.toString(user.userId()))
-                .claim(SecurityConfig.VERSION_CLAIM, user.tokenVersion())
-                // 각각의 로그인에 ID를 부여해 한 토큰만 로그아웃해도 다른 기기는 그대로 이용할 수 있게 한다.
-                .id(UUID.randomUUID().toString())
-                .issuedAt(now)
-                .expiresAt(now.plus(TOKEN_TTL))
-                .build();
-        JwtEncoderParameters parameters = JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims);
-        return new LoginResponse(tokens.encode(parameters).getTokenValue(), "Bearer", TOKEN_TTL.toSeconds());
+    @PostMapping("/api/auth/extend")
+    LoginResponse extend(@AuthenticationPrincipal Jwt jwt) {
+        return sessions.extend(jwt);
     }
 
     /** 인증 필터가 검증한 토큰의 회원 ID로 현재 회원 정보를 다시 조회한다. */
@@ -98,14 +77,19 @@ class AuthController {
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        return new UserResponse(user.userId(), user.email(), user.name());
+        return new UserResponse(user.userId(), user.email(), user.name(), jwt.getExpiresAt().toString());
     }
 
     @PatchMapping("/api/users/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void updateMe(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
-        // 변경 대상은 로그인한 본인이다. 현재 수정 가능 항목은 표시 이름이다.
         users.updateName(Long.parseLong(jwt.getSubject()), request.name().strip());
+    }
+
+    @PatchMapping("/api/users/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request) {
+        sessions.changePassword(jwt, request.currentPassword(), request.newPassword());
     }
 
     @PostMapping("/api/auth/logout")
@@ -138,11 +122,16 @@ class AuthController {
     record UpdateProfileRequest(@NotBlank @Size(max = 50) String name) {
     }
 
-    record LoginResponse(String accessToken, String tokenType, long expiresIn) {
+    record ChangePasswordRequest(@NotBlank @Size(max = 72) String currentPassword,
+                                 @NotBlank @Size(min = 8, max = 72) String newPassword) {
+        @Override public String toString() { return "ChangePasswordRequest[redacted]"; }
+    }
+
+    record LoginResponse(String accessToken, String tokenType, long expiresIn, String expiresAt) {
         @Override public String toString() { return "LoginResponse[redacted]"; }
     }
 
     /** 화면에 필요한 회원 정보만 담는다. UserMapper의 내부 회원 데이터와 구분한다. */
-    record UserResponse(long userId, String email, String name) {
+    record UserResponse(long userId, String email, String name, String expiresAt) {
     }
 }

@@ -79,7 +79,7 @@ try {
 테스트용 계정과 개인정보가 없는 PDF를 쓴다. 로그인 이후에는 HTTP 클라이언트에 `Authorization: Bearer <accessToken>`을 넣는다. Swagger에서 자물쇠가 있는 API는 **Authorize → memberJwt**에 토큰 값만 입력한다. 인증 헤더 입력란이 없는 문서 API는 별도 HTTP 클라이언트에서 호출한다.
 
 1. `POST /api/auth/signup`에 JSON으로 `email`, `name`, `password`를 보낸다. 비밀번호는 8자 이상, UTF-8 기준 72바이트 이하다. 가입 성공은 201이다.
-2. `POST /api/auth/login`에 같은 `email`과 `password`를 보내 `accessToken`을 받는다. `GET /api/users/me`로 인증을 확인한다. 토큰은 30분간 유효하다.
+2. `POST /api/auth/login`에 같은 `email`과 `password`를 보내 `accessToken`을 받는다. JWT 기본 유효기간은 **1시간**이다. `GET /api/users/me`로 본인 정보와 만료 시각(`expiresAt`)을 확인한다. 조회만으로는 만료 시각이 늘어나지 않는다.
 3. `POST /api/documents`에 `multipart/form-data`의 **file** 필드로 10MB 이하 PDF를 보낸다. 201 응답의 `documentId`를 기록한다. 이미 올렸다면 `GET /api/documents`에서 본인 문서를 선택한다.
 4. `GET /api/documents/{documentId}`로 상세 정보를 읽고 `GET /api/documents/{documentId}/content`로 원본을 확인한다. 다른 회원의 문서에 접근하면 404다.
 5. `POST /api/v1/applications`에 아래 JSON을 보낸다. **10과 21은 각각 3절의 기업 ID와 3단계의 본인 문서 ID로 교체한다.** 문서는 1~3개를 연결한다. 공고 본문은 생략 가능하며 URL만 넣으면 400이다. 샘플 XML의 `TEAM-DEMO-0001`은 DART의 14자리 접수번호 형식에 맞지 않아 공시 배열을 비운다.
@@ -100,7 +100,14 @@ try {
 
 **수정하기**　현재 버전이 1이라면 같은 경로에 `PATCH`로 `{"expectedRevision":1,"postingText":null}`을 보내 공고만 지워 본다. 생략한 배열은 유지되며 `[]`로 비울 수 있다. 최신 버전과 다르면 409다. [지원 기록과 버전 관리](../backend/docs/application-api.md)
 
-**Vue 화면에서 확인하기**　서버에 연결한 화면에서 비회원이 **지원 준비**를 누르면 로그인 창이 열린다. 인증 후 같은 기업에서 직무를 입력하고 공시를 확인한다. **새 PDF 저장**으로 한 번에 한 개씩 20쪽 이하의 텍스트 PDF를 올리거나 기존 자료를 골라 **지원 저장**을 누른다. 창을 닫았다가 **내 지원 불러오기**에서 같은 기록을 선택해 공시와 문서가 함께 복원되는지 확인한다. [화면과 검증 순서](43-application.md)
+### Vue 화면에서 로그인과 지원 기록 확인하기
+
+1. 서버 연결 화면은 로그인 전 **내 지원 가이드**를 숨긴다. 기업 상세에서 **지원 준비**를 누르면 로그인 창이 열린다. 인증을 마치면 같은 기업에서 작성을 이어간다.
+2. 직무를 입력하고 공시를 확인한다. **새 PDF 저장**으로 한 번에 한 개씩 20쪽 이하의 텍스트 PDF를 올리거나 기존 자료를 골라 **지원 저장**을 누른다. **내 지원 불러오기**로 문서와 공시가 복원되는지 확인한다. [지원 준비 화면과 검증 순서](43-application.md)
+3. 같은 탭에서 새로고침한다. 브라우저는 `sessionStorage`에 보관한 접근 토큰과 만료 시각을 확인한 뒤 서버에서 본인 정보를 다시 읽는다. 로그인한 회원의 이름을 누르면 **마이페이지**에서 내 정보와 지원 이력을 볼 수 있다.
+4. 만료 전 **마이페이지 → 로그인 연장**을 누른다. 남은 시간이 5분 이내면 화면의 **시간 연장**으로도 요청할 수 있다. Swagger에서는 본문 없이 `POST /api/auth/extend`를 호출하고 **Authorize**의 토큰을 새 값으로 바꾼다. 연장 시점부터 기본 1시간이 적용되고 직전 토큰은 폐기된다.
+
+[마이페이지와 로그인 연장](46-account.md) · [인증 API 및 설정](../backend/docs/session-and-profile.md)
 
 ## 5. 실제 데이터와 AI가 필요한 경우
 
@@ -112,7 +119,7 @@ try {
 | 기업별 공시 | 별도 DB에 법인 목록을 적재한다. `GET /api/v1/companies/{id}/disclosures/calendar?year=YYYY&excludeEquity=true`에서 한국 기준 올해 또는 직전 두 해를 선택한다. 저장된 상세 공시와 외부 달력은 서로 다른 자료다. |
 | 공시 해석 | [009 테이블](../backend/db/009-disclosure-interpretations.sql)과 백엔드 GMS 설정이 필요하다. [공개 조회와 로그인 생성](shared-interpretation.md)은 같은 접수번호·근거의 결과를 재사용한다. |
 | 기업 비교·분석 | 실제 법인의 `POST /api/v1/companies/{id}/select`는 공시를 수집·비교한다. 기업 분석 모델은 `AI_MODEL`, 인증은 `GMS_API_KEY` 또는 `AI_API_KEY`를 사용한다. 금융위 개황 연동에는 `FSC_API_KEY`가 별도로 필요하다. |
-| Google 로그인 | 웹 클라이언트의 `GOOGLE_CLIENT_ID`를 설정하고 허용할 프론트 출처를 등록한다. 기존 회원이 비밀번호로 본인 확인 후 Google 계정을 연결한다. 미설정 시 이메일 로그인을 사용한다. |
+| Google 로그인 | 서버에 `GOOGLE_CLIENT_ID`를 설정하고 Google 웹 클라이언트에 프론트 출처를 등록한다. 기존 회원은 마이페이지의 **Google 계정 연결**에서 본인을 확인한다. Google 신규 가입 연동은 보류 중이며 신규 가입은 이메일로 진행한다. |
 | 개인 가이드 | 팀 DB에서는 `team-dev,guide-api`를 함께 사용한다. `guide-api`가 `gms`와 `mysql`을 활성화한다. 분석 요청 시 선택한 PDF 원본과 지원 정보가 외부 서비스에 전달되고 비용이 발생할 수 있다. |
 
 ### 실기업의 참고 공시를 여러 건 저장하기
@@ -193,7 +200,9 @@ macOS·Linux에서 JDK 21, Python 3.9 이상, `mysql`과 `mysqld`가 PATH에 있
 | DB 연결 오류·1045·1044 | MySQL 서비스와 `TEAM_DB_PORT`를 확인한다. 1045는 계정·암호·TCP 허용 여부, 1044는 `career_team_dev` 권한을 점검한다. |
 | 기존 객체·초기화 기록·체크섬 오류 | 기존 DB나 마이그레이션 이력을 지우지 않는다. 다른 용도로 만든 DB라면 별도 로컬 MySQL 인스턴스와 `TEAM_DB_PORT`를 사용한다. 적용한 SQL이 바뀌었다면 팀과 버전을 먼저 대조한다. |
 | HTTP 포트 충돌·Swagger 연결 실패 | 빈 `TEAM_HTTP_PORT`를 지정한다. 검증 직후 종료됐다면 `TEAM_SMOKE_ONLY`를 해제하고 재실행한다. |
-| 로그인 401·커서 400 | 기본 팀 실행은 재시작 때 서명 키를 새로 만든다. 다시 로그인하고 검색은 커서 없이 시작한다. |
+| 로그인 401·연장 실패 | 만료되거나 폐기된 토큰은 다시 로그인해야 한다. `teamStart`는 고정 서명 키를 설정하지 않으면 재시작 시 임시 키가 바뀐다. 비밀번호 변경 후에는 모든 기기에서 다시 로그인한다. |
+| 새로고침 후 로그인 해제 | 같은 탭에서 브라우저 저장 허용 여부와 본인 조회 응답을 확인한다. 이전 30분 설정에서 이미 발급된 토큰은 원래 만료 시각을 따른다. |
+| 검색 커서 400 | 기존 커서를 지우고 같은 검색 조건으로 처음부터 조회한다. |
 | 문서 404·PDF 원본 누락 | 회원과 문서 소유자가 같은지 확인한다. 기본 저장 경로는 `backend/local-data/documents`다. `GUIDE_STORAGE_ROOT`를 바꿨다면 업로드와 가이드 서버가 같은 원본 폴더를 사용해야 한다. |
 | 지원 건 수정 또는 분석 409 | 상세를 다시 읽고 변경 내용을 확인한 뒤 최신 `revision`으로 요청한다. |
 | 예전 결과에 공고가 보이지 않음 | 해당 분석의 지원 버전과 공고 입력 여부를 확인한다. 공고를 비운 직무 기준 분석에는 본문이 없다. |

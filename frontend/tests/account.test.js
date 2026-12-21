@@ -6,7 +6,7 @@ const email = 'demo@example.invalid'
 const profile = { userId: 1, email, name: '테스트' }
 const login = () => Response.json({ accessToken: 'mock', tokenType: 'Bearer', expiresIn: 1800 })
 
-function setup(t, handler) {
+function setup(t, handler, onExpire) {
   globalThis.location = { protocol: 'http:' }
   const storage = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage')
   const tab = new Map()
@@ -17,7 +17,7 @@ function setup(t, handler) {
     get entries() { return [...tab.entries()] },
   } })
   t.mock.method(globalThis, 'fetch', handler)
-  const session = createAccountSession()
+  const session = createAccountSession(onExpire)
   t.after(() => {
     session.clear()
     delete globalThis.location
@@ -233,12 +233,218 @@ test('a JWT deadline caps the timer and malformed or expired storage never reach
   session.dispose()
   t.mock.timers.tick(30000)
   for (const invalid of [value, '{', 'null', '{}', JSON.stringify({accessToken, expiresAt:start+60000}),
-      JSON.stringify({accessToken:'mock', expiresAt:start+3600000})]) {
+      JSON.stringify({accessToken:'mock', expiresAt:Date.now()+3600001})]) {
     sessionStorage.setItem(key,invalid)
     assert.equal(await session.restore(), null)
     assert.deepEqual(sessionStorage.entries, [])
   }
   assert.equal(fetch.mock.callCount(), 1)
+})
+
+const hour = 3600000
+const oneHour = accessToken => ({
+  accessToken, tokenType: 'Bearer', expiresIn: 3600,
+  expiresAt: new Date(Date.now() + hour).toISOString(),
+})
+
+test('an hour is accepted, while the server and a restored profile may shorten the tab deadline', async t => {
+  const start = Date.UTC(2026, 11, 21)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start })
+  const expired = t.mock.fn()
+  const session = setup(t, async () => Response.json(profile), expired)
+  assert.equal(session.expiresAt, null)
+  await assert.rejects(session.acceptLogin({ ...oneHour('bad'), expiresIn: 3601 }), /로그인/)
+  await assert.rejects(session.acceptLogin({ ...oneHour('bad'), expiresAt: 'not a date' }), /로그인/)
+  assert.equal(fetch.mock.callCount(), 0)
+  await session.acceptLogin({ ...oneHour('first'), expiresAt: new Date(start + hour - 100).toISOString() })
+  assert.equal(session.expiresAt, start + hour - 100)
+  session.dispose()
+  assert.equal(session.expiresAt, null)
+  t.mock.timers.tick(1000)
+  const expiresAt = start + hour - 1000
+  fetch.mock.mockImplementationOnce(async () => Response.json({ ...profile, expiresAt: new Date(expiresAt).toISOString() }))
+  assert.deepEqual(await session.restore(), profile)
+  assert.equal(session.expiresAt, expiresAt)
+  assert.deepEqual(JSON.parse(sessionStorage.entries[0][1]), { accessToken: 'first', expiresAt })
+  fetch.mock.mockImplementationOnce(async () => Response.json({ ...profile, expiresAt: oneHour('later').expiresAt }))
+  await session.me()
+  assert.equal(session.expiresAt, expiresAt)
+  t.mock.timers.tick(expiresAt - Date.now())
+  assert.equal(expired.mock.callCount(), 1)
+  assert.equal(session.expiresAt, null)
+  assert.deepEqual(sessionStorage.entries, [])
+})
+
+test('only explicit extension rotates the verified bearer and moves the timer, including across reload', async t => {
+  const start = Date.UTC(2026, 11, 21)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start })
+  const expired = t.mock.fn()
+  let token = 'first'
+  const session = setup(t, async (url, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer ' + token)
+    if (url === '/api/users/me') return Response.json(profile)
+    assert.equal(url, '/api/auth/extend')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.body, undefined)
+    assert.equal(options.credentials, 'omit')
+    token = 'second'
+    return Response.json(oneHour(token))
+  }, expired)
+  await assert.rejects(session.extend(), /로그인/)
+  await session.acceptLogin(oneHour(token))
+  t.mock.timers.tick(hour - 5000)
+  assert.equal(fetch.mock.callCount(), 1)
+  const oldProfile = Promise.withResolvers()
+  fetch.mock.mockImplementationOnce(() => oldProfile.promise)
+  const before = session.me()
+  const oldAction = Promise.withResolvers()
+  fetch.mock.mockImplementationOnce(() => oldAction.promise)
+  const lookup = session.interpretChanges(selection)
+  const expiresAt = Date.now() + hour
+  assert.equal(await session.extend(), expiresAt)
+  oldProfile.resolve(Response.json({ ...profile, expiresAt: new Date(start + hour).toISOString() }))
+  oldAction.resolve(new Response(null, { status: 401 }))
+  await assert.rejects(before, /회원 정보/)
+  await assert.rejects(lookup, /만료/)
+  t.mock.timers.tick(5000)
+  assert.equal(expired.mock.callCount(), 0)
+  assert.equal(session.expiresAt, expiresAt)
+  assert.deepEqual(JSON.parse(sessionStorage.entries[0][1]), { accessToken: 'second', expiresAt })
+  session.dispose()
+  assert.deepEqual(await session.restore(), profile)
+  assert.equal(session.expiresAt, expiresAt)
+  t.mock.timers.tick(expiresAt - Date.now())
+  assert.equal(expired.mock.callCount(), 1)
+  assert.equal(session.expiresAt, null)
+})
+
+test('a 401 that arrives before the rotation response does not discard the new session', async t => {
+  const expired = t.mock.fn()
+  const session = setup(t, async () => Response.json(profile), expired)
+  await session.acceptLogin(oneHour('first'))
+  for (const success of [true, false]) {
+    const rotation = Promise.withResolvers()
+    fetch.mock.mockImplementationOnce(() => rotation.promise)
+    const extending = session.extend()
+    fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 401 }))
+    await assert.rejects(session.me(), /만료/)
+    assert.equal(expired.mock.callCount(), 0)
+    if (success) {
+      rotation.resolve(Response.json(oneHour('second')))
+      await extending
+      assert.equal(JSON.parse(sessionStorage.entries[0][1]).accessToken, 'second')
+    } else {
+      rotation.resolve(new Response(null, { status: 503 }))
+      await assert.rejects(extending, /계정 서버/)
+      assert.equal(expired.mock.callCount(), 1)
+      assert.deepEqual(sessionStorage.entries, [])
+    }
+  }
+})
+
+test('a duplicate or late extension cannot restore a signed-out user or replace another account', async t => {
+  const session = setup(t, async url => url === '/api/auth/logout'
+    ? new Response(null, { status: 204 }) : Response.json(profile))
+  for (const relogin of [false, true]) {
+    await session.acceptLogin(oneHour('old'))
+    const pending = Promise.withResolvers()
+    fetch.mock.mockImplementationOnce(() => pending.promise)
+    const extend = session.extend()
+    await assert.rejects(session.extend(), /처리 중/)
+    await session.logout()
+    if (relogin) await session.acceptLogin(oneHour('new'))
+    pending.resolve(Response.json(oneHour('retired')))
+    await assert.rejects(extend, /로그인/)
+    if (relogin) assert.equal(JSON.parse(sessionStorage.entries[0][1]).accessToken, 'new')
+    else assert.deepEqual(sessionStorage.entries, [])
+  }
+})
+
+test('failed extension preserves a retryable session but 401 and invalid replacement tokens sign out', async t => {
+  const expired = t.mock.fn()
+  const session = setup(t, async () => Response.json(profile), expired)
+  await session.acceptLogin(oneHour('original'))
+  const saved = sessionStorage.entries
+  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }))
+  await assert.rejects(session.extend(), /계정 서버/)
+  assert.deepEqual(sessionStorage.entries, saved)
+  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 401 }))
+  await assert.rejects(session.extend(), /만료/)
+  assert.equal(expired.mock.callCount(), 1)
+  assert.deepEqual(sessionStorage.entries, [])
+  await session.acceptLogin(oneHour('again'))
+  fetch.mock.mockImplementationOnce(async () => Response.json({ ...oneHour('bad'), expiresIn: 0 }))
+  await assert.rejects(session.extend(), /로그인/)
+  assert.equal(expired.mock.callCount(), 2)
+  assert.deepEqual(sessionStorage.entries, [])
+})
+
+test('name edits validate before PATCH and return the server profile without persisting identity', async t => {
+  let name = profile.name
+  const session = setup(t, async (url, options) => {
+    assert.equal(url, '/api/users/me')
+    assert.equal(options.headers.Authorization, 'Bearer first')
+    if (options.method === 'GET') return Response.json({ ...profile, name })
+    assert.equal(options.method, 'PATCH')
+    assert.deepEqual(JSON.parse(options.body), { name: '새 이름' })
+    name = '새 이름'
+    return new Response(null, { status: 204 })
+  })
+  await assert.rejects(session.changeName('테스트'), /로그인/)
+  await session.acceptLogin(oneHour('first'))
+  const saved = sessionStorage.entries
+  await assert.rejects(session.changeName('   '), /이름/)
+  await assert.rejects(session.changeName('가'.repeat(51)), /이름/)
+  const stale = Promise.withResolvers()
+  fetch.mock.mockImplementationOnce(() => stale.promise)
+  const before = session.me()
+  assert.deepEqual(await session.changeName('  새 이름 '), { ...profile, name: '새 이름' })
+  stale.resolve(Response.json(profile))
+  await assert.rejects(before, /회원 정보/)
+  assert.deepEqual(sessionStorage.entries, saved)
+  assert.equal(fetch.mock.callCount(), 4)
+})
+
+test('current password errors retain the session, success clears it without reporting expiry', async t => {
+  const expired = t.mock.fn()
+  const currentPassword = ' before '
+  const newPassword = ' changed '
+  const session = setup(t, async (url, options) => {
+    if (url === '/api/users/me') return Response.json(profile)
+    assert.equal(url, '/api/users/me/password')
+    assert.equal(options.method, 'PATCH')
+    assert.equal(options.headers.Authorization, 'Bearer first')
+    assert.deepEqual(JSON.parse(options.body), { currentPassword, newPassword })
+    return new Response(null, { status: 204 })
+  }, expired)
+  await assert.rejects(session.changePassword(currentPassword, newPassword), /로그인/)
+  await session.acceptLogin(oneHour('first'))
+  const saved = sessionStorage.entries
+  await assert.rejects(session.changePassword('   ', newPassword), /비밀번호/)
+  await assert.rejects(session.changePassword(currentPassword, 'short'), /8자/)
+  await assert.rejects(session.changePassword(currentPassword, '가'.repeat(25)), /72바이트/)
+  await assert.rejects(session.changePassword(currentPassword, currentPassword), /다른/)
+  assert.equal(fetch.mock.callCount(), 1)
+  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 403 }))
+  await assert.rejects(session.changePassword('wrong', newPassword), /현재 비밀번호/)
+  assert.deepEqual(sessionStorage.entries, saved)
+  await session.changePassword(currentPassword, newPassword)
+  assert.deepEqual(sessionStorage.entries, [])
+  assert.equal(session.expiresAt, null)
+  assert.equal(expired.mock.callCount(), 0)
+  await assert.rejects(session.me(), /다시 로그인/)
+})
+
+test('a late password response from the old session cannot clear a new login', async t => {
+  const session = setup(t, async () => Response.json(profile))
+  await session.acceptLogin(oneHour('first'))
+  const pending = Promise.withResolvers()
+  fetch.mock.mockImplementationOnce(() => pending.promise)
+  const updating = session.changePassword('password', 'different')
+  await session.acceptLogin(oneHour('second'))
+  pending.resolve(new Response(null, { status: 204 }))
+  await assert.rejects(updating, /로그인/)
+  assert.equal(JSON.parse(sessionStorage.entries[0][1]).accessToken, 'second')
 })
 
 test('blocked storage leaves a verified login usable in memory', async t => {
