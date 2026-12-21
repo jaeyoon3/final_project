@@ -9,10 +9,10 @@ import { dayView, localPage, portalDay, officialDay, matchesPage, readDay } from
 import { archiveRows, collectActivity, mergeActivity, fillMissing } from './history.js'
 import { jobYear, koreaToday, parseActivity, favoriteDays } from './jobcho.js'
 import { periodLabel } from './calendar.js'
-import { companyMatch, marketDays } from './market.js'
+import { companyMatch, marketDays, landingSummary } from './market.js'
 
-const props = defineProps({ favorites:{type:Array,default:()=>[]} })
-const emit = defineEmits(['select','search'])
+const props = defineProps({ active:{type:Boolean, default:true}, favorites:{type:Array,default:()=>[]} })
+const emit = defineEmits(['select','search','summary'])
 const opening = ref('')
 const unavailable = ref('')
 let lookup
@@ -153,6 +153,7 @@ async function showDay(date,index=1,refresh=false){
   listing.value=false
   listError.value=0
   if(!count.value){view.value=null;return}
+  if(!props.active)return
   if(onlyStars.value){
     const rows=byDay.value.get(date)||[]
     view.value=localPage(dayView(date,rows,'favorites'),index)
@@ -259,6 +260,19 @@ async function load(reset=false){
 }
 watch(()=>props.favorites,()=>{chosen.value=[]},{deep:true})
 watch([onlyStars,chosen],()=>load(true),{immediate:true})
+// The landing page needs the market aggregate, never a filtered subtotal or a list of documents.
+watch([total,known,busy,onlyStars], ([sum,days,loading,filtered])=>{
+  const value=landingSummary(sum,days,loading,filtered)
+  if(value)emit('summary',value)
+},{immediate:true})
+watch(()=>props.active,active=>{
+  if(!active){
+    cancelLookup()
+    detail?.abort()
+    listing.value=false
+    onlyStars.value=false
+  }else if(selected.value && !view.value)showDay(selected.value)
+})
 onBeforeUnmount(()=>{request?.abort();detail?.abort();cancelLookup()})
 </script>
 

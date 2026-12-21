@@ -1,5 +1,7 @@
 # 커리어숲 화면 흐름과 문제 해결
 
+**현재 진입 경로**　[홈 → 기업 탐색 → JOB초](47-home.md) · [로그인 → 사용자 이름 → 마이페이지 → 지원 이력](46-account.md). 초기 시연에서 메인으로 부른 공시 목록은 지금의 기업 탐색에 있다.
+
 [43. 로그인부터 다중 공시·PDF 저장과 복원까지](43-application.md) · [44. AI 분석과 근거 확인, 이력·재분석](44-sol-guide.md)
 
 [여러 주제를 함께 읽기](topic-selection.md) · [이전 단일 펼침](topic-rows.md) · [AI 해석과 면접 질문](shared-interpretation.md)

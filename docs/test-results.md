@@ -8,7 +8,7 @@
 
 단위 테스트 177건과 통합 테스트 99건을 통과했습니다. 통합 테스트 중 12건은 격리 MySQL에서 실행했습니다. [세션 API 3건](../backend/src/test/java/com/ssafy/enterprise/auth/MemberSessionApiTest.java)과 [세션 처리 2건](../backend/src/test/java/com/ssafy/enterprise/auth/MemberSessionsTest.java)이 추가됐습니다. 기본 1시간 만료, 연장 시 토큰 교체, 비밀번호 변경 후 기존 로그인 무효화 등을 확인했습니다.
 
-Vue 테스트 142건과 공시 수집 도구의 오프라인 테스트 18건은 [별도 검증](verification.md)에 기록했습니다. 이전에 LG CNS 지원 건으로 GMS `gpt-6.1-sol`을 3회 호출한 기록도 그 문서에서 확인할 수 있습니다.
+Vue 테스트 144건과 공시 수집 도구의 오프라인 테스트 18건은 [별도 검증](verification.md)에 기록했습니다. 이전에 LG CNS 지원 건으로 GMS `gpt-6.1-sol`을 3회 호출한 기록도 그 문서에서 확인할 수 있습니다.
 
 <details>
 <summary>이전 실행 · 지원 가이드 재분석과 문장 제안 추가 후 271건 통과</summary>

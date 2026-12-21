@@ -12,6 +12,7 @@ import CompanySearch from './CompanySearch.vue'
 import FilingDialog from './FilingDialog.vue'
 import Activity from './Activity.vue'
 import Market from './Market.vue'
+import Landing from './Landing.vue'
 import MyPage from './MyPage.vue'
 import MyApplications from './MyApplications.vue'
 import Guide from './Guide.vue'
@@ -35,6 +36,15 @@ const company=ref(samples[0]??null), detail=ref(null)
 const account=ref(null)
 const accountMenu=ref(null)
 const myPage=ref(false)
+const exploring=ref(false)
+const marketSummary=ref({total:null, loading:true})
+const exploreTitle=ref(null)
+function startExplore(){
+  if(sample){modal.value='search';return}
+  home()
+  exploring.value=true
+  nextTick(()=>exploreTitle.value?.focus({preventScroll:true}))
+}
 function openProfile(){
   if(!account.value)return
   modal.value=''
@@ -171,6 +181,7 @@ function toggleTheme(){
   })
 }
 function home(){
+  exploring.value=false
   myPage.value=false
   window.scrollTo({top:0,behavior:'instant'})
   clearCalendar()
@@ -270,7 +281,7 @@ onUnmounted(()=>{controller?.abort();calendarRequest?.abort();window.removeEvent
 <template>
   <header><div class="shell top">
     <button class="brand" @click="home" aria-label="커리어숲 홈"><span class="logo"><i v-for="i in 9" :key="i"></i></span>커리어숲</button>
-    <button :class="guidePage||myPage?'explore-link':'navon'" @click="modal='search'">기업 탐색</button>
+    <button :class="!guidePage&&!myPage&&(exploring||company)?'navon':'explore-link'" @click="startExplore">기업 탐색</button>
     <button class="navfav" @click="modal='favorites'" aria-label="관심 기업"><Star :size="19"/><span>관심 기업</span><b v-if="favorites.length">{{favorites.length}}</b></button>
     <button v-if="account&&!demo&&!sample" class="my-guides" :class="guidePage?'navon':'navfav'" aria-label="내 지원 가이드" @click="modal='library'"><BriefcaseBusiness :size="18"/><span>내 지원 가이드</span></button>
     <button class="searchbox" @click="modal='search'" aria-label="기업 검색"><Search :size="18"/><span>기업명 검색</span><kbd>/</kbd></button>
@@ -279,17 +290,18 @@ onUnmounted(()=>{controller?.abort();calendarRequest?.abort();window.removeEvent
   </div></header>
   <MyPage v-if="!demo && myPage && account && accountMenu?.user" :user="accountMenu.user" :library="accountMenu.library"
     :account-menu="accountMenu" :expires-at="accountMenu.expiresAt" :busy="accountMenu.busy" @open="openApplication"
-    @extend="accountMenu.extend()" @logout="accountMenu.logout()" @home="home" @google="accountMenu.open()"/>
-  <main v-else-if="!company" class="shell">
+    @extend="accountMenu.extend()" @logout="accountMenu.logout()" @home="startExplore" @google="accountMenu.open()"/>
+  <Landing v-if="!myPage && !company && !exploring" v-bind="marketSummary" @explore="startExplore" />
+  <main v-if="!myPage && !company" v-show="exploring" class="shell">
     <section class="welcome">
-      <h1>어느 기업에 지원하시나요?</h1>
+      <h1 ref="exploreTitle" tabindex="-1">어느 기업에 지원하시나요?</h1>
       <p>기업 공시와 내 포트폴리오를 연결해 자기소개서와 면접을 준비하세요.</p>
       <button class="start-search" @click="modal='search'"><Search :size="19"/>기업명으로 검색<ChevronRight :size="19"/></button>
       <button v-if="favorites.length" class="saved-link" @click="modal='favorites'"><Star :size="16"/>관심 기업에서 선택</button>
     </section>
-    <Market v-if="!demo && !sample" :favorites="favorites" @select="load" @search="modal='search'" />
+    <Market v-if="!demo && !sample" :active="exploring" @summary="marketSummary=$event" :favorites="favorites" @select="load" @search="modal='search'" />
   </main>
-  <main v-else v-show="!guidePage" class="shell" :key="company.companyId">
+  <main v-else-if="!myPage && company" v-show="!guidePage" class="shell" :key="company.companyId">
     <section class="company">
       <span v-if="sample" class="badge" :style="{background:company.brand}">{{company.short}}</span>
       <CompanyMark v-else :company="company"/>
@@ -403,6 +415,6 @@ onUnmounted(()=>{controller?.abort();calendarRequest?.abort();window.removeEvent
 @media(max-width:760px){.shell .explore-link{display:none}}
 @media(max-width:960px){.my-guides svg{display:block}.my-guides span{display:none}.top .my-guides{display:flex}}
 @media(max-width:400px){.shell.top:has(.my-guides){gap:8px}}
-.company h1:focus{outline:none}
+.welcome h1:focus,.company h1:focus{outline:none}
 .calendar-state{height:auto;min-height:180px;padding:20px;text-align:center;line-height:1.6;word-break:keep-all}
 </style>

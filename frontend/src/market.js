@@ -32,6 +32,17 @@ export function marketDays(response) {
   })
 }
 
+// A verified 365-day snapshot is usable while the network refresh is in progress.
+export function landingSummary(sum, days, loading, filtered) {
+  if (filtered) return null
+  return {
+    total: days ? sum : null,
+    partial: days > 0 && days < 365,
+    loading: loading && days < 365,
+    unavailable: !loading && days === 0,
+  }
+}
+
 export function marketLevel(count, peak) {
   return count && peak ? Math.min(4, Math.ceil(4 * count / peak)) : 0
 }
