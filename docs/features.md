@@ -2,7 +2,9 @@
 
 [프로젝트 홈](../README.md) · [실행 순서](quickstart.md) · [전체 검증](verification.md) · [최적화](optimization.md)
 
-2026년 12월 21일의 **Vue 시연 화면**, **통합 백엔드의 Swagger·Gradle**, **이전 브랜치의 실험**을 구분했습니다. 이미지를 선택하면 원본 크기로 볼 수 있습니다. Vue 화면은 프론트 개발 서버에서 캡처했습니다. [frontend 실행 안내](../frontend/README.md)를 따라 같은 브랜치의 화면을 확인하세요.
+2026년 12월 21~22일의 **Vue 시연 화면**, **통합 백엔드의 Swagger·Gradle**, **이전 브랜치의 실험**을 구분했습니다. 이미지를 선택하면 원본 크기로 볼 수 있습니다. Vue 화면은 프론트 개발 서버에서 캡처했습니다. [frontend 실행 안내](../frontend/README.md)를 따라 같은 브랜치의 화면을 확인하세요.
+
+[서버 API 연결 현황](50-api-coverage.md) · [공시 갱신과 주간 배치 제안](51-batch.md)
 
 [홈의 물결](48-home-wave.md) · [로그인 후 관심 기업 보기와 등록](49-favorites-login.md)
 
