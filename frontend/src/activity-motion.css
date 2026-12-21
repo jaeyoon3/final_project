@@ -1,0 +1,104 @@
+.activity {
+  --ease-view: cubic-bezier(.22,.72,.25,1);
+}
+
+.activity .switch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  position: relative;
+  isolation: isolate;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  background: var(--panel);
+  border-radius: 6px;
+  box-shadow: 0 1px 4px #24384b25;
+  pointer-events: none;
+}
+.switch.monthly::before { transform: translateX(100%) }
+.activity .switch button { position: relative; background: transparent; box-shadow: none }
+.activity .switch .active { color: var(--accent) }
+.activity .switch button:hover { color: var(--ink) }
+.activity .switch button:focus-visible,
+.activity .year:focus-within,
+.month-row button:focus-visible,
+.histogram button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.activity .summary { min-height: 27px }
+.selection:empty { display: none }
+.counts, .histogram b, .selection { font-variant-numeric: tabular-nums }
+
+/* Keep both panels measurable, but expose only the active view to input and screen readers. */
+.activity-chart {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 5px;
+}
+.chart-view { width: 100% }
+.chart-view[aria-hidden="true"] {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.hover-tip.below { transform: translate(-50%, 8px) }
+.activity-foot, .peak { flex-wrap: wrap; row-gap: 6px }
+.histogram button { min-width: 0; min-height: 0; border-radius: 6px; white-space: nowrap }
+.histogram button span {
+  height: var(--bar-height);
+  transform-origin: center bottom;
+  max-width: 54px;
+}
+.histogram button.muted span { opacity: .4 }
+.histogram button.chosen b { color: var(--accent) }
+.histogram button:focus-visible span,
+.histogram button:hover span { background: var(--l4); opacity: 1 }
+
+@media (max-width: 480px) {
+  .activity .histogram {
+    height: 294px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 14px 6px;
+    background: none;
+  }
+  .activity .histogram button { font-size: 11px; gap: 4px }
+  .activity .histogram b { font-size: 12px }
+  .activity .summary { min-height: 26px }
+  .activity .note { font-size: 12px }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch::before { transition: transform 240ms var(--ease-view) }
+  .switch button, .month-row button { transition: color 160ms }
+  .activity-chart { transition: height 260ms var(--ease-view) }
+  .chart-view {
+    transition: opacity 200ms ease-out 65ms, transform 260ms var(--ease-view) 45ms;
+  }
+  .chart-view[aria-hidden="true"] {
+    transform: translateY(5px);
+    transition: opacity 110ms ease-in, transform 140ms, visibility 0s 140ms;
+  }
+  .histogram button span {
+    transition: height 280ms var(--ease-view), transform 300ms var(--ease-view),
+      opacity 170ms, background-color 170ms;
+  }
+  .histogram[aria-hidden="true"] span { transform: scaleY(.04) }
+  .day { transition: opacity 160ms, background-color 200ms, transform 150ms var(--ease-view) }
+  .day.picked { transform: scale(1.07) }
+  .selection button { animation: reveal-period 180ms var(--ease-view) }
+  @keyframes reveal-period {
+    from { opacity: 0; transform: translateY(3px) }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .day:hover { transform: scale(1.13) }
+  .histogram button:hover span { transform: scaleX(1.05) }
+}

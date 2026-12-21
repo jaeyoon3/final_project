@@ -1,0 +1,58 @@
+import { originalLink } from './api.js'
+export const dayMs=86400000
+export const koreaToday=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10)
+export const iso=(date,n)=>new Date(Date.parse(date)+n*dayMs).toISOString().slice(0,10)
+
+export function activityCountLabel(count,busy) {
+  if (count == null) return busy ? '집계 중' : '미확인'
+  return count.toLocaleString('ko-KR')+'건'
+}
+
+export function jobYear(end) {
+  const dates=Array.from({length:365},(_,i)=>iso(end,i-364))
+  const offset=new Date(dates[0]).getUTCDay()
+  const months=[]
+  dates.forEach((date,i)=>{
+    if (date.endsWith('-01')) months.push({text:Number(date.slice(5,7))+'월',column:Math.floor((offset+i)/7)+1})
+  })
+  return {dates,months,offset,columns:Math.ceil((365+offset)/7)}
+}
+
+export function parseActivity(response,end,length) {
+  if(!Array.isArray(response?.days) || response.days.length!==length ||
+    !Number.isFinite(Date.parse(response.checkedAt)) || response.days.some((d,i)=>d.date!==iso(end,1-length+i)
+    || !Number.isSafeInteger(d.count) || d.count<0))throw new Error('집계 기간 또는 일별 건수가 일치하지 않습니다.')
+  return response.days
+}
+
+export function parsePage(data,date,page) {
+  if (data?.date!==date || data.page!==page || !Number.isSafeInteger(data.count) || data.count<0 ||
+      !Array.isArray(data.filings) || data.filings.length!==Math.min(10,data.count-10*(page-1)))throw new Error('접수 내역을 확인할 수 없습니다.')
+  const ids=new Set()
+  for (const item of data.filings){
+    if (!/^\d{14}$/.test(item.rceptNo) || !/^\d{8}$/.test(item.corpCode) || !item.companyName?.trim() || !item.title?.trim() ||
+      !originalLink({sourceUrl:item.sourceUrl})?.endsWith('='+item.rceptNo) || ids.has(item.rceptNo))throw new Error('원문을 확인할 수 없습니다.')
+    ids.add(item.rceptNo)
+  }
+  return data.filings
+}
+
+export function favoriteDays(items,start,end) {
+  const seen=new Set()
+  const map=new Map()
+  for(const {company,calendar,year} of items){
+    if (year!==calendar?.year || !Array.isArray(calendar.disclosures)) throw new Error('관심 기업 기간을 확인할 수 없습니다.')
+    for(const item of calendar.disclosures){
+      const date=item.publishedOn
+      if(date<start || date>end || seen.has(item.rceptNo))continue
+      if(!date?.startsWith(year+'-') || !/^\d{14}$/.test(item.rceptNo) || !item.title?.trim() ||
+        !originalLink({sourceUrl:item.sourceUrl})?.endsWith('='+item.rceptNo)) throw new Error('관심 기업 공시를 확인할 수 없습니다.')
+      seen.add(item.rceptNo)
+      const list=map.get(date)||[]
+      list.push({...item,companyName:company.name,corpCode:company.corpCode})
+      map.set(date,list)
+    }
+  }
+  for(const list of map.values())list.sort((a,b)=>b.rceptNo.localeCompare(a.rceptNo))
+  return map
+}
