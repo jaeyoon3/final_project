@@ -100,6 +100,7 @@ try {
 |---|---|
 | 전체 시장 공시 | 서버 환경에 `OPENDART_API_KEY`를 지정하고 재시작한다. `GET /api/v1/disclosures/activity?days=7`로 최근 7일을 조회한다. `days`는 최대 28이고 `end=YYYY-MM-DD`로 최근 365일 안에서 종료일을 바꾼다. `GET /api/v1/disclosures/day?date=YYYY-MM-DD&page=1`로 하루 목록을 연다. 최근 28일의 미리보기는 `GET /api/v1/disclosures/market?excludeEquity=true`로 조회한다. 법인 목록 적재는 필요 없다. |
 | 기업별 공시 | 별도 DB에 법인 목록을 적재한다. `GET /api/v1/companies/{id}/disclosures/calendar?year=YYYY&excludeEquity=true`에서 한국 기준 올해 또는 직전 두 해를 선택한다. 저장된 상세 공시와 외부 달력은 서로 다른 자료다. |
+| 공시 해석 | [009 테이블](../backend/db/009-disclosure-interpretations.sql)과 백엔드 GMS 설정이 필요하다. [공개 조회와 로그인 생성](shared-interpretation.md)은 같은 접수번호·근거의 결과를 재사용한다. |
 | 기업 비교·분석 | 실제 법인의 `POST /api/v1/companies/{id}/select`는 공시를 수집·비교한다. 기업 분석 모델은 `AI_MODEL`, 인증은 `GMS_API_KEY` 또는 `AI_API_KEY`를 사용한다. 금융위 개황 연동에는 `FSC_API_KEY`가 별도로 필요하다. |
 | Google 로그인 | 웹 클라이언트의 `GOOGLE_CLIENT_ID`를 설정하고 허용할 프론트 출처를 등록한다. 기존 회원이 비밀번호로 본인 확인 후 Google 계정을 연결한다. 미설정 시 이메일 로그인을 사용한다. |
 | 가이드 생성 | `guide-api` 프로필이 `gms`와 `mysql`을 활성화한다. 서버에 `GMS_API_KEY`, 필요 시 `GMS_MODEL`을 설정한다. PDF 원본과 입력이 외부 서비스에 전달되고 비용이 발생할 수 있다. |
@@ -138,4 +139,4 @@ macOS·Linux에서 JDK 21, Python 3.9 이상, `mysql`과 `mysqld`가 PATH에 있
 | 기업 달력 422·503·502 | 422는 법인 고유번호 누락, 503은 키 설정, 502는 외부 조회 실패를 확인한다. 실패와 정상 응답의 빈 목록을 구분한다. |
 | 가이드 생성 경로가 안 보임 | `team-dev`에서는 저장본 조회가 가능하다. 새 가이드 생성은 `guide-api`로 실행한 서버의 Swagger에서 확인한다. |
 
-첫 실행은 [TeamDatabase](../backend/dev/team/TeamDatabase.java)가 `db/001`~`008` 순서의 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, `dev/team/sample.sql`을 적용한다. 재실행할 때 `team_dev_migrations`의 완료 기록과 체크섬을 확인하므로 기존 데이터는 유지된다. 이 DB에 `db/schema.sql`을 별도로 실행하지 않는다. 암호·키·토큰·PDF와 로컬 설정 파일은 저장소나 화면 캡처에 넣지 않는다.
+첫 실행은 [TeamDatabase](../backend/dev/team/TeamDatabase.java)가 `db/001`~`009` 순서의 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, `dev/team/sample.sql`을 적용한다. 재실행할 때 `team_dev_migrations`의 완료 기록과 체크섬을 확인하므로 기존 데이터는 유지된다. 이 DB에 `db/schema.sql`을 별도로 실행하지 않는다. 암호·키·토큰·PDF와 로컬 설정 파일은 저장소나 화면 캡처에 넣지 않는다.

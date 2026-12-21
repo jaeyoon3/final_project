@@ -2,17 +2,23 @@
 
 지원자가 올린 PDF의 경험을 지원 기업의 공시와 연결해 자기소개서 소재와 면접 질문을 찾는 취업 지원 플랫폼입니다. 예를 들어 삼성전자 보고서에서 **서버 SSD가 개발에서 양산으로 바뀐 근거**를 찾고, 지원자가 직접 개선한 API의 응답시간을 어떤 측정 조건과 함께 설명할지 준비합니다.
 
-[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 227건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
+[**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 241건](docs/test-results.md) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
 
 | 통합 백엔드 | 검증 환경 | 최근 실행 결과 |
 | --- | --- | --- |
-| [`7a831b8`](https://github.com/jaeyoon3/final_project/commit/7a831b8b9ccf82f9e8a4ad5c69d61cfca55b10ea) · 2026-12-21 | JDK 21 · Spring Boot · MyBatis · MySQL 8.0.37 | **227/227 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
+| [`fedfcca`](https://github.com/jaeyoon3/final_project/commit/fedfcca72763474046858ccf10fe603fd8eccb1e) · 2026-12-21 | JDK 21 · Spring Boot · MyBatis · MySQL 8.0.37 | **241/241 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
 
 `master`에는 A·B·C·D 백엔드와 검증 문서가 있습니다. 로컬에서 직접 실행할 화면은 Swagger입니다. 아래 커리어숲 화면은 별도 Vue 클라이언트의 시연 기록입니다.
 
 | 삼성전자 JOB초(草)와 최근 정기보고서 | 지원 직무와 모의 포트폴리오를 연결한 예시 |
 | --- | --- |
 | [![삼성전자 지분공시 제외 65건과 보고서 변화](docs/screens/92-jobcho.jpg)](docs/screens/92-jobcho.jpg) | [![IT 백엔드 직무에 맞춘 포트폴리오 2쪽의 근거](docs/screens/96-portfolio.jpg)](docs/screens/96-portfolio.jpg) |
+
+## 공시 해석과 면접 준비
+
+[주제별 화면](docs/topic-rows.md)에서 한 행을 선택하면 그 아래에 해당 주제의 원문만 열립니다. [공통 해석과 ERD](docs/shared-interpretation.md)에는 버튼을 눌러 만든 해석을 다른 사용자가 비용 없이 다시 읽는 과정, 저장 기준과 한계를 정리했습니다. 신규 환경은 [009 SQL](backend/db/009-disclosure-interpretations.sql)을 포함합니다. 기존 수동 환경도 적용 여부를 확인해 주세요.
+
+[![LG CNS 클라우드 행과 공개 해석](docs/screens/159-topic-desktop.jpg)](docs/topic-rows.md)
 
 ## LG CNS 지원 준비 시연
 
@@ -70,7 +76,7 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 
 ## 테스트 결과
 
-[![Gradle 결과 227건 성공, 실패와 건너뜀 0건](docs/screens/151-final-tests.jpg)](docs/test-results.md)
+[테스트 클래스별 결과와 기존 실행 화면](docs/test-results.md)
 
 | 검증 | 결과 | 확인한 경계 조건 |
 | --- | ---: | --- |
@@ -80,7 +86,7 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 | D 가이드 | 139/139 | PDF 원본, JSON 및 인용 검증, MySQL 저장과 HTTP 재조회 |
 | Spring 기동 | 1/1 | 테스트 프로필에서 애플리케이션 기동 |
 
-단위 139건과 통합 88건을 한 번씩 집계했습니다. `backend`에서 Windows는 `.\gradlew.bat test compileTeamDevJava`, macOS·Linux는 `./gradlew test compileTeamDevJava`로 실행합니다. **MySQL 테스트 설정이 없으면 12건이 건너뛰어집니다.** 이 경우 215건 통과가 정상입니다. [빈 테스트 DB 두 개로 전체 실행하기](docs/verification.md) · [34개 클래스와 227개 개별 결과](docs/test-results.md)
+단위 150건과 통합 91건을 한 번씩 집계했습니다. `backend`에서 Windows는 `.\gradlew.bat test compileTeamDevJava`, macOS·Linux는 `./gradlew test compileTeamDevJava`로 실행합니다. **MySQL 테스트 설정이 없으면 12건이 건너뛰어집니다.** 이 경우 229건 통과가 정상입니다. [빈 테스트 DB 두 개로 전체 실행하기](docs/verification.md) · [36개 클래스와 241개 개별 결과](docs/test-results.md)
 
 실제 MySQL을 사용한 12건은 가이드 HTTP 5건과 저장 7건입니다. 자동 검증에는 모의 모델 응답을 썼습니다. [통합 당시 두 회원과 PDF 두 개로 확인한 권한·버전·삭제 흐름](docs/verification.md#통합-당시-별도-실행한-시나리오)은 이 숫자에서 제외했습니다.
 
