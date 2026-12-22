@@ -45,9 +45,12 @@ const year=computed(()=>jobYear(end.value))
 const counts=ref({}), selected=ref(''), busy=ref(false), error=ref(false)
 const byDay=ref(new Map()), listing=ref(false), listError=ref(0)
 const view=shallowRef(null)
-const prefetch=createDayPrefetch(getDay)
-const page=computed(()=>view.value?.page ?? 1)
-const pageRows=computed(()=>view.value?.rows ?? [])
+const prefetch=createDayPrefetch()
+const prefix=shallowRef(null)
+const visible=computed(()=>prefix.value ?? view.value)
+const page=computed(()=>visible.value?.page ?? 1)
+const pageRows=computed(()=>visible.value?.rows ?? [])
+const placeholders=computed(()=>prefix.value?Math.min(10,prefix.value.count-(page.value-1)*10)-pageRows.value.length:0)
 const portal=computed(()=>view.value?.source==='portal')
 const savedApi=computed(()=>view.value?.source==='saved')
 const preview=computed(()=>view.value?.source==='preview')
@@ -154,6 +157,7 @@ async function showDay(date,index=1,refresh=false){
   if(refresh || date!==selected.value)prefetch.clear()
   if(date!==selected.value)view.value=null
   selected.value=date
+  prefix.value=null
   listing.value=false
   listError.value=0
   if(!count.value){prefetch.clear();view.value=null;return}
@@ -168,22 +172,20 @@ async function showDay(date,index=1,refresh=false){
     return
   }
   const warm=prefetch.take(view.value,index)
-  if(warm?.source==='api'){
+  if(warm && !warm.partial){
     view.value=warm
-    prefetch.prepare(warm)
+    prefetch.remember(warm)
     return
   }
+  prefix.value=warm
   listing.value=true
   try{
-    let next=warm && await warm
+    const stored=!refresh && date!==end.value && index===1?await savedApiList(date):null
+    const current=stored && stored.count===count.value && Date.now()-Date.parse(stored.stamp)<86400000
+    const cached=current?stored:!refresh && recovered.value[date]?await savedList(date):null
     if(task.signal.aborted)return
-    if(!next){
-      const stored=!refresh && date!==end.value && index===1?await savedApiList(date):null
-      const current=stored && stored.count===count.value && Date.now()-Date.parse(stored.stamp)<86400000
-      const cached=current?stored:!refresh && recovered.value[date]?await savedList(date):null
-      if(task.signal.aborted)return
-      next=cached||await readDay({date,page:index,signal:task.signal,current:view.value,getDay,backup:backupDay})
-    }
+    let next=cached||await readDay({date,page:index,signal:task.signal,current:view.value,
+      getDay,backup:backupDay,prefix:warm})
     if(task.signal.aborted)return
     if(!next && index>1 && view.value?.source==='api'){
       const archived=await savedApiList(date)
@@ -194,10 +196,16 @@ async function showDay(date,index=1,refresh=false){
     if(!next){listError.value=index;return}
     view.value=next
     if(next.source==='api')fromApi([{date,count:next.count}])
-    prefetch.prepare(next)
-  }finally{if(!task.signal.aborted)listing.value=false}
+    prefetch.remember(next)
+  }finally{
+    if(!task.signal.aborted){
+      prefix.value=null
+      listing.value=false
+    }
+  }
 }
 async function load(reset=false){
+  prefix.value=null
   prefetch.clear()
   cancelLookup()
   request?.abort()
@@ -288,9 +296,9 @@ watch(()=>props.active,active=>{
     cancelLookup()
     detail?.abort()
     prefetch.clear()
+    prefix.value=null
     listing.value=false
   }else if(selected.value && !view.value)showDay(selected.value)
-  else if(view.value?.count===count.value)prefetch.prepare(view.value)
 })
 onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLookup()})
 </script>
@@ -367,6 +375,9 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLoo
           <span>{{r.title}}</span><ArrowUpRight :size="17"/>
         </a>
       </div>
+      <div v-for="n in placeholders" :key="'loading-'+n" class="market-row placeholder" aria-hidden="true">
+        <i></i><i></i>
+      </div>
       <p v-if="!count">이날 표시할 공시가 없습니다. <a v-if="recovered[selected]" :href="sourceLink" target="_blank" rel="noopener noreferrer">DART 공개 목록 확인</a></p>
       <p v-else-if="(listError && !pageRows.length) || preview" class="partial">
         <a :href="sourceLink" target="_blank" rel="noopener noreferrer">DART에서 이 날짜의 전체 목록 보기 ↗</a>
@@ -402,6 +413,9 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLoo
 @keyframes page-wait{0%,100%{opacity:0}50%{opacity:.85}}
 @media(prefers-reduced-motion:reduce){.summary[aria-busy=true]::after{animation:none}}
 .market-row{display:grid;grid-template-columns:minmax(140px,22%) minmax(0,1fr);gap:18px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.placeholder{min-height:51px;align-items:center}
+.placeholder i{display:block;width:48%;height:12px;border-radius:5px;background:var(--line);opacity:.55}
+.placeholder i+i{width:62%}
 .market-row button,.market-row a{display:flex;gap:9px;align-items:center;min-height:50px;padding:11px 0;text-align:left;text-decoration:none;color:inherit}
 .market-row button{font-weight:650;width:fit-content;max-width:100%}
 .market-row button[aria-busy=true]{cursor:progress;opacity:.65}
@@ -421,6 +435,7 @@ p button{font-weight:650}
   .scope{order:4;flex-basis:100%;margin-top:7px}.scope button{min-height:33px;font-size:13px}
   .reload{margin-left:auto}.range{font-size:12px}.summary{flex-wrap:wrap}.summary h3{font-size:15px}
   .market-row{grid-template-columns:1fr;gap:0;font-size:14px;padding:4px 0}
+  .market-row.placeholder{min-height:81px}
   .market-row button,.market-row a{padding:6px 0;min-height:36px}.market-row button{color:var(--accent)}
 }
 </style>

@@ -88,61 +88,81 @@ test('live page and offline snapshot must agree on date, count and ordered recei
   }
 })
 
-test('prefetch only moves one page at a time, keeps three recent pages and expires after a minute',async()=>{
-  const calls=[]
-  let now=100
-  const cache=createDayPrefetch((d,p)=>{calls.push(p);return remote(d,p)},()=>now)
-  let current=await readDay(options)
-  cache.prepare(current)
-  for(const page of [2,3,4]){
-    const next=await cache.take(current,page)
-    assert.equal(next.page,page)
-    assert.equal(cache.take(current,page),next)
-    assert.deepEqual(calls,Array.from({length:page-1},(_,i)=>i+2))
-    if(page<4){current=next;cache.prepare(next)}
-  }
-  assert.equal(cache.take(current,1),null)
-  assert.equal(cache.take(current,2).page,2)
-  now+=60_000
-  assert.equal(cache.take(current,2),null)
+const previewResponse=(p,version='A',skipped=0,count=83)=>({
+  date,page:p,count,version,skipped,
+  filings:rows.slice(10*(p-1)+skipped,Math.min(10*p,count)),
+  preview:rows.slice(10*p,Math.min(10*p+3,count))
+})
+const withPreview=(page,change={},prefix)=>readDay({...options,page,prefix,
+  getDay:async()=>({...previewResponse(page),...change})})
+
+test('only the next three rows are ready before a click, the rest arrive without duplicates',async()=>{
+  const first=await withPreview(1)
+  const cache=createDayPrefetch()
+  cache.remember(first)
+  const prefix=cache.take(first,2)
+  assert.deepEqual(prefix.rows,rows.slice(10,13))
+  assert.equal(prefix.partial,true)
+  assert.equal(cache.take(first,3),null)
+  const second=await withPreview(2,previewResponse(2,'A',3),prefix)
+  assert.deepEqual(second.rows,rows.slice(10,20))
+  assert.deepEqual(second.ahead,rows.slice(20,23))
+  cache.remember(second)
+  assert.equal(cache.take(second,1),first)
 })
 
-test('the last page looks back and single-page or non-API views make no speculative requests',async()=>{
-  const calls=[]
-  const cache=createDayPrefetch((d,p)=>{calls.push(p);return remote(d,p)})
-  const last=await readDay({...options,page:9})
-  cache.prepare(last)
-  assert.equal((await cache.take(last,8)).page,8)
-  for(const source of ['favorites','saved','portal','preview','api']){
-    cache.prepare(dayView(date,source==='api'?rows.slice(0,10):rows,source))
+test('only a matching version, date, page and count can complete a prefix',async()=>{
+  const cache=createDayPrefetch()
+  const first=await withPreview(1)
+  cache.remember(first)
+  const prefix=cache.take(first,2)
+  for(const change of [{version:'B'},{date:'2026-12-20'},{page:3},{count:84},{rows:rows.slice(10,12)}]){
+    assert.equal(await withPreview(2,previewResponse(2,'A',3),{...prefix,...change}),null)
   }
-  assert.equal(cache.take(last,8),null)
-  assert.deepEqual(calls,[8])
+  const duplicate={...previewResponse(2,'A',3),filings:rows.slice(12,19)}
+  assert.equal(await withPreview(2,duplicate,prefix),null)
+  const fresh=await withPreview(2,{version:'B',filings:rows.slice(10,20).reverse()},prefix)
+  assert.deepEqual(fresh.rows,rows.slice(10,20).reverse())
+  cache.remember(fresh)
+  assert.equal(cache.take(fresh,1),null)
 })
 
-test('a wrong date, changed total, invalid receipt or failed prefetch cannot populate the cache',async()=>{
-  const first=await readDay(options)
-  const good=await remote(date,2)
-  for(const getDay of [fail,async()=>({...good,date:'2026-12-20'}),async()=>({...good,count:84}),
-    async()=>({...good,filings:Array(10).fill(rows[0])})]){
-    const cache=createDayPrefetch(getDay)
-    cache.prepare(first)
-    assert.equal(await cache.take(first,2),null)
+test('one, two or three final rows already complete the page and never cross the end',async()=>{
+  for(const count of [11,12,13,14]){
+    const first=await withPreview(1,previewResponse(1,'A',0,count))
+    const cache=createDayPrefetch()
+    cache.remember(first)
+    const tail=cache.take(first,2)
+    assert.equal(tail.partial,count>13)
+    assert.deepEqual(tail.rows,rows.slice(10,Math.min(count,13)))
+    assert.equal(cache.take(first,3),null)
+  }
+})
+
+test('ignore corrupt or oversized previews and support older servers and local lists',async()=>{
+  const cache=createDayPrefetch()
+  for(const preview of [rows.slice(10,14),rows.slice(9,12),[{}, {}, {}],null]){
+    const first=await withPreview(1,{preview})
+    cache.remember(first)
+    assert.deepEqual(first.rows,rows.slice(0,10))
+    assert.equal(cache.take(first,2),null)
+  }
+  for(const first of [await readDay(options),portalDay(saved,date),officialDay(official,date),dayView(date,rows,'favorites')]){
+    cache.remember(first)
     assert.equal(cache.take(first,2),null)
   }
 })
 
-test('a refresh or changed aggregate cancels the pending request and discards previous pages',async()=>{
-  const first=await readDay(options)
-  let signal
-  const cache=createDayPrefetch((d,p,s)=>{signal=s;return remote(d,p)})
-  cache.prepare(first)
-  const inflight=cache.take(first,2)
+test('the cache holds three visited pages for one minute and clears on scope changes',async()=>{
+  let now=100
+  const cache=createDayPrefetch(()=>now)
+  const pages=await Promise.all([1,2,3,4].map(p=>withPreview(p)))
+  pages.forEach(cache.remember)
+  assert.equal(cache.take(pages[3],1),null)
+  assert.equal(cache.take(pages[3],2),pages[1])
+  now+=60_000
+  assert.equal(cache.take(pages[3],5),null)
+  cache.remember(pages[0])
   cache.clear()
-  assert.equal(signal.aborted,true)
-  assert.equal(await inflight,null)
-  cache.prepare(first)
-  assert.equal(cache.take({...first,count:84},2),null)
-  assert.equal(signal.aborted,true)
-  assert.equal(cache.take(first,1),null)
+  assert.equal(cache.take(pages[0],2),null)
 })

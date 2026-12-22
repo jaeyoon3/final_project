@@ -1,65 +1,41 @@
-import { readDay } from './dayList.js'
-
-// One market view, one day, at most three pages and one speculative request.
-export function createDayPrefetch(getDay, now=Date.now) {
+// The server includes up to three rows of the next page in the current response.
+// Only visited pages are cached in full. No speculative page request is needed.
+export function createDayPrefetch(now=Date.now) {
   const pages=new Map()
-  let active, pending, expiresAt
-
-  function cancel() {
-    pending?.controller.abort()
-    pending=null
-  }
+  let expiresAt=0
 
   function clear() {
-    cancel()
     pages.clear()
-    active=null
+    expiresAt=0
   }
 
   function remember(view) {
+    if(view?.source!=='api' || !view.rows.length){clear();return}
+    const previous=pages.values().next().value
+    if(!previous || now()>=expiresAt || previous.date!==view.date ||
+       previous.count!==view.count || previous.version!==view.version){
+      clear()
+      expiresAt=now()+60_000
+    }
     pages.delete(view.page)
     pages.set(view.page,view)
     if(pages.size>3)pages.delete(pages.keys().next().value)
   }
 
-  function valid(view) {
-    return active && view?.source==='api' && active.date===view.date &&
-      active.count===view.count && now()<expiresAt
-  }
-
-  // A ready page is returned synchronously. Early clicks share the pending request.
-  function take(view,page) {
-    if(!valid(view)){clear();return null}
-    if(pending && pending.page!==page)cancel()
-    return pages.get(page) ?? pending?.promise ?? null
-  }
-
-  function prepare(view) {
-    if(view?.source!=='api' || !view.rows.length){clear();return}
-    if(!valid(view)){
+  function take(current,page) {
+    if(!current || now()>=expiresAt || pages.get(current.page)!==current){
       clear()
-      expiresAt=now()+60_000
+      return null
     }
-    const {date,page,count}=view
-    const direction=active && page<active.page ? -1 : 1
-    active=view
-    remember(view)
-
-    const last=Math.ceil(count/10)
-    const target=[page+direction,page-direction].find(p=>p>=1 && p<=last && !pages.has(p))
-    if(pending && pending.page!==target)cancel()
-    if(!target || pending)return
-
-    const task=pending={page:target,controller:new AbortController()}
-    task.promise=readDay({date,page:target,signal:task.controller.signal,current:view,getDay})
-      .then(result=>{
-        if(pending!==task)return null
-        pending=null
-        if(!valid(view) || result?.count!==count)return null
-        remember(result)
-        return result
-      })
+    const visited=pages.get(page)
+    if(visited)return visited
+    const previous=pages.get(page-1)
+    if(!previous?.ahead?.length)return null
+    const {date,count,version,ahead:rows}=previous
+    const remaining=count-(page-1)*10
+    return {date,page,count,version,rows,source:'api',stamp:'',all:null,
+      partial:remaining>rows.length, ahead:[]}
   }
 
-  return {prepare,take,clear}
+  return {remember,take,clear}
 }

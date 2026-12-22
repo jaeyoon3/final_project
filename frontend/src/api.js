@@ -54,8 +54,10 @@ export function getActivity(end, days, signal) {
   return read('/api/v1/disclosures/activity?' + new URLSearchParams({end, days}), signal)
 }
 
-export function getDay(date, page, signal) {
-  return read('/api/v1/disclosures/day?' + new URLSearchParams({date, page}), signal)
+export function getDay(date, page, signal, version) {
+  const query = new URLSearchParams({date, page, preview: 'true'})
+  if (version) query.set('version', version)
+  return read('/api/v1/disclosures/day?' + query, signal)
 }
 
 export function getMarket(signal) {

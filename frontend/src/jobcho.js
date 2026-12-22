@@ -36,13 +36,17 @@ export function parseActivity(response,end,length) {
 export function parsePage(data,date,page) {
   if (data?.date!==date || data.page!==page || !Number.isSafeInteger(data.count) || data.count<0 ||
       !Array.isArray(data.filings) || data.filings.length!==Math.min(10,data.count-10*(page-1)))throw new Error('접수 내역을 확인할 수 없습니다.')
+  return validateFilings(data.filings)
+}
+
+export function validateFilings(filings) {
   const ids=new Set()
-  for (const item of data.filings){
+  for (const item of filings){
     if (!/^\d{14}$/.test(item.rceptNo) || !/^\d{8}$/.test(item.corpCode) || !item.companyName?.trim() || !item.title?.trim() ||
       !originalLink({sourceUrl:item.sourceUrl})?.endsWith('='+item.rceptNo) || ids.has(item.rceptNo))throw new Error('원문을 확인할 수 없습니다.')
     ids.add(item.rceptNo)
   }
-  return data.filings
+  return filings
 }
 
 export function favoriteDays(items,start,end) {

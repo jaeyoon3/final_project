@@ -1,4 +1,4 @@
-import {parsePage} from './jobcho.js'
+import {parsePage,validateFilings} from './jobcho.js'
 
 // Rows, selected page and source move together. Failed requests never advance the pager.
 export function dayView(date,rows=[],source='api',stamp='') {
@@ -39,13 +39,32 @@ export function matchesPage(archive,current) {
     previous.rows.every((row,i)=>row.rceptNo===current.rows[i].rceptNo)
 }
 
-export async function readDay({date,page,signal,current,getDay,backup}) {
+function nextFilings(data,rows) {
+  const size=Math.min(3,data.count-data.page*10)
+  if(size<=0 || !data.version || !Array.isArray(data.preview) || data.preview.length!==size)return []
   try {
-    const data=await getDay(date,page,signal)
+    validateFilings([...rows,...data.preview])
+    return data.preview
+  } catch {
+    // A bad preview must not hide a valid current page.
+    return []
+  }
+}
+
+export async function readDay({date,page,signal,current,getDay,backup,prefix}) {
+  try {
+    const data=await getDay(date,page,signal,prefix?.version)
     if(signal.aborted)return null
-    const rows=parsePage(data,date,page)
-    if(page>1 && current && current.count!==data.count)throw new Error('목록이 변경되었습니다.')
-    return {date,rows,page,count:data.count,source:'api',stamp:'',all:null}
+    const version=typeof data.version==='string'?data.version:''
+    const skipped=data.skipped??0
+    if(skipped && (skipped!==3 || !version || prefix?.version!==version ||
+        prefix.date!==date || prefix.page!==page || prefix.count!==data.count ||
+        prefix.rows.length!==skipped || !Array.isArray(data.filings)))return null
+    const rows=parsePage(skipped?{...data,filings:[...prefix.rows,...data.filings]}:data,date,page)
+    const replaced=version && current?.version && current.version!==version && !skipped
+    if(page>1 && current && current.count!==data.count && !replaced)return null
+    return {date,rows,page,count:data.count,source:'api',stamp:'',all:null,
+      version,ahead:nextFilings(data,rows)}
   } catch {
     if(signal.aborted || current?.rows.length || page!==1 || !backup) return null
     const saved=await backup(date)
