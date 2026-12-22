@@ -1,34 +1,37 @@
-# 50. 화면에서 사용하는 백엔드 API 51개 대조표
+# 50. 백엔드 API 53개와 화면 연결 현황
 
-2026년 12월 22일 · [TEAM-JJ 점검 버전](https://github.com/jaeyoon3/final_project/tree/909ccdd7c9320b9b90661077bdfa496b4d9422e9) · [공시 수집 주기 제안](51-batch.md)
+2026년 12월 22일 · TEAM-JJ 소스 기준 · [마이페이지 내 문서](55-my-documents.md) · [공시 수집 주기 제안](51-batch.md)
 
-**화면에서 51개를 모두 사용하지는 않는다.** Vue에서 요청을 만드는 메서드가 31개이고, 서버가 제공한 원문 주소로 이동하는 기능이 1개다. 별도 비밀번호 재설정 페이지가 2개를 더 사용한다. 나머지 17개는 현재 화면에서 호출하는 곳을 찾지 못했다.
+**백엔드 API 53개 중 36개가 화면에 연결된다.** Vue에서 33개를 요청하고, 서버가 제공한 원문 주소로 1개를 연다. 별도 비밀번호 재설정 페이지가 2개를 더 사용한다. 나머지 17개는 현재 화면에서 호출하는 곳을 찾지 못했다.
 
 | 영역 | 서버 | Vue 요청 | 원문 링크 | 별도 HTML | 화면 미연결 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | A 기업·공시 | 23 | 10 | 1 | 0 | 12 |
-| B 회원·인증·문서 | 19 | 15 | 0 | 2 | 2 |
+| B 회원·인증·문서 | 21 | 17 | 0 | 2 | 2 |
 | C 지원 건 | 5 | 4 | 0 | 0 | 1 |
 | D 개인 가이드 | 4 | 2 | 0 | 0 | 2 |
-| 합계 | **51** | **31** | **1** | **2** | **17** |
+| 합계 | **53** | **33** | **1** | **2** | **17** |
 
 ## 실제 사용 범위
 
 - 기업 검색 → 기업 상세 → 연간 공시·변화 비교 → 공시 해석이 연결된다. 시장 전체 JOB초는 날짜 집계와 목록을 따로 읽는다. 일반 공시 제목은 DART에 직접 연결되며 저장 원문 링크는 서버가 해당 주소를 제공한 경우만 사용한다.
 - 이메일 회원가입, JWT 로그인·연장·로그아웃, 회원 정보 변경과 본인 PDF 업로드·재사용이 연결된다. [Google 로그인](53-google.md)은 웹 클라이언트 설정이 필요하다. 실제 신규 가입과 로그인은 로컬에서, 기존 회원 연결과 재로그인은 자동화 시험으로 확인했다. 비밀번호 재설정은 [별도 페이지](../backend/src/main/resources/static/reset-password.html)와 메일 환경이 필요하다.
+- [마이페이지](../frontend/src/MyPage.vue)의 [내 문서](../frontend/src/MyDocuments.vue)는 [지원 준비](../frontend/src/ApplicationFiles.vue)와 목록 조회·업로드·원본 조회 API 3개를 공유한다. [문서 요청 코드](../frontend/src/applicationLibrary.js)에 이름 변경과 삭제 요청 2개가 추가됐다. 미리보기와 다운로드는 같은 원본 조회 API를 쓰고 파일명 검색은 받은 목록에서 처리한다.
 - 지원 건에 공고와 문서, 선택 공시를 저장하고 그 버전으로 가이드를 생성한다. 재분석은 같은 API에 재생성 의사를 전달한다. 이전 가이드 열람은 저장 결과를 읽는다. AI 생성은 서버 프로필과 GMS 설정에 의존한다.
-- [관심 기업](49-favorites-login.md)은 로그인 후에도 같은 브라우저에 회원별로 저장한다. 필터에 쓸 공시는 서버에서 받지만 관심 목록 자체는 서버에 동기화되지 않는다. 테마와 PDF 미리보기 등도 브라우저에서 처리한다. 개발용 공시 복구 파일과 정적 데모의 연습용 데이터는 백엔드 연동 실적에서 제외했다.
+- [관심 기업](49-favorites-login.md)은 로그인 후에도 같은 브라우저에 회원별로 저장한다. 필터에 쓸 공시는 서버에서 받지만 관심 목록 자체는 서버에 동기화되지 않는다. 테마 설정과 PDF 원본을 화면에 그리는 작업은 브라우저에서 처리한다. 개발용 공시 복구 파일과 정적 데모의 연습용 데이터는 백엔드 연동 실적에서 제외했다.
 
 ## 다음 작업의 우선순위
 
-1. **관심 기업 동기화**가 필요하면 회원과 기업 ID 쌍을 고유하게 저장하고 본인 목록 조회·등록·해제 API를 추가한다. 기존 51개에는 해당 계약이 없다. 여러 기기에서 같은 목록을 보고 수집할 기업의 우선순위를 정할 수 있다.
+1. **관심 기업 동기화**가 필요하면 회원과 기업 ID 쌍을 고유하게 저장하고 본인 목록 조회·등록·해제 API를 추가한다. 현재 이 기능을 제공하는 API는 없다. 여러 기기에서 같은 목록을 보고 수집할 기업의 우선순위를 정할 수 있다.
 2. **기업 상세에서 지원 판단에 쓸 정보**를 먼저 연결한다. 기업 개요와 재무 추이, 분석 버전과 근거 날짜가 후보다. 비밀번호 분실 경로는 메일 환경을 확인한 뒤 로그인 창에서 연결한다.
 3. **탈퇴·지원 삭제·가이드 삭제**는 연관 데이터 보존 범위와 확인 절차를 정한 뒤 연결한다. 기존 커서 검색과 중복되는 페이지 검색, 직접 JSON 생성 등 대체 경로를 호출률 때문에 추가하지 않는다.
 4. 배포 전 비용이 드는 기업 선택·분석 요청의 권한과 호출 예산을 점검한다. [JWT 적용 경로](../backend/src/main/java/com/ssafy/enterprise/auth/SecurityConfig.java)와 해당 서비스의 실행 조건을 함께 확인하고, 자동 수집에서 AI 생성 요청을 제외한다.
 
 ## 대조 방법과 한계
 
-로컬 Spring 서버의 `team-dev,guide-api` 환경에서 `/v3/api-docs`의 경로와 HTTP 메서드를 한 쌍으로 세었다. 아래 51개와 일치하는지 집합으로 대조하고 컨트롤러부터 Vue의 버튼, 화면 진입, 링크, 별도 HTML까지 호출 위치를 확인했다. 예를 들어 같은 경로의 GET과 POST는 서로 다른 항목이다. 함수만 선언되고 호출자가 없으면 미연결로 분류했다.
+이번 점검에서는 `backend/src/main/java`의 Spring 컨트롤러에서 클래스 경로와 메서드 경로를 합쳐 HTTP 메서드와 경로 53쌍을 추출하고 아래 표와 대조했다. 같은 경로의 GET과 POST는 따로 세고, 여러 화면에서 같은 요청을 사용하면 한 번만 센다. Vue 버튼·화면 진입·링크·별도 HTML에서 호출하는 곳이 없으면 미연결로 분류했다.
+
+[이전 점검 버전](https://github.com/jaeyoon3/final_project/tree/909ccdd7c9320b9b90661077bdfa496b4d9422e9)에서는 로컬 Spring 서버의 `team-dev,guide-api` 환경에서 `/v3/api-docs`로 51개를 확인했고 Vue 요청은 31개였다. 이번에 `/api/documents/{documentId}`에 `PATCH`와 `DELETE`가 추가됐다. 변경 후 로컬 통합 서버에서 `/v3/api-docs`를 다시 조회해 총 53쌍과 두 신규 메서드를 확인했다. 기존 항목의 GitHub 링크는 이전 점검 버전을 가리킨다.
 
 **연결 여부는 코드에서 확인한 결과다.** 모든 API에 요청을 보내 성공률을 측정한 결과로 해석하지 않는다. 삭제, 유료 생성, 메일 전송은 집계를 위해 실행하지 않았다. 프로필이나 배포 설정이 다르면 노출되는 경로가 달라질 수 있다.
 
@@ -79,10 +82,12 @@
 | `POST /api/auth/google/link` | Vue · Google | 기존 회원은 로그인 후 비밀번호를 확인하고 직접 연결한다. [GoogleAccess.vue](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/GoogleAccess.vue) | [GoogleAuthController.link](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/auth/GoogleAuthController.java#L134) |
 | `POST /api/auth/password-reset-requests` | 별도 HTML | 비밀번호 분실 메일 요청. 메일 설정이 필요하다. [reset-password.html](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/resources/static/reset-password.html) | [PasswordResetController.request](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/auth/PasswordResetController.java#L29) |
 | `POST /api/auth/password-resets` | 별도 HTML | 메일로 받은 링크와 새 비밀번호로 재설정한다. [reset-password.html](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/resources/static/reset-password.html) | [PasswordResetController.reset](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/auth/PasswordResetController.java#L35) |
-| `POST /api/documents` | Vue | 지원 준비에서 PDF를 업로드한다. [applicationLibrary.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/applicationLibrary.js) | [DocumentController.upload](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java#L51) |
-| `GET /api/documents` | Vue | 본인 PDF 보관함 목록을 읽는다. [applicationLibrary.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/applicationLibrary.js) | [DocumentController.list](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java#L86) |
-| `GET /api/documents/{documentId}` | 미연결 | 단건 메타데이터. 화면은 문서 목록과 지원 상세에서 확보한다. | [DocumentController.detail](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java#L91) |
-| `GET /api/documents/{documentId}/content` | Vue | 보관함 PDF를 선택하거나 저장된 지원을 복원할 때 원본을 받는다. [applicationLibrary.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/applicationLibrary.js) | [DocumentController.content](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java#L102) |
+| `POST /api/documents` | Vue | 지원 준비와 내 문서에서 PDF를 업로드한다. | [DocumentController.upload](../backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java) |
+| `GET /api/documents` | Vue | 지원 준비와 내 문서에서 본인 PDF 목록을 읽는다. 내 문서에서는 등록일과 연결된 지원 건수도 보여준다. | [DocumentController.list](../backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java) |
+| `GET /api/documents/{documentId}` | 미연결 | 단건 메타데이터는 문서 목록과 지원 상세에서 확보한다. | [DocumentController.detail](../backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java) |
+| `PATCH /api/documents/{documentId}` | Vue | 내 문서에서 `fileName`을 변경한다. 문서 ID와 저장 경로는 유지된다. | [DocumentController.rename](../backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java) |
+| `DELETE /api/documents/{documentId}` | Vue | 내 문서에서 지원에 연결되지 않은 PDF를 삭제한다. 서버가 지원 이력과의 연결을 확인하면 `409`로 삭제를 막는다. | [DocumentController.delete](../backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java) |
+| `GET /api/documents/{documentId}/content` | Vue | 지원 준비에서 PDF를 선택하거나 저장한 지원을 복원할 때, 내 문서에서 미리보기·다운로드를 할 때 원본을 받는다. | [DocumentController.content](../backend/src/main/java/com/ssafy/enterprise/document/DocumentController.java) |
 
 ## C · 지원 건
 
