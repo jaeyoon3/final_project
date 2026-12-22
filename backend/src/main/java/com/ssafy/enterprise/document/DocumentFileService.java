@@ -32,6 +32,24 @@ public class DocumentFileService {
         return uploads.storePdf(file, storageDirectory);
     }
 
+    /** Remove only a verified stored file; a missing original is already removed. */
+    void deleteStoredPdf(String storedPath) throws IOException {
+        try {
+            Path relative = Path.of(storedPath);
+            Path candidate = storageDirectory.resolve(relative).normalize();
+            if (relative.isAbsolute() || candidate.equals(storageDirectory) || !candidate.startsWith(storageDirectory)
+                    || Files.isSymbolicLink(candidate)) throw new IOException("Invalid stored PDF path.");
+            Path root = storageDirectory.toRealPath();
+            Path actual = candidate.toRealPath();
+            if (!actual.startsWith(root) || !Files.isRegularFile(actual)) throw new IOException("Invalid stored PDF path.");
+            Files.deleteIfExists(candidate);
+        } catch (NoSuchFileException e) {
+            // A manually removed original can still be removed from the active document list.
+        } catch (InvalidPathException e) {
+            throw new IOException("Invalid stored PDF path.");
+        }
+    }
+
     /**
      * 인증된 회원이 소유한 PDF 원본을 연다.
      * 호출자는 요청에 들어온 사용자 ID 대신 인증에서 확인한 회원 ID를 넘겨야 한다.

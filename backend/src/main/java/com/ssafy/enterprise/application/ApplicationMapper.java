@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.*;
 interface ApplicationMapper {
     record Row(long applicationId, long companyId, String companyName, String roleName,
                String postingText, String status, LocalDateTime createdAt, LocalDateTime updatedAt) {}
-    record Document(long documentId, String fileName) {}
+    record Document(long documentId, String fileName, String sourceStatus) {}
     record Revision(int revision, int postingVersion) {}
     record Guide(long guideId, LocalDateTime createdAt, String resultJson) {}
     record CompanyInput(Long analysisId, Long sourceId, String summary, String changeSummary) {}
@@ -35,7 +35,10 @@ interface ApplicationMapper {
     @Select("SELECT company_id FROM companies WHERE company_id=#{id} FOR UPDATE")
     Long lockCompany(long id);
 
-    @Select("SELECT document_id FROM documents WHERE document_id=#{id} AND user_id=#{owner} AND document_type='PDF' FOR UPDATE")
+    @Select("""
+            SELECT d.document_id FROM documents d WHERE d.document_id=#{id} AND d.user_id=#{owner} AND d.document_type='PDF'
+            AND NOT EXISTS (SELECT 1 FROM document_deletions x WHERE x.document_id=d.document_id) FOR UPDATE
+            """)
     Long lockDocument(long id, long owner);
 
     @Insert("""
@@ -57,9 +60,12 @@ interface ApplicationMapper {
     void unlink(long id);
 
     @Select("""
-            SELECT d.document_id,d.file_name FROM application_documents ad
+            SELECT d.document_id,d.file_name,
+              CASE WHEN x.document_id IS NULL THEN 'AVAILABLE' ELSE 'UNAVAILABLE' END AS source_status
+            FROM application_documents ad
             JOIN documents d ON d.document_id=ad.document_id
             JOIN applications a ON a.application_id=ad.application_id AND a.user_id=d.user_id
+            LEFT JOIN document_deletions x ON x.document_id=d.document_id
             WHERE ad.application_id=#{id} AND a.user_id=#{owner} ORDER BY d.document_id
             """)
     List<Document> documents(long id, long owner);

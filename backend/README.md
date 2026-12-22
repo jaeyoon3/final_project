@@ -4,12 +4,14 @@
 
 ## 실행
 
-- 기존 career_dev: 로컬 .env 준비 후 미적용 009, 010, 011 순서로 apply-career-dev-*.cmd 실행, start-career-dev.cmd 실행.
+- 기존 career_dev: 로컬 .env 준비 후 미적용 009, 010, 011, 012 순서로 apply-career-dev-*.cmd 실행, start-career-dev.cmd 실행.
 - 키 없는 독립 샘플: `gradlew.bat --console=plain teamStart` (Windows), `./gradlew --console=plain teamStart` (macOS/Linux).
 - Swagger: http://127.0.0.1:18196/swagger-ui/index.html
 - 테스트 HTML: http://127.0.0.1:18196/guide-test.html
 
 ## 상세 문서
+
+- [PDF 삭제 및 개수 제한 API](../docs/document-management-api.md)
 - [기업·공시 API](docs/company-data/README.md)
 - [지원 건 API](docs/application-api.md)
 - [AI 가이드 API 명세](docs/api-spec.md) · [입출력 계약](docs/guide-contract.md) · [저장 구조](docs/guide-storage.md)

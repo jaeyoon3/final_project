@@ -11,7 +11,7 @@
 | 회원 | 이메일 회원가입·JWT 로그인·로그아웃·내 정보 수정·탈퇴·비밀번호 재설정, 선택적 Google 로그인/계정 연결 |
 | 기업 탐색 | 이름 또는 8자리 DART 고유번호 검색, 페이지/커서 검색, 기업 상세·개황·재무 |
 | 공시 | 전체 시장의 최근 공시 활동과 일별 목록, 기업별 공시 달력, 정기보고서 수집·비교·원문 조회, 공시 해석 및 저장본 재사용 |
-| 내 문서 | 10MB 이하 PDF 원본 업로드·목록·상세·열람, JWT 소유권 검증 |
+| 내 문서 | 10MB 이하 PDF 원본 업로드·목록·상세·열람·선택 삭제, 회원당 최대 10개, JWT 소유권 검증 |
 | 지원 건 | 기업·직무·채용공고·본인 PDF 1~3개 연결, 수정·삭제·revision 이력 |
 | AI 가이드 | PDF 원본 + 저장된 기업 공시 요약/변경 요약 + 공고 분석; 기업 이슈, 추천 경험, 근거, 예상 면접 질문, 자소서 작성 방향 |
 | AI 경험 인터뷰 | 가이드에서 발견한 PDF 경험 후보에 기반한 첫 질문, 한 번에 하나의 후속 질문, 답변·건너뛰기·중단 후 이어보기 |
@@ -91,10 +91,11 @@ cd backend
 apply-career-dev-009.cmd
 apply-career-dev-010.cmd
 apply-career-dev-011.cmd
+apply-career-dev-012.cmd
 start-career-dev.cmd
 ```
 
-009는 공시 해석, 010은 경험 보관함과 사용 기록, 011은 가이드 기반 인터뷰 세션 테이블이다. 이미 완료한 009/010은 다시 실행하지 않는다. SQL 스크립트는 단일 적용을 전제로 하며 오류가 나면 기존 객체와 권한을 확인한다.
+009는 공시 해석, 010은 경험 보관함과 사용 기록, 011은 가이드 기반 인터뷰 세션, 012는 PDF 삭제 이력 테이블이다. 이미 완료한 마이그레이션은 다시 실행하지 않는다. SQL 스크립트는 단일 적용을 전제로 하며 오류가 나면 기존 객체와 권한을 확인한다.
 
 - 회사 데이터가 없는 DB라면 법인 목록을 먼저 적재해야 한다. 기존 DB에는 적재 여부를 기업 검색으로 확인한다.
 - 새 DB를 처음 구성할 때는 아래 팀 실행기로 career_team_dev를 자동 초기화한 후 서버를 종료하고 .env의 DB_URL을 해당 DB로 지정하여 실제 키 설정으로 실행하거나, [DB 통합 설치 안내](docs/quickstart.md#5-실제-데이터와-ai가-필요한-경우)의 별도 통합 DB 절차를 사용한다. 같은 DB에 여러 초기화 방식의 SQL을 섞지 않는다.
@@ -183,6 +184,8 @@ server: {
 | GET | /api/v1/companies/{companyId} | 상세, 저장 공시 |
 | POST | /api/documents | multipart file → documentId |
 | GET | /api/documents | 내 문서 목록 |
+| GET | /api/documents/quota | 내 문서 사용량·최대 개수·남은 개수 |
+| DELETE | /api/documents/{documentId} | 본인 PDF 원본 삭제 (204) |
 | GET | /api/documents/{documentId}/file | PDF 원본 |
 | POST | /api/v1/applications | companyId, roleName, postingText, documentIds |
 | PATCH | /api/v1/applications/{id} | expectedRevision, 변경 필드 |
@@ -227,6 +230,8 @@ server: {
 모르면 answer 대신 skip:true, 그만 마치려면 finish:true를 보낸다. completed=true이면 state.starSummary와 missingFields, suggestedTitle, suggestedTags를 검토한다. confirm 호출 뒤 state.confirmedExperienceId가 생기면 보관함에 저장된 것이고, 최신 version으로 refine 호출하면 새 가이드가 저장된다. 후속 보완은 기존 검증된 가이드와 확정된 사용자 답변, 공고·기업 요약·직무를 gpt-6-luna에 전달해 맞춤 질문과 꼬리 질문, 자소서 작성 방향을 분석한다. refine 요청에는 aiConsent:true가 필요하며 PDF 원본은 다시 보내지 않는다. 최초 가이드에서 저장 경험을 선택했다면 from-saved에 experienceAiConsent:true를 함께 보내 추가 AI 분석을 수행한다. 선택 경험이 없다면 기존 PDF 가이드 생성만 수행한다. 실패 시 확정 경험 및 기존 가이드 유지.
 
 **상세 API 문서**
+
+- [PDF 삭제 및 개수 제한 API](docs/document-management-api.md)
 - [기업·공시 API](backend/docs/company-data/README.md)
 - [회원 비밀번호 재설정](backend/docs/password-reset.md) · [PDF 저장 및 원본](backend/docs/integration/pdf-storage.md)
 - [지원 건 API](backend/docs/application-api.md) · [AI 가이드 계약](backend/docs/api-spec.md)

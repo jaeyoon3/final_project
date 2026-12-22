@@ -62,6 +62,38 @@ class DocumentApiTest {
     DocumentFileService documentFiles;
 
     @Test
+    void enforcesTenPerMemberAndDeletesOnlySelectedOriginal() throws Exception {
+        String token=signupAndLogin("quota-owner@example.com"), other=signupAndLogin("quota-other@example.com");
+        byte[] bytes=Files.readAllBytes(createImageOnlyPdf());
+        var ids=new java.util.ArrayList<Long>();
+        for(int i=0;i<10;i++){
+            String response=mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file","quota-"+i+".pdf","application/pdf",bytes))
+                    .header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+            ids.add(json.readTree(response).path("documentId").asLong());
+        }
+        mvc.perform(get("/api/documents/quota").header(HttpHeaders.AUTHORIZATION,token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.maxDocuments").value(10)).andExpect(jsonPath("$.remaining").value(0));
+        mvc.perform(get("/api/documents/quota").header(HttpHeaders.AUTHORIZATION,other))
+                .andExpect(jsonPath("$.remaining").value(10));
+        mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file","extra.pdf","application/pdf",bytes))
+                .header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DOCUMENT_LIMIT_REACHED"));
+        long id=ids.remove(0);
+        mvc.perform(delete("/api/documents/{id}",id).header(HttpHeaders.AUTHORIZATION,other)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/documents/{id}",id)).andExpect(status().isUnauthorized());
+        var dir=testDirectory.resolve("documents");
+        long before;try(var files=Files.list(dir)){before=files.count();}
+        mvc.perform(delete("/api/documents/{id}",id).header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isNoContent());
+        try(var files=Files.list(dir)){assertThat(files.count()).isEqualTo(before-1);}
+        mvc.perform(delete("/api/documents/{id}",id).header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/documents/{id}/file",id).header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/documents/quota").header(HttpHeaders.AUTHORIZATION,token)).andExpect(jsonPath("$.remaining").value(1));
+        String response=mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file","replacement.pdf","application/pdf",bytes))
+                .header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        ids.add(json.readTree(response).path("documentId").asLong());
+        for(long document:ids)mvc.perform(delete("/api/documents/{id}",document).header(HttpHeaders.AUTHORIZATION,token)).andExpect(status().isNoContent());
+    }
+
+    @Test
     void savesRealUploadForAuthenticatedOwnerAndHidesItFromOtherAccount() throws Exception {
         String ownerToken = signupAndLogin("owner@example.com");
         String otherToken = signupAndLogin("other@example.com");

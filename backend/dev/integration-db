@@ -116,6 +116,16 @@ def install_schema():
         db.apply_create_tables(interview_ddl.decode(), db.DB, ("guide_experience_interviews",), [*deps, ddl.decode()])
         db.create_private_file(interview_marker, interview_digest + "\n")
 
+    deletion_ddl = (db.ROOT / "db" / "012-document-deletions.sql").read_bytes()
+    deletion_marker = db.BASE / "012-document-deletions.sha256"
+    deletion_digest = hashlib.sha256(deletion_ddl).hexdigest()
+    if deletion_marker.is_file():
+        if deletion_marker.read_text().strip() != deletion_digest:
+            raise RuntimeError("Document deletion migration changed after installation.")
+    else:
+        db.apply_create_tables(deletion_ddl.decode(), db.DB, ("document_deletions",), [*deps, ddl.decode()])
+        db.create_private_file(deletion_marker, deletion_digest + "\n")
+
 
 def sql_command():
     app = dict(line.split("=", 1) for line in db.APP.read_text().splitlines() if "=" in line)

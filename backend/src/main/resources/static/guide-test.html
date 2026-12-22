@@ -23,6 +23,9 @@
 <button class="secondary" id="company">삼성전자 공시 수집·비교</button>
 <details><summary>공시 응답</summary><pre id="companyRaw">아직 조회하지 않았습니다.</pre></details>
 <label for="pdf">이력서 / 포트폴리오 PDF (10MB 이하)</label><input id="pdf" type="file" accept=".pdf,application/pdf"><p class="muted" id="docState">가이드 생성 시 서버에 저장됩니다.</p>
+<button id="loadDocuments" type="button">내 PDF 목록 및 사용량</button>
+<p id="documentQuota" class="muted">로그인 후 문서 사용량을 조회하세요.</p>
+<div id="documentsList"></div>
 <label for="role">지원 직무</label><input id="role" value="백엔드 개발자" maxlength="200">
 <label for="posting">채용공고 본문</label><textarea id="posting" rows="5" placeholder="채용공고의 담당 업무, 자격 요건, 우대 사항을 붙여 넣으세요."></textarea>
 <label for="essay">자소서 문항 (선택)</label><textarea id="essay" rows="2" maxlength="2000" placeholder="예: 협업 과정에서 문제를 해결한 경험을 작성해 주세요."></textarea>
@@ -74,7 +77,7 @@ const fields=['situation','task','action','result'];
 function log(s){const el=$('log');if(el.textContent==='대기 중')el.textContent='';el.textContent+=new Date().toLocaleTimeString()+'  '+s+'\n';el.scrollTop=el.scrollHeight;}
 function status(s,bad=false){$('status').textContent=s;$('status').className=bad?'error':'ok';}
 function fail(e){status(e.message||String(e),true);log('실패: '+(e.message||String(e)));}
-function paint(){document.querySelectorAll('button').forEach(b=>b.disabled=state.busy);$('logout').disabled=state.busy||!state.token;$('skip').disabled=state.busy||!state.lastField;for(const id of ['generate','loadVault','next','saveExp','readGuide','startFollow','resumeFollow','answerFollow','skipFollow','finishFollow','confirmFollow','refineFollow'])$(id).disabled=state.busy||!state.token;
+function paint(){document.querySelectorAll('button').forEach(b=>b.disabled=state.busy);$('logout').disabled=state.busy||!state.token;$('skip').disabled=state.busy||!state.lastField;for(const id of ['generate','loadDocuments','loadVault','next','saveExp','readGuide','startFollow','resumeFollow','answerFollow','skipFollow','finishFollow','confirmFollow','refineFollow'])$(id).disabled=state.busy||!state.token;
  const s=state.followSession; $('confirmFollow').disabled=state.busy||!s?.completed||!!s.state.confirmedExperienceId||!Object.keys(s.state.starSummary||{}).length;$('refineFollow').disabled=state.busy||!s?.state.confirmedExperienceId;}
 async function run(fn){if(state.busy)return;state.busy=true;paint();try{await fn();}catch(e){fail(e);}finally{state.busy=false;paint();}}
 async function api(path,{method='GET',body,auth=true}={}){
@@ -88,7 +91,23 @@ async function api(path,{method='GET',body,auth=true}={}){
  if(raw&&!data)throw new Error('JSON 응답이 아닙니다. 백엔드 URL을 확인하세요.');
  return data;
 }
-function clearAccount(){state.token=null;state.uploaded=null;state.application=null;state.lastField=null;state.skipped=[];state.followGuideId=null;state.followSession=null;$('followup').hidden=true;$('docState').textContent='가이드 생성 시 서버에 저장됩니다.';$('vault').textContent='경험 목록을 조회하지 않았습니다.';$('guideId').value='';$('output').hidden=true;$('raw').textContent='';$('cards').replaceChildren();$('overview').textContent='';for(const f of [...fields,'title','tags','followAnswer','followTitle','followTags'])$(f).value='';$('question').textContent='상황을 작성하고 다음 질문을 눌러주세요.';}
+function clearAccount(){$('documentsList').replaceChildren();$('documentQuota').textContent='로그인 후 문서 사용량을 조회하세요.';state.token=null;state.uploaded=null;state.application=null;state.lastField=null;state.skipped=[];state.followGuideId=null;state.followSession=null;$('followup').hidden=true;$('docState').textContent='가이드 생성 시 서버에 저장됩니다.';$('vault').textContent='경험 목록을 조회하지 않았습니다.';$('guideId').value='';$('output').hidden=true;$('raw').textContent='';$('cards').replaceChildren();$('overview').textContent='';for(const f of [...fields,'title','tags','followAnswer','followTitle','followTags'])$(f).value='';$('question').textContent='상황을 작성하고 다음 질문을 눌러주세요.';}
+async function refreshDocuments(){
+ const quota=await api('/api/documents/quota'), docs=await api('/api/documents');
+ $('documentQuota').textContent='PDF '+quota.count+' / '+quota.maxDocuments+'개 · 남은 자리 '+quota.remaining+'개'+(quota.remaining===0?' (기존 문서를 삭제한 후 업로드하세요.)':'');
+ $('documentsList').replaceChildren();
+ for(const doc of docs){
+   const row=document.createElement('p'), button=document.createElement('button');
+   row.append(document.createTextNode(doc.fileName+' (#'+doc.documentId+') '));
+   button.type='button';button.textContent='삭제';
+   button.onclick=()=>{if(!confirm('이 PDF 원본을 삭제할까요? 기존 지원 기록과 가이드는 유지됩니다.'))return;
+    run(async()=>{await api('/api/documents/'+doc.documentId,{method:'DELETE'});
+     if(state.uploaded?.documentId===doc.documentId){state.uploaded=null;state.application=null;$('pdf').value='';$('docState').textContent='이 PDF가 삭제되었습니다.';}
+     await refreshDocuments();status('PDF 원본 삭제 완료.');
+    });
+   };row.append(button);$('documentsList').append(row);
+ }
+}
 async function login(signup){
  const email=$('email').value.trim(),password=$('password').value;
  if(!email||!password)throw new Error('이메일과 비밀번호를 입력하세요.');
@@ -191,6 +210,7 @@ async function generate(){
 $('login').onclick=()=>run(()=>login(false));$('signup').onclick=()=>run(()=>login(true));
 $('logout').onclick=()=>run(async()=>{try{await api('/api/auth/logout',{method:'POST'});}finally{clearAccount();$('user').textContent='로그아웃됨';}status('로그아웃 완료');});
 $('company').onclick=()=>run(prepareCompany);
+$('loadDocuments').onclick=()=>run(refreshDocuments);
 $('loadVault').onclick=()=>run(async()=>{await refreshVault(chosen().map(String));status('경험 보관함 조회 완료.');});
 $('next').onclick=()=>run(()=>nextQuestion());$('skip').onclick=()=>run(()=>nextQuestion(true));$('saveExp').onclick=()=>run(saveExperience);
 $('generate').onclick=()=>run(async()=>{try{await generate();}catch(e){$('generationState').textContent='생성 실패. 아래 로그를 확인하고 필요 시 다시 시도하세요.';throw e;}});

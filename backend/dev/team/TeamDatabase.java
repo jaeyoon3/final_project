@@ -30,7 +30,8 @@ final class TeamDatabase {
         try (var files = Files.list(backend.resolve("db"))) {
             files.filter(p -> p.getFileName().toString().matches("[0-9]{3}-[a-z0-9-]+\\.sql")
                             && !p.getFileName().toString().equals("010-user-experiences.sql")
-                            && !p.getFileName().toString().equals("011-guide-experience-interviews.sql"))
+                            && !p.getFileName().toString().equals("011-guide-experience-interviews.sql")
+                            && !p.getFileName().toString().equals("012-document-deletions.sql"))
                     .sorted().forEach(scripts::add);
         }
         if (scripts.isEmpty()) throw new IllegalStateException("번호가 붙은 db/*.sql 파일이 없습니다.");
@@ -39,6 +40,7 @@ final class TeamDatabase {
         scripts.add(backend.resolve("db/c-application-revisions.sql"));
         scripts.add(backend.resolve("db/010-user-experiences.sql"));
         scripts.add(backend.resolve("db/011-guide-experience-interviews.sql"));
+        scripts.add(backend.resolve("db/012-document-deletions.sql"));
         scripts.add(backend.resolve("dev/team/sample.sql"));
 
         // The named lock belongs to this connection and is released on disconnect, including after a crash.

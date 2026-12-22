@@ -108,12 +108,14 @@ public class ApplicationService {
         var row = requireRow(id, owner);
         var oldRevision = revision(id);
         if (body.path("expectedRevision").asInt() != oldRevision.revision()) throw conflict();
-        var oldDocuments = documentIds(mapper.documents(id, owner));
+        var existingDocuments = mapper.documents(id, owner);
+        var oldDocuments = documentIds(existingDocuments);
         String role = body.has("roleName") ? role(text(body.get("roleName"))) : row.roleName();
         String posting = body.has("postingText") ? posting(text(body.get("postingText"))) : row.postingText();
         List<Long> documents = body.has("documentIds") ? parseDocuments(body.get("documentIds")) : oldDocuments;
         boolean postingChanged = !Objects.equals(posting, row.postingText());
-        boolean documentsChanged = !documents.equals(oldDocuments);
+        boolean documentsChanged = !documents.equals(oldDocuments)
+                || (body.has("documentIds") && existingDocuments.size()!=oldDocuments.size());
         if (!postingChanged && !documentsChanged && role.equals(row.roleName())) return detail(row, owner);
         requireDocuments(owner, validateDocuments(documents));
         // Older rows were inserted by SQL fixtures before application revisions existed.
@@ -255,7 +257,7 @@ public class ApplicationService {
     }
 
     private static List<Long> documentIds(List<ApplicationMapper.Document> documents) {
-        return documents.stream().map(ApplicationMapper.Document::documentId).toList();
+        return documents.stream().filter(d->!"UNAVAILABLE".equals(d.sourceStatus())).map(ApplicationMapper.Document::documentId).toList();
     }
 
     private static List<Long> validateDocuments(List<Long> documents) {

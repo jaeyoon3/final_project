@@ -75,10 +75,12 @@ class GuideApiIntegrationTests {
         jdbc.execute("CREATE TABLE IF NOT EXISTS revoked_access_tokens(token_id VARCHAR(36) PRIMARY KEY) ENGINE=InnoDB");
         jdbc.execute("CREATE TABLE IF NOT EXISTS applications(application_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL) ENGINE=InnoDB");
         jdbc.execute("CREATE TABLE IF NOT EXISTS documents(document_id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, file_name VARCHAR(255), file_path VARCHAR(500), document_type VARCHAR(30)) ENGINE=InnoDB");
+        jdbc.execute("CREATE TABLE IF NOT EXISTS document_deletions(document_id BIGINT PRIMARY KEY, deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
         jdbc.execute("CREATE TABLE IF NOT EXISTS application_documents(application_id BIGINT, document_id BIGINT, PRIMARY KEY(application_id, document_id)) ENGINE=InnoDB");
         jdbc.execute("CREATE TABLE IF NOT EXISTS guides(guide_id BIGINT PRIMARY KEY, application_id BIGINT NOT NULL, result_json JSON NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
         jdbc.update("DELETE FROM guides");
         jdbc.update("DELETE FROM application_documents");
+        jdbc.update("DELETE FROM document_deletions");
         jdbc.update("DELETE FROM documents");
         jdbc.update("DELETE FROM applications");
         jdbc.update("DELETE FROM users");
