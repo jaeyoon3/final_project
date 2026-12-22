@@ -1,0 +1,46 @@
+{
+  "userId": 3,
+  "documentId": 2,
+  "companyId": 111371,
+  "applicationId": 4133598763794,
+  "comparisonId": 2,
+  "sourceId": 7,
+  "previousSourceId": 2,
+  "receipt": "20261116001482",
+  "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001482",
+  "disclosureIssueCount": 3,
+  "pdfSha256": "6e5a6f1bc9badf08c2dce89721db1d9744626c1912307249995c33fe6cb48a9e",
+  "anonymousDocumentStatus": 401,
+  "otherOwnerDocumentStatus": 404,
+  "applicationCreation": "C SQL fixture",
+  "guideCreation": "D GuideDemoRunner",
+  "guides": [
+    {
+      "guideId": 2318832697672243,
+      "provider": "mock",
+      "model": "gpt-6-luna",
+      "persistedJsonVerified": true,
+      "companyEvidence": [
+        "C1_CHANGE_SUMMARY",
+        "C1_SUMMARY"
+      ],
+      "experiences": 1,
+      "questions": 1,
+      "pdfEvidencePage": 1
+    },
+    {
+      "guideId": 7304309302730791,
+      "provider": "live",
+      "model": "gpt-6-luna",
+      "persistedJsonVerified": true,
+      "companyEvidence": [
+        "C1_CHANGE_SUMMARY",
+        "C1_SUMMARY"
+      ],
+      "experiences": 1,
+      "questions": 2,
+      "pdfEvidencePage": 1
+    }
+  ],
+  "mockProviderRequests": 1
+}

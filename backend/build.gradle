@@ -1,0 +1,91 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.2.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.ssafy'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
+	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
+	implementation 'org.apache.pdfbox:pdfbox:3.0.8'
+	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
+	compileOnly 'org.projectlombok:lombok'
+	runtimeOnly 'com.mysql:mysql-connector-j'
+	annotationProcessor 'org.projectlombok:lombok'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testCompileOnly 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testRuntimeOnly 'com.h2database:h2'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.compilerArgs.add('-parameters')
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+tasks.register('unitTest', Test) {
+	group = 'verification'
+	description = 'Run unit tests without starting the application or a database.'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform { excludeTags 'integration' }
+}
+
+tasks.register('integrationTest', Test) {
+	group = 'verification'
+	description = 'Run tests that integrate Spring components, HTTP services, or database mappings.'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform { includeTags 'integration' }
+}
+
+tasks.withType(Test).matching { it.name in ['test', 'integrationTest'] }.configureEach {
+    ['GUIDE_MYSQL_TEST_URL', 'GUIDE_API_MYSQL_TEST_URL'].each { setting ->
+        inputs.property(setting + '_present', providers.environmentVariable(setting)
+                .map { !it.isBlank() }.orElse(false))
+    }
+}
+
+sourceSets {
+    teamDev {
+        java.srcDir 'dev/team'
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+tasks.register('teamStart', JavaExec) {
+    group = 'application'
+    description = 'Prepare the local team database and start a keyless Swagger demo.'
+    classpath = sourceSets.teamDev.runtimeClasspath
+    mainClass = 'TeamStart'
+    standardInput = System.in
+    workingDir = projectDir
+    systemProperty 'file.encoding', 'UTF-8'
+    systemProperty 'stdout.encoding', 'UTF-8'
+    systemProperty 'stderr.encoding', 'UTF-8'
+}

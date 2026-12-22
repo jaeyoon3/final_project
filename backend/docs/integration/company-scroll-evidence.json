@@ -1,0 +1,186 @@
+{
+  "scope": "Disposable local MySQL with ordered insert between the first and next requests",
+  "legacyCapturedFromPreviousJar": true,
+  "legacyMatchesUpdatedJar": true,
+  "jarSha256": {
+    "legacy": "15fda974c5d523515f89b5cbdb7531e2f77b6e659fe64c5ba2e7eab86963d313",
+    "updated": "1325c289e2e41cd9d55b859508333cef3caf3bab3d807d5128d6a18b4f53e523"
+  },
+  "databaseOrderAfterInserting74": [
+    74,
+    71,
+    72,
+    73
+  ],
+  "cases": [
+    {
+      "scenario": "cursor-01-offset-first",
+      "path": "/api/v1/companies",
+      "query": {
+        "keyword": "가상산업",
+        "size": 1,
+        "page": 0
+      },
+      "http": 200,
+      "response": {
+        "items": [
+          {
+            "companyId": 71,
+            "name": "가상산업",
+            "corpCode": "00000071",
+            "address": null,
+            "industryCode": null,
+            "homepage": null
+          }
+        ],
+        "page": 0,
+        "size": 1,
+        "totalElements": 3
+      }
+    },
+    {
+      "scenario": "cursor-02-scroll-first",
+      "path": "/api/v1/companies/scroll",
+      "query": {
+        "keyword": "가상산업",
+        "size": 1
+      },
+      "http": 200,
+      "response": {
+        "items": [
+          {
+            "companyId": 71,
+            "name": "가상산업",
+            "corpCode": "00000071",
+            "address": null,
+            "industryCode": null,
+            "homepage": null
+          }
+        ],
+        "hasNext": true,
+        "nextCursorPresent": true
+      }
+    },
+    {
+      "scenario": "cursor-03-offset-next",
+      "path": "/api/v1/companies",
+      "query": {
+        "keyword": "가상산업",
+        "size": 1,
+        "page": 1
+      },
+      "http": 200,
+      "response": {
+        "items": [
+          {
+            "companyId": 71,
+            "name": "가상산업",
+            "corpCode": "00000071",
+            "address": null,
+            "industryCode": null,
+            "homepage": null
+          }
+        ],
+        "page": 1,
+        "size": 1,
+        "totalElements": 4
+      }
+    },
+    {
+      "scenario": "cursor-04-scroll-next",
+      "path": "/api/v1/companies/scroll",
+      "query": {
+        "keyword": "가상산업",
+        "size": 1,
+        "cursor": "(supplied)"
+      },
+      "http": 200,
+      "response": {
+        "items": [
+          {
+            "companyId": 72,
+            "name": "가상산업",
+            "corpCode": "00000072",
+            "address": null,
+            "industryCode": null,
+            "homepage": null
+          }
+        ],
+        "hasNext": true,
+        "nextCursorPresent": true
+      }
+    },
+    {
+      "scenario": "cursor-05-scroll-end",
+      "path": "/api/v1/companies/scroll",
+      "query": {
+        "keyword": "가상산업",
+        "size": 1,
+        "cursor": "(supplied)"
+      },
+      "http": 200,
+      "response": {
+        "items": [
+          {
+            "companyId": 73,
+            "name": "가상산업",
+            "corpCode": "00000073",
+            "address": null,
+            "industryCode": null,
+            "homepage": null
+          }
+        ],
+        "hasNext": false,
+        "nextCursorPresent": false
+      }
+    },
+    {
+      "scenario": "cursor-06-scroll-filter-change",
+      "path": "/api/v1/companies/scroll",
+      "query": {
+        "keyword": "가상산업",
+        "size": 1,
+        "region": "11",
+        "cursor": "(supplied)"
+      },
+      "http": 400,
+      "response": {
+        "code": "ERR_INVALID_INPUT",
+        "message": "검색 조건을 확인해 주세요.",
+        "field": "cursor",
+        "retryable": false
+      }
+    },
+    {
+      "scenario": "cursor-07-scroll-invalid",
+      "path": "/api/v1/companies/scroll",
+      "query": {
+        "keyword": "가상산업",
+        "size": 1,
+        "cursor": "(supplied)"
+      },
+      "http": 400,
+      "response": {
+        "code": "ERR_INVALID_INPUT",
+        "message": "검색 조건을 확인해 주세요.",
+        "field": "cursor",
+        "retryable": false
+      }
+    },
+    {
+      "scenario": "cursor-08-scroll-empty",
+      "path": "/api/v1/companies/scroll",
+      "query": {
+        "keyword": "검색결과없는가상법인",
+        "size": 1
+      },
+      "http": 200,
+      "response": {
+        "items": [],
+        "hasNext": false,
+        "nextCursorPresent": false
+      }
+    }
+  ],
+  "screenshotsVerified": true
+}

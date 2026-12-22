@@ -1,0 +1,111 @@
+{
+  "checkedAt": "2026-12-14T12:50:35+09:00",
+  "artifact": "local A+B+D Spring Boot executable JAR (private copy)",
+  "sha256": "0bd11f8b2932c44d362e9be6fb7040e02d37af1ed5e208e8d0e882edf4fdb31a",
+  "providers": "loopback fixture providers for OpenDART, FSC and GMS",
+  "isolation": "fresh temporary MySQL datadir and generated ports per scenario",
+  "scenarios": [
+    {
+      "scenario": "disclosure_flow",
+      "passed": true,
+      "mysqlVersion": "9.7.4",
+      "database": "career_check",
+      "mysqlPort": 58255,
+      "httpPort": 58256,
+      "privateDatadirConfirmed": true,
+      "elapsedSeconds": 8.96,
+      "assertionGroups": [
+        "PASS 비표준 공시 XML의 사업 문단 추출과 원문 바이트 보존",
+        "PASS 동명 검색 → 선택 → 최초 기준본 → 재검색 → [기재정정] 1건으로 최신 공시와 이전 저장 공시 비교",
+        "PASS 철회 제외·양측 근거 원문 일치·이력 고정·동일 접수번호 원문 및 분석 재사용·020 장애 보존",
+        "PASS D 가이드 요약·변경 요약: 기준본·복수 이슈 순서·동일 문단·실패 보존·재시도·기존 데이터 보완"
+      ]
+    },
+    {
+      "scenario": "financial_company",
+      "passed": true,
+      "mysqlVersion": "9.7.4",
+      "database": "career_check",
+      "mysqlPort": 58329,
+      "httpPort": 58330,
+      "privateDatadirConfirmed": true,
+      "elapsedSeconds": 9.73,
+      "assertionGroups": [
+        "PASS 비표준 공시 XML의 사업 문단 추출과 원문 바이트 보존",
+        "재무 API 검증 통과 · 2개 연도 출처와 원 단위 정밀도 · 캐시 · 호출 실패 보존 · 정정 이력 · 연결/별도 · 회계기간과 통화"
+      ]
+    },
+    {
+      "scenario": "analysis_company",
+      "passed": true,
+      "mysqlVersion": "9.7.4",
+      "database": "career_check",
+      "mysqlPort": 58418,
+      "httpPort": 58419,
+      "privateDatadirConfirmed": true,
+      "providerCalls": 7,
+      "elapsedSeconds": 7.6,
+      "assertionGroups": [
+        "PASS 비표준 공시 XML의 사업 문단 추출과 원문 바이트 보존",
+        "PASS 분석 원문 인용·입력 멱등성·불변 버전·재무 스냅샷 출처·중복 생성 방지·변경 중 재검증",
+        "PASS 400/404/422 및 409/502/503 실패에서 이전 분석·상세 보존, 실패 후 재시도"
+      ]
+    },
+    {
+      "scenario": "smoke_profile",
+      "passed": true,
+      "mysqlVersion": "9.7.4",
+      "database": "career_check",
+      "mysqlPort": 58567,
+      "httpPort": 58568,
+      "privateDatadirConfirmed": true,
+      "elapsedSeconds": 12.38,
+      "assertionGroups": [
+        "PASS 비표준 공시 XML의 사업 문단 추출과 원문 바이트 보존",
+        "PASS DART 식별·금융위 다중 페이지 법인등록번호 일치·최신 개방 자료 선택·출처 저장 및 중복 방지",
+        "PASS 동명 타법인·동일 날짜 충돌·과거본·오류·미래 날짜를 구분하고 마지막 성공본 보존",
+        "PASS 별도 금융위 키 미설정 시 DART 저장·이전 금융위 성공본 유지"
+      ]
+    },
+    {
+      "scenario": "disclosure_bootstrap",
+      "passed": true,
+      "mysqlVersion": "9.7.4",
+      "database": "career_check",
+      "mysqlPort": 58668,
+      "httpPort": 58669,
+      "privateDatadirConfirmed": true,
+      "elapsedSeconds": 8.4,
+      "assertionGroups": [
+        "PASS 비표준 공시 XML의 사업 문단 추출과 원문 바이트 보존",
+        "PASS 기존 저장 XML 기준 요약 생성·최초 GMS 실패·다음 접수에서도 중간 실패본 제외·한글 수량 근거"
+      ]
+    },
+    {
+      "scenario": "smoke_company",
+      "passed": true,
+      "mysqlVersion": "9.7.4",
+      "database": "career_check",
+      "mysqlPort": 58253,
+      "httpPort": 58254,
+      "privateDatadirConfirmed": true,
+      "beforeSha256": "9fb991a3fceb64fc0759a1fe225a2ab3bba8f3841cd101ba4d8480677893805e",
+      "afterSha256": "9fb991a3fceb64fc0759a1fe225a2ab3bba8f3841cd101ba4d8480677893805e",
+      "timeoutSeconds": 30.06,
+      "refreshAfterFailure": "FAILED",
+      "elapsedSeconds": 59.38,
+      "assertionGroups": [
+        "PASS 비표준 공시 XML의 사업 문단 추출과 원문 바이트 보존",
+        "PASS 동명 법인·앞자리 0 보존, 재수집과 이름 변경 후 내부 ID 유지",
+        "PASS 501번째 행 오류 시 앞선 500행 롤백, 인증 오류 형식의 모의 XML 판별",
+        "PASS HTTP 검색·부분일치·동명 정렬·페이지·빈 결과·지역/자료 필터·잘못된 입력 400",
+        "PASS 기업 상세·공시 정렬·본문 발췌, 소속별 원문 조회·UTF-8 바이트 일치, 입력 400·미등록/원문 없음 404",
+        "PASS 삼성전자 성공·캐시·동시 실패 1회, 성공 시각·분석·출처·원문 보존",
+        "PASS 즉시 재시도·기존 접수번호 재사용·새 접수번호 보존·013 정상 빈 결과·014/020 실패·400/404",
+        "PASS 지연된 본문 수신 중단 및 마지막 성공본 보존 (30.06초)"
+      ]
+    }
+  ],
+  "passCount": 6,
+  "scenarioCount": 6
+}
