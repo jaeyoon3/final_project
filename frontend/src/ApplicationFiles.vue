@@ -12,6 +12,7 @@ const canChoose = computed(() => props.library && selected.value.length > 1)
 const emit = defineEmits(['busy'])
 const picker = ref(null), opener = ref(null), choosing = ref(false)
 const hintId = useId()
+const showExamples = ref(false)
 const status = ref(''), notice = ref(''), warning = ref('')
 const dragging = ref(false)
 const blocked = computed(() => props.disabled || Boolean(status.value) || choosing.value)
@@ -112,7 +113,12 @@ defineExpose({ restore, focus })
 <template>
   <fieldset class="pdfs" :aria-busy="Boolean(status)" @dragover.prevent="dragging = !blocked && !full"
     @dragleave="dragging = false" @drop.prevent="add($event.dataTransfer.files)">
-    <legend>자기소개서 또는 포트폴리오 <span>{{ selected.length }} / 3개</span></legend>
+    <legend>
+      <span class="heading">자기소개서·포트폴리오 <span class="count">{{ selected.length }} / 3개</span>
+        <button type="button" class="examples" :aria-expanded="showExamples" :aria-controls="hintId+'-examples'"
+          @click="showExamples=!showExamples">예시 PDF <ChevronDown :size="14" aria-hidden="true"/></button>
+      </span>
+    </legend>
     <ul v-if="selected.length">
       <li v-for="doc in selected" :key="key(doc)">
         <label v-if="canChoose" class="target">
@@ -138,26 +144,22 @@ defineExpose({ restore, focus })
       <label class="btn drop" :class="{ dragging }">
         <Upload :size="16" aria-hidden="true"/>
         {{ dragging ? '여기에 놓으세요' : library ? '새 PDF 추가' : '내 PDF 선택' }}
-        <input type="file" ref="picker" accept=".pdf,application/pdf" :aria-describedby="hintId"
+        <input type="file" ref="picker" accept=".pdf,application/pdf" :aria-describedby="hintId+'-limit '+hintId"
           :aria-label="library ? '새 PDF 추가' : '내 PDF 선택'" :disabled="blocked || full"
           @change="add($event.target.files); $event.target.value = ''" />
       </label>
+      <small class="limit" :id="hintId+'-limit'">최대 10MB<span>20쪽</span></small>
     </div>
+    <p :id="hintId" class="hint">
+      텍스트 PDF를 하나씩 선택하거나 끌어 놓으세요.
+      <span>{{ library ? '올린 PDF는 선택을 해제해도 보관함에 남아요.' : 'PDF는 브라우저에서만 읽고 저장하지 않아요.' }}</span>
+    </p>
     <p v-if="status || notice" role="status">{{ status || notice }}</p>
     <p v-if="warning" role="alert">{{ warning }}</p>
-    <details>
-      <summary :id="hintId">
-        {{ library ? '새 PDF는 내 보관함에 저장돼요.' : 'PDF는 브라우저에서만 읽어요.' }}
-        <span>안내·예시 <ChevronDown :size="14" aria-hidden="true"/></span>
-      </summary>
-      <p>텍스트 PDF를 한 번에 한 개씩 끌어 놓거나 선택하세요. 파일당 최대 10MB, 20쪽까지 가능해요.</p>
-      <p v-if="library">선택을 해제해도 원본은 보관함에 남아요.</p>
-      <div class="downloads">
-        <span>연습용 PDF</span>
-        <a href="./examples/cover-letter.pdf" download="커리어숲_모의자기소개서.pdf"><Download :size="14"/>자기소개서</a>
-        <a href="./examples/portfolio.pdf" download="커리어숲_모의포트폴리오.pdf"><Download :size="14"/>포트폴리오</a>
-      </div>
-    </details>
+    <div v-show="showExamples" class="downloads" :id="hintId+'-examples'">
+      <a href="./examples/cover-letter.pdf" download="커리어숲_모의자기소개서.pdf"><Download :size="14"/>자기소개서</a>
+      <a href="./examples/portfolio.pdf" download="커리어숲_모의포트폴리오.pdf"><Download :size="14"/>포트폴리오</a>
+    </div>
     <DocumentPicker v-if="choosing && library" :library="library" :selected="selected"
       @close="choosing=false" @apply="select"/>
   </fieldset>
@@ -165,23 +167,26 @@ defineExpose({ restore, focus })
 
 <style scoped>
 .pdfs{margin:0;padding:0;border:0;min-width:0}
-legend{padding:0;font-weight:650}
-legend span{margin-left:5px;font-size:13px;color:var(--accent);font-weight:600;white-space:nowrap}
-.tools,li,summary,summary span,.downloads,.downloads a{display:flex;align-items:center;gap:8px}
+legend{padding:0;width:100%;font-weight:650}
+.count{font-size:13px;color:var(--accent);font-weight:600;white-space:nowrap}
+.tools,li,.heading,.examples,.downloads,.downloads a{display:flex;align-items:center;gap:8px}
 .tools,ul{margin-top:7px}
 .tools .btn{height:38px}
-.open,li>svg,summary span,.downloads a,[role=status]{color:var(--accent);font-weight:600}
+.open,li>svg,.examples,.downloads a,[role=status]{color:var(--accent);font-weight:600}
 .open{background:var(--tint);border-color:transparent}
 ul{list-style:none;padding:0;margin-bottom:0}
 li{padding:3px 4px 3px 10px;background:var(--page);border-radius:8px}
 li+li{margin-top:4px}
-li span{min-width:0;overflow-wrap:anywhere}
+li span{min-width:0;word-break:normal;overflow-wrap:anywhere}
 .target{display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer;min-height:32px}
 .target input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--accent)}
 .target small{border-radius:5px;padding:1px 6px;background:var(--tint);color:var(--accent);font-weight:650}
 li small{margin-left:auto;white-space:nowrap}
 svg,.icon{flex:none}
-p,small,details{font-size:13px;color:var(--muted)}
+p,small{font-size:13px;color:var(--muted)}
+.limit{white-space:nowrap;margin-left:3px}
+.limit span::before{content:" · "}
+.hint span{display:block}
 .drop{position:relative;cursor:pointer}
 .drop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .drop:has(:disabled){opacity:.5}
@@ -189,17 +194,29 @@ p,small,details{font-size:13px;color:var(--muted)}
 .drop:is(:hover,.dragging){background:var(--tint)}
 .drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 [role=alert]{color:light-dark(#a52330,#ffbac0)}
-p,details{margin-top:6px}
-summary{cursor:pointer;justify-content:space-between;flex-wrap:wrap;gap:4px}
-summary::-webkit-details-marker{display:none}
-summary span,.downloads a{gap:3px}
-details[open] summary svg{transform:rotate(180deg)}
+p{margin-top:6px}
+.examples{margin-left:auto;font-size:13px;gap:3px;min-height:26px}
+.examples[aria-expanded=true] svg{transform:rotate(180deg)}
+.downloads a{gap:3px}
 .downloads{margin-top:6px;flex-wrap:wrap;gap:3px 16px}
 .downloads a{text-decoration:none}
 .downloads a:hover{text-decoration:underline}
 @media(max-width:540px){
-  .tools .btn{padding-inline:8px;flex:1 0 auto;gap:5px;font-size:13px}
-  summary{font-size:12px}
+  .tools .btn{padding-inline:7px;gap:5px;font-size:13px}
+  .hint,.examples,.limit{font-size:12px}
+  .limit{margin-left:0}
 }
-@media(max-width:360px){.tools .btn svg{display:none}}
+@media(max-width:425px){
+  .tools .btn svg{display:none}
+  .tools .btn{flex:1 0 auto}
+  .tools,.heading{gap:6px}
+}
+@media(max-width:370px){
+  .tools{gap:4px}
+  .limit span{display:block}
+  .limit span::before{content:""}
+  .tools .btn{padding-inline:4px}
+  .heading{font-size:13px}
+  .count{font-size:12px}
+}
 </style>
