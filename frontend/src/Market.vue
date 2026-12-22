@@ -7,6 +7,7 @@ import JobGrass from './JobGrass.vue'
 import JobChoLabel from './JobChoLabel.vue'
 import { dayView, localPage, portalDay, officialDay, matchesPage, readDay } from './dayList.js'
 import { createDayPrefetch } from './dayPrefetch.js'
+import { vCompanyScroll } from './companyScroll.js'
 import { archiveRows, collectActivity, mergeActivity, fillMissing } from './history.js'
 import { jobYear, koreaToday, parseActivity, favoriteDays } from './jobcho.js'
 import { periodLabel } from './calendar.js'
@@ -369,7 +370,7 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLoo
       <div class="market-row" v-for="r in pageRows" :key="r.rceptNo">
         <button type="button" :aria-busy="opening===r.rceptNo" :aria-label="r.companyName+' 기업 보기'"
           :title="r.companyName+' · '+r.corpCode+' 기업 보기'" @click="showCompany(r)">
-          {{ r.companyName }}
+          <span v-company-scroll class="company-clip"><span class="company-name">{{ r.companyName }}</span></span>
         </button>
         <a :href="r.sourceUrl" target="_blank" rel="noopener noreferrer" :aria-label="r.companyName+' '+r.title+' DART 원문 새 창으로 열기'">
           <span>{{r.title}}</span><ArrowUpRight :size="17"/>
@@ -417,7 +418,17 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLoo
 .placeholder i{display:block;width:48%;height:12px;border-radius:5px;background:var(--line);opacity:.55}
 .placeholder i+i{width:62%}
 .market-row button,.market-row a{display:flex;gap:9px;align-items:center;min-height:50px;padding:11px 0;text-align:left;text-decoration:none;color:inherit}
-.market-row button{font-weight:650;width:fit-content;max-width:100%}
+.market-row button{font-weight:650;width:fit-content;max-width:100%;min-width:0}
+.company-clip{min-width:0;overflow:hidden;white-space:nowrap}
+.company-name{display:block;overflow:hidden;text-overflow:ellipsis}
+@media(prefers-reduced-motion:no-preference){
+  .company-name{width:max-content;animation:company-pan var(--name-duration) linear infinite alternate}
+  .market-row button:is(:hover,:focus-visible) .company-name{animation-play-state:paused}
+  @keyframes company-pan{
+    0%,15%{transform:translateX(0)}
+    85%,100%{transform:translateX(var(--name-shift))}
+  }
+}
 .market-row button[aria-busy=true]{cursor:progress;opacity:.65}
 .partial a{color:inherit;text-underline-offset:3px}
 .market-row svg{color:var(--muted);margin-left:auto;flex:none}
