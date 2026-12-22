@@ -84,7 +84,7 @@ cd final_project/backend
 | Windows PowerShell | `.\gradlew.bat --console=plain teamStart` |
 | macOS · Linux | `./gradlew --console=plain teamStart` |
 
-MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방법](docs/quickstart.md#2-서버-실행)으로 실행합니다. `TEAM_DB_USER`, `TEAM_DB_PORT`, `TEAM_HTTP_PORT`로 계정과 포트를 변경할 수 있습니다. `teamStart`는 로컬 `.env` 파일을 자동으로 읽지 않습니다.
+MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방법](docs/quickstart.md#2-서버-실행)으로 실행합니다. `TEAM_DB_USER`, `TEAM_DB_PORT`, `TEAM_HTTP_PORT`로 계정과 포트를 변경할 수 있습니다. `teamStart`는 환경 변수에 Google ID가 없을 때 `backend/.env`에서 `GOOGLE_CLIENT_ID`만 읽습니다.
 
 1. 터미널에 **검증 통과**가 표시되면 [Swagger UI](http://127.0.0.1:18196/swagger-ui/index.html)를 엽니다. 다른 포트를 지정했다면 터미널의 링크를 사용합니다.
 2. `GET /api/v1/companies`에서 **Try it out**을 누르고 `keyword`에 **팀연습전자**를 입력한 뒤 **Execute**를 누릅니다. 응답의 `items`에서 `companyId`를 복사합니다.
@@ -162,4 +162,6 @@ MySQL에 회원·기업·문서·지원 이력과 AI 분석 결과를 저장하�
 
 홈의 JOB초가 왼쪽부터 물결처럼 움직입니다. 기업 탐색의 [JOB초](docs/52-weekdays.md)는 최근 365일 중 월~금 다섯 행을 표시합니다. 로그인 전에 관심 기업 목록, 기업별 별표, 관심 기업 필터를 누르면 로그인 창이 열리고 인증 후 선택한 동작이 이어집니다. 관심 기업은 현재 브라우저에 회원별로 저장합니다.
 
-[12월 22일 개발 일지](docs/daily/2026-12-22.md) · [관심 기업 화면](docs/49-favorites-login.md) · [백엔드 API 50개 연결 현황](docs/50-api-coverage.md) · [정기 수집 제안과 예상 호출량](docs/51-batch.md)
+**Google로 계속하기**에서 처음 가입할 때는 이메일과 표시 이름을 확인합니다. 기존 회원은 이메일로 로그인한 뒤 마이페이지에서 Google 계정을 연결할 수 있습니다. [설정과 화면](docs/53-google.md)
+
+[12월 22일 개발 일지](docs/daily/2026-12-22.md) · [관심 기업 화면](docs/49-favorites-login.md) · [백엔드 API 51개 연결 현황](docs/50-api-coverage.md) · [정기 수집 제안과 예상 호출량](docs/51-batch.md)

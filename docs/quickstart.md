@@ -59,7 +59,7 @@ try {
 | `TEAM_HTTP_PORT` | `18196`. 서버는 `127.0.0.1`에만 바인딩 |
 | `TEAM_SMOKE_ONLY` | 기본 미설정. `true`면 자동 확인 후 종료하므로 직접 체험할 때는 해제 |
 
-실행기가 `team-dev` 프로필로 서버를 띄우고 검색·상세·XML·Swagger를 직접 호출한다. **검증 통과**가 보이면 터미널을 열어 둔다. 종료는 `Ctrl+C`다. `teamStart`는 `.env`를 자동으로 읽지 않는다. SQL을 수동으로 실행할 필요도 없다.
+실행기가 `team-dev` 프로필로 서버를 띄우고 검색·상세·XML·Swagger를 직접 호출한다. **검증 통과**가 보이면 터미널을 열어 둔다. 종료는 `Ctrl+C`다. `teamStart`는 프로세스 환경 변수에 Google ID가 없을 때 `backend/.env`의 `GOOGLE_CLIENT_ID`만 별도로 읽는다. SQL을 수동으로 실행할 필요도 없다.
 
 ## 3. Swagger에서 기업과 공시 확인
 
@@ -119,7 +119,7 @@ try {
 | 기업별 공시 | 별도 DB에 법인 목록을 적재한다. `GET /api/v1/companies/{id}/disclosures/calendar?year=YYYY&excludeEquity=true`에서 한국 기준 올해 또는 직전 두 해를 선택한다. 저장된 상세 공시와 외부 달력은 서로 다른 자료다. |
 | 공시 해석 | [009 테이블](../backend/db/009-disclosure-interpretations.sql)과 백엔드 GMS 설정이 필요하다. [공개 조회와 로그인 생성](shared-interpretation.md)은 같은 접수번호·근거의 결과를 재사용한다. |
 | 기업 비교·분석 | 실제 법인의 `POST /api/v1/companies/{id}/select`는 공시를 수집·비교한다. 기업 분석 모델은 `AI_MODEL`, 인증은 `GMS_API_KEY` 또는 `AI_API_KEY`를 사용한다. 금융위 개황 연동에는 `FSC_API_KEY`가 별도로 필요하다. |
-| Google 로그인 | 서버에 `GOOGLE_CLIENT_ID`를 설정하고 Google 웹 클라이언트에 프론트 출처를 등록한다. 기존 회원은 마이페이지의 **Google 계정 연결**에서 본인을 확인한다. Google 신규 가입 연동은 보류 중이며 신규 가입은 이메일로 진행한다. |
+| Google 로그인 | 서버에 `GOOGLE_CLIENT_ID`를 설정하고 Google 웹 클라이언트에 프론트 출처를 등록한다. 기존 회원은 마이페이지의 **Google 계정 연결**에서 본인을 확인한다. 신규 회원은 [Google 인증 후 가입 확인](53-google.md)을 선택한다. |
 | 개인 가이드 | 팀 DB에서는 `team-dev,guide-api`를 함께 사용한다. `guide-api`가 `gms`와 `mysql`을 활성화한다. 분석 요청 시 선택한 PDF 원본과 지원 정보가 외부 서비스에 전달되고 비용이 발생할 수 있다. |
 
 ### 실기업의 참고 공시를 여러 건 저장하기

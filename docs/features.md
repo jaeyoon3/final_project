@@ -6,7 +6,7 @@
 
 [서버 API 연결 현황](50-api-coverage.md) · [공시 갱신과 주간 배치 제안](51-batch.md)
 
-[JOB초 평일 5행](52-weekdays.md) · [홈의 물결](48-home-wave.md) · [로그인 후 관심 기업 보기와 등록](49-favorites-login.md)
+[Google 가입과 기존 회원 연결](53-google.md) · [JOB초 평일 5행](52-weekdays.md) · [홈의 물결](48-home-wave.md) · [로그인 후 관심 기업 보기와 등록](49-favorites-login.md)
 
 [홈과 기업 탐색](47-home.md)에서 최근 365일의 전체 공시 합계, JOB초, 관심 기업 필터, 모바일·다크 모드 화면을 확인할 수 있습니다.
 
