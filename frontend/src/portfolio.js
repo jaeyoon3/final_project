@@ -22,27 +22,34 @@ function pageText(items) {
 
 class PortfolioError extends Error {}
 
+// Extraction and preview use the same local worker and bundled Korean CMaps.
+// The caller owns the loading task and must destroy it when finished.
+export async function openPdfTask(file) {
+  if (!file?.size) throw new PortfolioError('내용이 있는 PDF 파일을 선택해 주세요.')
+  if (file.size > 10 * 1024 * 1024) throw new PortfolioError('10MB 이하의 PDF를 선택해 주세요.')
+  const data = new Uint8Array(await file.arrayBuffer())
+  if (!new TextDecoder().decode(data.subarray(0, 1024)).includes('%PDF-')) {
+    throw new PortfolioError('PDF 형식을 확인해 주세요. 확장자만 바꾼 파일은 읽을 수 없습니다.')
+  }
+  const [pdf, worker] = await Promise.all([
+    import('pdfjs-dist/build/pdf.mjs'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url&inline'),
+  ])
+  pdf.GlobalWorkerOptions.workerSrc = worker.default
+  return pdf.getDocument({
+    data, CMapReaderFactory: KoreanCMaps, useWorkerFetch: false,
+    isEvalSupported: false, useWasm: false, enableXfa: false,
+  })
+}
+
 export async function extractPages(file) {
-  if (!file || !/\.pdf$/i.test(file.name) || !file.size) {
+  if (!file || !/\.pdf$/i.test(file.name)) {
     throw new PortfolioError('내용이 있는 PDF 파일을 선택해 주세요.')
   }
-  if (file.size > 10 * 1024 * 1024) throw new PortfolioError('10MB 이하의 PDF를 선택해 주세요.')
 
   let task
   try {
-    const data = new Uint8Array(await file.arrayBuffer())
-    if (!new TextDecoder().decode(data.subarray(0, 1024)).includes('%PDF-')) {
-      throw new PortfolioError('PDF 형식을 확인해 주세요. 확장자만 바꾼 파일은 읽을 수 없습니다.')
-    }
-    const [pdf, worker] = await Promise.all([
-      import('pdfjs-dist/build/pdf.mjs'),
-      import('pdfjs-dist/build/pdf.worker.min.mjs?url&inline'),
-    ])
-    pdf.GlobalWorkerOptions.workerSrc = worker.default
-    task = pdf.getDocument({
-      data, CMapReaderFactory: KoreanCMaps, useWorkerFetch: false,
-      isEvalSupported: false, useWasm: false, enableXfa: false,
-    })
+    task = await openPdfTask(file)
     const doc = await task.promise
     if (doc.numPages > 20) throw new PortfolioError('20쪽 이하의 PDF를 선택해 주세요.')
     const pages = []

@@ -36,6 +36,11 @@ export function applicationLibrary(withSession) {
       cache:'no-store',redirect:'error'})
     if(response.status!==status){
       const err=statusError(response.status)
+      if(path.startsWith('documents/')){
+        if(response.status===409)err.message='지원 이력에 연결된 문서는 삭제할 수 없어요.'
+        if(response.status===404)err.message='문서를 찾지 못했어요. 목록을 새로고침해 주세요.'
+        if(response.status===400 && method==='PATCH')err.message='사용할 수 없는 파일 이름이에요. 다른 이름으로 시도해 주세요.'
+      }
       if(path.endsWith('/guides/from-saved')){
         const code=await response.json().then(data=>data.code).catch(()=>null)
         const messages={
@@ -48,6 +53,7 @@ export function applicationLibrary(withSession) {
       }
       throw err
     }
+    if(status===204)return
     if(!pdf)return response.json()
     if(response.headers.get('content-type')?.split(';')[0].trim()!=='application/pdf')throw statusError(502)
     return response.blob()
@@ -56,13 +62,26 @@ export function applicationLibrary(withSession) {
     async listDocuments(signal){
       const result=await request('documents',signal)
       if(!Array.isArray(result))throw statusError(502)
-      return result.map(validDocument)
+      return result.map(row=>{
+        const doc=validDocument(row)
+        if(Number.isSafeInteger(row.applicationCount) && row.applicationCount>=0)doc.applicationCount=row.applicationCount
+        if(typeof row.createdAt==='string')doc.createdAt=row.createdAt
+        return doc
+      })
     },
     async uploadDocument(file,signal){
       return validDocument(await request('documents',signal,{method:'POST',upload:file,status:201}))
     },
     readDocument(documentId,signal){
       return request('documents/'+id(documentId)+'/content',signal,{pdf:true})
+    },
+    async renameDocument(documentId,fileName,signal){
+      const changed=validDocument(await request('documents/'+id(documentId),signal,{method:'PATCH',payload:{fileName}}))
+      if(changed.documentId!==documentId)throw statusError(502)
+      return changed
+    },
+    deleteDocument(documentId,signal){
+      return request('documents/'+id(documentId),signal,{method:'DELETE',status:204})
     },
     async listApplications(page,signal){
       if(!Number.isSafeInteger(page)||page<0)throw new TypeError('페이지 번호를 확인해 주세요.')

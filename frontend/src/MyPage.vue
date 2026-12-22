@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowLeft, ChevronDown, Clock3, KeyRound, LogOut, PencilLine } from 'lucide-vue-next'
+import { ArrowLeft, BriefcaseBusiness, ChevronDown, Clock3, Files, KeyRound, LogOut, PencilLine } from 'lucide-vue-next'
 import { AccountError } from './account.js'
 import MyApplications from './MyApplications.vue'
+import MyDocuments from './MyDocuments.vue'
 
 const props = defineProps({
   user: { type: Object, required: true },
@@ -15,6 +16,7 @@ const emit = defineEmits(['open', 'extend', 'logout', 'home', 'google'])
 const title = ref(null), nameButton = ref(null), passwordButton = ref(null)
 const nameInput = ref(null), passwordForm = ref(null)
 const editor = ref(''), pending = ref(false), error = ref(''), notice = ref('')
+const section = ref('history')
 const locked = computed(() => props.busy || pending.value)
 const initial = computed(() => Array.from(props.user.name.trim())[0]?.toUpperCase())
 const minutes = ref(null)
@@ -43,6 +45,7 @@ onMounted(() => {
 })
 
 function reset() {
+  section.value = 'history'
   // A successful password change invalidates the session even if this page was closed.
   if (editor.value !== 'password') request?.abort()
   request = null
@@ -197,8 +200,19 @@ async function save() {
           <LogOut :size="17"/>로그아웃
         </button>
       </section>
-      <MyApplications :key="user.userId" embedded :library="library" :disabled="locked"
-        @open="(row, guideId) => emit('open', row, guideId)"/>
+      <div class="panel workspace">
+        <div class="sections" role="group" aria-label="마이페이지 메뉴">
+          <button type="button" :aria-pressed="section === 'history'" @click="section = 'history'">
+            <BriefcaseBusiness :size="18" aria-hidden="true"/>지원 이력
+          </button>
+          <button type="button" :aria-pressed="section === 'documents'" @click="section = 'documents'">
+            <Files :size="18" aria-hidden="true"/>내 문서
+          </button>
+        </div>
+        <MyApplications v-if="section === 'history'" :key="user.userId" embedded :library="library" :disabled="locked"
+          @open="(row, guideId) => emit('open', row, guideId)"/>
+        <MyDocuments v-else :key="user.userId" :library="library" :disabled="locked"/>
+      </div>
     </div>
   </main>
 </template>
@@ -211,6 +225,12 @@ async function save() {
 h1 { margin:14px 0 22px; outline:none; }
 .layout { display:grid; align-items:start; grid-template-columns:minmax(320px, 31%) minmax(0, 1fr); gap:24px; }
 .profile { min-width:0; padding:20px 22px 12px; }
+.workspace { min-width:0; margin-bottom:40px; }
+.sections { display:flex; gap:26px; border-bottom:1px solid var(--line); padding:0 24px; }
+.sections button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:60px;
+  color:var(--muted); font-size:16px; font-weight:650; border-bottom:3px solid transparent; padding:3px 2px 0; }
+.sections button:hover { color:var(--ink); }
+.sections button[aria-pressed=true] { color:var(--accent); border-color:currentColor; }
 .identity { margin:20px 0; gap:12px; }
 .initial,.edit { flex:none; display:grid; place-items:center; }
 .initial { width:44px; height:44px; border-radius:50%; color:var(--accent); background:var(--tint);
@@ -250,6 +270,8 @@ button:disabled { opacity:.55; }
 }
 @media(max-width:620px) {
   .my-page { padding-top:16px; }
+  .sections { padding:0 16px; gap:18px; }
+  .sections button { min-height:52px; font-size:15px; }
   h1 { font-size:24px; margin:10px 0 16px; }
   h2 { font-size:17px; }
   .session { gap:6px; }

@@ -55,11 +55,11 @@ onBeforeUnmount(() => { request?.abort(); if (!props.embedded) dialog.value.clos
 </script>
 
 <template>
-  <component :is="embedded ? 'section' : 'dialog'" ref="dialog" :class="{ panel: embedded, embedded }"
-    :aria-labelledby="titleId" @click.self="!embedded && emit('close')" @cancel.prevent="!embedded && emit('close')">
+  <component :is="embedded ? 'section' : 'dialog'" ref="dialog" :class="{ embedded }"
+    :aria-label="embedded ? '지원 이력' : undefined" :aria-labelledby="embedded ? undefined : titleId" @click.self="!embedded && emit('close')" @cancel.prevent="!embedded && emit('close')">
     <div class="sheet">
-      <div class="heading">
-        <h2 :id="titleId">{{ embedded ? '지원 이력' : '내 지원 가이드' }}</h2>
+      <div v-if="!embedded || records?.totalElements" class="heading">
+        <h2 v-if="!embedded" :id="titleId">내 지원 가이드</h2>
         <span v-if="records">총 {{ records.totalElements }}건 · 최근 수정순</span>
         <button v-if="!embedded" type="button" aria-label="닫기" @click="emit('close')"><X :size="20" /></button>
       </div>
@@ -133,8 +133,7 @@ dialog::backdrop { background:rgb(15 30 24 / 38%); backdrop-filter:blur(3px); }
 .sheet { --pad:24px; display:flex; flex-direction:column; max-height:min(82dvh, 840px); }
 .embedded { min-width:0; scroll-margin-top:84px; }
 .embedded .sheet { max-height:none; }
-.embedded .heading { padding-block:20px; }
-.embedded .heading span { margin-left:auto; }
+.embedded .heading { padding:18px var(--pad) 0; border:0; }
 .embedded .content { overflow:visible; }
 .heading,.title,.bottom,.actions,.feedback,nav { display:flex; align-items:center; gap:10px; }
 .heading { border-bottom:1px solid var(--line); padding:14px var(--pad); }
