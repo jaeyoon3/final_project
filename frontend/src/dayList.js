@@ -47,7 +47,7 @@ export async function readDay({date,page,signal,current,getDay,backup}) {
     if(page>1 && current && current.count!==data.count)throw new Error('목록이 변경되었습니다.')
     return {date,rows,page,count:data.count,source:'api',stamp:'',all:null}
   } catch {
-    if(signal.aborted || current?.rows.length || page!==1) return null
+    if(signal.aborted || current?.rows.length || page!==1 || !backup) return null
     const saved=await backup(date)
     return signal.aborted?null:saved
   }

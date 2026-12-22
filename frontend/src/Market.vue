@@ -6,6 +6,7 @@ import FavoriteFilter from './FavoriteFilter.vue'
 import JobGrass from './JobGrass.vue'
 import JobChoLabel from './JobChoLabel.vue'
 import { dayView, localPage, portalDay, officialDay, matchesPage, readDay } from './dayList.js'
+import { createDayPrefetch } from './dayPrefetch.js'
 import { archiveRows, collectActivity, mergeActivity, fillMissing } from './history.js'
 import { jobYear, koreaToday, parseActivity, favoriteDays } from './jobcho.js'
 import { periodLabel } from './calendar.js'
@@ -44,6 +45,7 @@ const year=computed(()=>jobYear(end.value))
 const counts=ref({}), selected=ref(''), busy=ref(false), error=ref(false)
 const byDay=ref(new Map()), listing=ref(false), listError=ref(0)
 const view=shallowRef(null)
+const prefetch=createDayPrefetch(getDay)
 const page=computed(()=>view.value?.page ?? 1)
 const pageRows=computed(()=>view.value?.rows ?? [])
 const portal=computed(()=>view.value?.source==='portal')
@@ -67,6 +69,7 @@ const summary=computed(()=>{
 })
 function fromApi(rows) {
   mergeActivity(counts.value,rows)
+  if(view.value?.source==='api' && view.value.count!==count.value)prefetch.clear()
   for(const row of rows)delete recovered.value[row.date]
 }
 async function officialSnapshot(signal){
@@ -148,11 +151,12 @@ async function showDay(date,index=1,refresh=false){
   cancelLookup()
   detail?.abort()
   const task=detail=new AbortController()
+  if(refresh || date!==selected.value)prefetch.clear()
   if(date!==selected.value)view.value=null
   selected.value=date
   listing.value=false
   listError.value=0
-  if(!count.value){view.value=null;return}
+  if(!count.value){prefetch.clear();view.value=null;return}
   if(!props.active)return
   if(onlyStars.value){
     const rows=byDay.value.get(date)||[]
@@ -163,13 +167,23 @@ async function showDay(date,index=1,refresh=false){
     view.value=localPage(view.value,index)
     return
   }
+  const warm=prefetch.take(view.value,index)
+  if(warm?.source==='api'){
+    view.value=warm
+    prefetch.prepare(warm)
+    return
+  }
   listing.value=true
   try{
-    const stored=!refresh && date!==end.value && index===1?await savedApiList(date):null
-    const current=stored && stored.count===count.value && Date.now()-Date.parse(stored.stamp)<86400000
-    const cached=current?stored:!refresh && recovered.value[date]?await savedList(date):null
+    let next=warm && await warm
     if(task.signal.aborted)return
-    let next=cached||await readDay({date,page:index,signal:task.signal,current:view.value,getDay,backup:backupDay})
+    if(!next){
+      const stored=!refresh && date!==end.value && index===1?await savedApiList(date):null
+      const current=stored && stored.count===count.value && Date.now()-Date.parse(stored.stamp)<86400000
+      const cached=current?stored:!refresh && recovered.value[date]?await savedList(date):null
+      if(task.signal.aborted)return
+      next=cached||await readDay({date,page:index,signal:task.signal,current:view.value,getDay,backup:backupDay})
+    }
     if(task.signal.aborted)return
     if(!next && index>1 && view.value?.source==='api'){
       const archived=await savedApiList(date)
@@ -180,9 +194,11 @@ async function showDay(date,index=1,refresh=false){
     if(!next){listError.value=index;return}
     view.value=next
     if(next.source==='api')fromApi([{date,count:next.count}])
+    prefetch.prepare(next)
   }finally{if(!task.signal.aborted)listing.value=false}
 }
 async function load(reset=false){
+  prefetch.clear()
   cancelLookup()
   request?.abort()
   detail?.abort()
@@ -251,7 +267,7 @@ async function load(reset=false){
     if(signal.aborted)return
     if(!selected.value && known.value)showDay(initial())
     if(!complete)error.value=true
-    if(doRefresh && selected.value && !listing.value && view.value && !onlyStars.value && page.value===1)
+    if(doRefresh && selected.value && !listing.value && view.value && !onlyStars.value)
       showDay(selected.value,1,true)
 
   }catch{
@@ -271,10 +287,12 @@ watch(()=>props.active,active=>{
   if(!active){
     cancelLookup()
     detail?.abort()
+    prefetch.clear()
     listing.value=false
   }else if(selected.value && !view.value)showDay(selected.value)
+  else if(view.value?.count===count.value)prefetch.prepare(view.value)
 })
-onBeforeUnmount(()=>{request?.abort();detail?.abort();cancelLookup()})
+onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLookup()})
 </script>
 
 <template>
@@ -307,7 +325,7 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();cancelLookup()})
       </p>
     </template>
     <template v-if="selected">
-      <div class="summary" aria-live="polite">
+      <div class="summary" aria-live="polite" :aria-busy="listing">
         <h3>{{periodLabel(selected)}} 접수 공시</h3>
         <span>{{portal?'DART 목록 ':'총 '}}{{ fmt((portal||savedApi)?view.count:count) }}건</span>
         <div v-if="last>1" class="pagination">
@@ -333,7 +351,7 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();cancelLookup()})
         {{view.stamp}} 기준 {{pageRows.length}}건만 확인할 수 있어요.
         <button v-if="!listError" :disabled="listing" @click="showDay(selected,1,true)">전체 목록 다시 확인</button>
       </p>
-      <p v-if="listing" role="status">공시 목록을 확인하고 있습니다.</p>
+      <p v-if="listing && !pageRows.length" role="status">공시 목록을 확인하고 있습니다.</p>
       <p v-if="listError" class="partial" role="status">
         {{pageRows.length ? (listError===page||portal||preview||savedApi?'목록을 갱신하지 못해 기존 내용을 유지합니다.':listError+'페이지를 불러오지 못해 '+page+'페이지를 유지합니다.') : '목록을 불러오지 못했습니다.'}}
         <button @click="showDay(selected,listError,true)">다시 시도</button>
@@ -378,8 +396,11 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();cancelLookup()})
 @media(max-width:520px){.pagination{flex:1 0 100%;justify-content:flex-end;gap:3px}}
 .pagination button:disabled{opacity:.45}
 .reload:hover,.pagination button:not(:disabled):hover{background:var(--page);color:var(--accent)}
-.summary{border-top:1px solid var(--line);margin:18px -28px 0;padding:17px 28px;gap:9px}
+.summary{position:relative;border-top:1px solid var(--line);margin:18px -28px 0;padding:17px 28px;gap:9px}
 .summary h3{font-size:17px}
+.summary[aria-busy=true]::after{content:'';position:absolute;inset:auto 0 0;height:2px;background:var(--accent);animation:page-wait 1.2s ease-in-out .16s infinite backwards}
+@keyframes page-wait{0%,100%{opacity:0}50%{opacity:.85}}
+@media(prefers-reduced-motion:reduce){.summary[aria-busy=true]::after{animation:none}}
 .market-row{display:grid;grid-template-columns:minmax(140px,22%) minmax(0,1fr);gap:18px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .market-row button,.market-row a{display:flex;gap:9px;align-items:center;min-height:50px;padding:11px 0;text-align:left;text-decoration:none;color:inherit}
 .market-row button{font-weight:650;width:fit-content;max-width:100%}
