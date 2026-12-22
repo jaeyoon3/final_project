@@ -11,10 +11,12 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.ssafy.enterprise.company.DartCalendarClient.Filing;
 import com.ssafy.enterprise.company.DartCalendarClient.MarketDay;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,10 +31,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 public class DisclosureDayController {
-    public record Page(LocalDate date, int count, List<Filing> filings, int page) {}
-    private record Saved(MarketDay day, Instant expiresAt) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Page(LocalDate date, int count, List<Filing> filings, int page,
+                       List<Filing> preview, String version, Integer skipped) {}
+    private record Saved(MarketDay day, Instant expiresAt, String version) {}
 
     private static final int PAGE_SIZE = 10;
+    private static final int PREVIEW_SIZE = 3;
     private static final int DART_PAGE_SIZE = 100;
     // A single market-wide filing deadline can exceed the 50-page company calendar limit.
     private static final int MAX_FILINGS = 10_000;
@@ -41,7 +46,7 @@ public class DisclosureDayController {
     private final Clock clock;
     private final Duration timeout;
     private final LinkedHashMap<LocalDate, Saved> cache = new LinkedHashMap<>(16, .75f, true);
-    private final HashMap<LocalDate, CompletableFuture<MarketDay>> pending = new HashMap<>();
+    private final HashMap<LocalDate, CompletableFuture<Saved>> pending = new HashMap<>();
     private final HashMap<LocalDate, Instant> retryAfter = new HashMap<>();
 
     @Autowired
@@ -56,35 +61,54 @@ public class DisclosureDayController {
         this.timeout = timeout;
     }
 
+    public Page day(LocalDate date, int page) {
+        return day(date, page, false, null);
+    }
+
     @GetMapping("/api/v1/disclosures/day")
     @Operation(summary = "날짜별 전체 기업 공시 더 보기", description = "한국 시간으로 오늘부터 365일 전까지 조회합니다. "
             + "지분공시 D와 거래소 지분공시 I004를 제외하고 접수일 내림차순으로 1페이지부터 10건씩 제공합니다. "
+            + "preview=true이면 다음 페이지 첫 3건까지 preview에 담아 목록 버전(version)과 함께 반환합니다. "
+            + "직전 페이지에서 3건을 미리 받은 경우에만 해당 version을 전달하세요. "
+            + "같은 버전이면 앞 3건을 생략하고 skipped=3을, 갱신됐거나 첫 페이지 또는 3건 미만이면 전체 페이지와 skipped=0을 반환합니다. "
             + "날짜별 전체 목록을 오늘은 최대 10분, 지난 날짜는 24시간 재사용합니다. "
             + "페이지 범위 오류는 400, 동시 조회 제한은 429, 지분공시 제외 전 하루 10,000건 초과나 수집 오류는 502입니다.")
     public Page day(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                    @RequestParam(defaultValue = "1") int page) {
+                    @RequestParam(defaultValue = "1") int page,
+                    @RequestParam(defaultValue = "false") boolean preview,
+                    @RequestParam(required = false) String version) {
         LocalDate today = LocalDate.now(clock);
         if (date == null || date.isAfter(today) || date.isBefore(today.minusDays(365))
                 || page < 1 || page > MAX_FILINGS / PAGE_SIZE) throw invalid();
         String key = environment.getProperty("OPENDART_API_KEY", "").strip();
         if (key.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "공시 조회를 사용할 수 없습니다.");
-        var data = load(key, date, date.equals(today));
+        var saved = load(key, date, date.equals(today));
+        var data = saved.day();
         int offset = (page - 1) * PAGE_SIZE;
         if (page > 1 && offset >= data.count()) throw invalid();
-        return new Page(date, data.count(), data.filings().subList(offset, Math.min(offset + PAGE_SIZE, data.count())), page);
+        int end = Math.min(offset + PAGE_SIZE, data.count());
+        if (!preview) {
+            return new Page(date, data.count(), data.filings().subList(offset, end), page, null, null, null);
+        }
+        // Even when the count stays the same, a new collection may have a different order.
+        int skipped = page > 1 && end - offset >= PREVIEW_SIZE && saved.version().equals(version)
+                ? PREVIEW_SIZE : 0;
+        var next = data.filings().subList(end, Math.min(end + PREVIEW_SIZE, data.count()));
+        return new Page(date, data.count(), data.filings().subList(offset + skipped, end), page,
+                next, saved.version(), skipped);
     }
 
     private static ResponseStatusException invalid() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, "조회 날짜와 페이지를 확인해 주세요.");
     }
 
-    private MarketDay load(String key, LocalDate date, boolean today) {
-        CompletableFuture<MarketDay> result;
+    private Saved load(String key, LocalDate date, boolean today) {
+        CompletableFuture<Saved> result;
         boolean owner;
         synchronized (pending) {
             var now = clock.instant();
             var saved = cache.get(date);
-            if (saved != null && saved.expiresAt().isAfter(now)) return saved.day();
+            if (saved != null && saved.expiresAt().isAfter(now)) return saved;
             retryAfter.values().removeIf(time -> !time.isAfter(now));
             owner = !pending.containsKey(date);
             if (owner && (pending.size() >= 2 || retryAfter.containsKey(date))) {
@@ -108,12 +132,13 @@ public class DisclosureDayController {
                 var midnight = date.plusDays(1).atStartOfDay(clock.getZone()).toInstant();
                 if (expiry.isAfter(midnight)) expiry = midnight;
             }
+            var saved = new Saved(complete, expiry, UUID.randomUUID().toString());
             synchronized (pending) {
-                cache.put(date, new Saved(complete, expiry));
+                cache.put(date, saved);
                 if (cache.size() > 16) cache.pollFirstEntry();
             }
-            result.complete(complete);
-            return complete;
+            result.complete(saved);
+            return saved;
         } catch (Exception failure) {
             if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
             var error = new ResponseStatusException(HttpStatus.BAD_GATEWAY, "선택한 날짜의 공시를 확인하지 못했습니다.");

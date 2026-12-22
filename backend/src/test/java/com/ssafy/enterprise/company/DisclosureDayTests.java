@@ -17,11 +17,15 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class DisclosureDayTests {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 21);
@@ -85,6 +89,78 @@ class DisclosureDayTests {
         assertEquals("https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261221000004", first.filings().getFirst().sourceUrl());
         assertEquals(400, assertThrows(ResponseStatusException.class, () -> api.day(DATE, 12)).getStatusCode().value());
         assertEquals(5, dart.calls.get());
+    }
+
+    @Test
+    void previewIsOptInAndSendsOnlyThreeThenSevenFromTheSameFilteredList() throws Exception {
+        dart.reply = query -> {
+            if (query.contains("pblntf_ty=D")) return page(1, 1, 11);
+            if (query.contains("pblntf_ty=I")) return EMPTY;
+            return page(23, 1, 1);
+        };
+        var mvc = MockMvcBuilders.standaloneSetup(api).build();
+        String path = "/api/v1/disclosures/day";
+        var response = mvc.perform(get(path).param("date", DATE.toString()).param("preview", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(22))
+                .andExpect(jsonPath("$.filings.length()").value(10))
+                .andExpect(jsonPath("$.preview.length()").value(3))
+                .andExpect(jsonPath("$.preview[0].rceptNo").value("20261221000012"))
+                .andExpect(jsonPath("$.preview[2].rceptNo").value("20261221000014"))
+                .andExpect(jsonPath("$.skipped").value(0))
+                .andExpect(jsonPath("$.version").isNotEmpty())
+                .andReturn().getResponse();
+        var version = new ObjectMapper().readTree(response.getContentAsByteArray()).get("version").asString();
+        mvc.perform(get(path).param("date", DATE.toString()).param("page", "2")
+                        .param("preview", "true").param("version", version))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skipped").value(3))
+                .andExpect(jsonPath("$.filings.length()").value(7))
+                .andExpect(jsonPath("$.filings[0].rceptNo").value("20261221000015"))
+                .andExpect(jsonPath("$.filings[6].rceptNo").value("20261221000021"))
+                .andExpect(jsonPath("$.preview.length()").value(2))
+                .andExpect(jsonPath("$.version").value(version));
+        mvc.perform(get(path).param("date", DATE.toString()).param("page", "2").param("version", version))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.filings.length()").value(10))
+                .andExpect(jsonPath("$.preview").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.version").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.skipped").doesNotHaveJsonPath());
+        assertEquals(4, dart.calls.get());
+    }
+
+    @Test
+    void aRefreshedDayNeverSkipsFilingsFromANewerListWithTheSameCount() {
+        dart.reply = query -> query.contains("pblntf_ty=") ? EMPTY : page(20, 1, 1);
+        var first = api.day(DATE, 1, true, null);
+        assertEquals(0, api.day(DATE, 1, true, first.version()).skipped());
+        assertEquals(10, api.day(DATE, 2, true, null).filings().size());
+        when(clock.instant()).thenReturn(NOW.plusSeconds(600));
+        dart.reply = query -> query.contains("pblntf_ty=") ? EMPTY : page(20, 1, 100);
+        var second = api.day(DATE, 2, true, first.version());
+        assertNotEquals(first.version(), second.version());
+        assertEquals(0, second.skipped());
+        assertEquals(10, second.filings().size());
+        assertEquals("20261221000110", second.filings().getFirst().rceptNo());
+        assertTrue(second.preview().isEmpty());
+        assertEquals(8, dart.calls.get());
+    }
+
+    @Test
+    void previewNeverPassesTheLastPageAndHandlesShortOrEmptyDays() {
+        var empty = api.day(DATE, 1, true, null);
+        assertTrue(empty.filings().isEmpty());
+        assertTrue(empty.preview().isEmpty());
+        for (int left : new int[]{1, 2, 3, 4}) {
+            var endpoint = new DisclosureDayController(dart, env, clock, Duration.ofSeconds(5));
+            dart.reply = query -> query.contains("pblntf_ty=") ? EMPTY : page(10 + left, 1, 1);
+            var first = endpoint.day(DATE, 1, true, null);
+            assertEquals(Math.min(3, left), first.preview().size());
+            var last = endpoint.day(DATE, 2, true, first.version());
+            assertTrue(last.preview().isEmpty());
+            assertEquals(left < 3 ? 0 : 3, last.skipped());
+            assertEquals(left, last.skipped() + last.filings().size());
+        }
     }
 
     @Test
