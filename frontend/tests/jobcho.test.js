@@ -14,14 +14,26 @@ test('JOB초 distinguishes loading, unavailable and confirmed zero even during r
   assert.equal(activityCountLabel(0,false),'0건')
   assert.equal(activityCountLabel(1200,false),'1,200건')
 })
-test('rolling year aligns seven rows by calendar weekday, including leap day',()=>{
-  for(const end of [date,'2024-06-09','2026-01-01']){
-    const {dates,columns,offset}=jobYear(end)
+test('JOB초 keeps 365 days of data and aligns Monday to Friday in five rows',()=>{
+  for(const end of ['2024-06-03','2024-06-04','2024-06-05','2024-06-06','2024-06-07','2024-06-08','2024-06-09']){
+    const {dates,weekdays,columns,offset}=jobYear(end)
     assert.equal(new Set(dates).size,365)
     assert.equal(dates.at(-1),end)
-    assert.equal(columns,53)
-    assert.ok(dates.every((d,i)=>new Date(d).getUTCDay()===(i+offset)%7))
+    assert.ok(weekdays.includes('2024-02-29'))
+    const weekend=['2024-06-08','2024-06-09'].includes(end)
+    assert.equal(weekdays.length,weekend?260:261)
+    assert.equal(weekdays.at(-1),weekend?'2024-06-07':end)
+    assert.equal(columns,weekend?52:53)
+    assert.ok(weekdays.every((d,i)=>new Date(d).getUTCDay()===(i+offset)%5+1))
   }
+})
+test('JOB초 labels a weekend month start at its first visible weekday',()=>{
+  const {weekdays,months,offset}=jobYear('2026-12-22')
+  for(const first of ['2026-02-02','2026-03-02','2026-08-03','2026-11-02']){
+    const label=months.find(m=>m.text===Number(first.slice(5,7))+'월')
+    assert.equal(label.column,1+(weekdays.indexOf(first)+offset)/5)
+  }
+  assert.equal(jobYear('2026-08-01').months.at(-1).text,'7월')
 })
 test('missing data does not become a zero day, paging verifies the source and receipt',()=>{
   const day={date,count:1}

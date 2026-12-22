@@ -202,7 +202,8 @@ async function load(reset=false){
   listing.value=error.value=false
   listError.value=0
   busy.value=true
-  const dates=year.value.dates
+  const {dates,weekdays}=year.value
+  const initial=()=>weekdays.findLast(d=>counts.value[d]) || weekdays.at(-1)
   try{
     if(onlyStars.value){
       if(!targets.value.length)return
@@ -219,7 +220,7 @@ async function load(reset=false){
         items.push(...targetYear)
         byDay.value=favoriteDays(items,dates[0],today)
         for(const date of dates.filter(d=>Number(d.slice(0,4))===y))counts.value[date]=byDay.value.get(date)?.length||0
-        if(y===years[0] || !selected.value)showDay(selected.value||dates.findLast(d=>counts.value[d])||today)
+        if(y===years[0] || !selected.value)showDay(selected.value||initial())
       }
       return
     }
@@ -231,7 +232,6 @@ async function load(reset=false){
     if(saved)fillMissing(counts.value,saved.activity.filter(row=>row.date>=dates[0] && row.date<=today))
     if(known.value<365)await loadHistory(signal)
     if(signal.aborted)return
-    const initial=()=>dates.findLast(d=>counts.value[d])||today
     if(!selected.value && known.value)showDay(initial())
     const {complete}=await collectActivity(dates,{
       signal,

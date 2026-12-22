@@ -9,13 +9,21 @@ export function activityCountLabel(count,busy) {
 }
 
 export function jobYear(end) {
+  // Keep the full range for API requests and totals. Only the grid skips weekends.
   const dates=Array.from({length:365},(_,i)=>iso(end,i-364))
-  const offset=new Date(dates[0]).getUTCDay()
-  const months=[]
-  dates.forEach((date,i)=>{
-    if (date.endsWith('-01')) months.push({text:Number(date.slice(5,7))+'월',column:Math.floor((offset+i)/7)+1})
+  const weekdays=dates.filter(date=>{
+    const day=new Date(date).getUTCDay()
+    return day>=1 && day<=5
   })
-  return {dates,months,offset,columns:Math.ceil((365+offset)/7)}
+  const offset=new Date(weekdays[0]).getUTCDay()-1
+  const months=[]
+  weekdays.forEach((date,i)=>{
+    // If the first falls on a weekend, place the label over the following Monday.
+    const first=date.slice(0,8)+'01'
+    if(first>=dates[0] && (i===0 || weekdays[i-1]<first))
+      months.push({text:Number(date.slice(5,7))+'월',column:Math.floor((offset+i)/5)+1})
+  })
+  return {dates,weekdays,months,offset,columns:Math.ceil((weekdays.length+offset)/5)}
 }
 
 export function parseActivity(response,end,length) {

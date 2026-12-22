@@ -7,13 +7,20 @@ const props=defineProps({year:Object,counts:Object,selected:String,busy:Boolean}
 const emit=defineEmits(['pick'])
 const viewport=ref(null)
 const active=ref('')
-const cursor=ref(props.year.dates.at(-1))
-const peak=computed(()=>Math.max(0,...Object.values(props.counts)))
+const cursor=ref('')
+const tabStop=computed(()=>props.year.weekdays.includes(cursor.value)?cursor.value:props.year.weekdays.at(-1))
+const peak=computed(()=>Math.max(0,...props.year.weekdays.map(d=>props.counts[d]??0)))
 const label=d=>periodLabel(d)+' · '+activityCountLabel(props.counts[d],props.busy)
 function keys(event){
-  const index=props.year.dates.indexOf(event.target.dataset.day)
+  const {weekdays,offset}=props.year
+  const index=weekdays.indexOf(event.target.dataset.day)
   if(index<0)return
-  const target={ArrowLeft:index-7,ArrowRight:index+7,ArrowDown:index+1,ArrowUp:index-1,Home:0,End:364}[event.key]
+  const row=(index+offset)%5
+  const target={
+    ArrowLeft:index-5, ArrowRight:index+5,
+    ArrowDown:row<4?index+1:index, ArrowUp:row>0?index-1:index,
+    Home:0, End:weekdays.length-1
+  }[event.key]
   if(target===undefined)return
   event.preventDefault()
   const next=event.currentTarget.querySelectorAll('button')[target]
@@ -43,10 +50,10 @@ onBeforeUnmount(()=>resize?.disconnect())
     <div class="grid-wrap" :style="{'--weeks':year.columns}">
       <div class="months-row" aria-hidden="true"><span v-for="month of year.months" :key="month.column" :style="{gridColumn:month.column}">{{month.text}}</span></div>
       <div class="day-labels" aria-hidden="true"><span>월</span><span>수</span><span>금</span></div>
-      <div class="grass" :class="{loading:busy}" role="group" aria-label="JOB초(草) 일별 공시 · 방향키로 이동" @keydown="keys" @mouseleave="active=''">
+      <div class="grass" :class="{loading:busy}" role="group" aria-label="JOB초(草) 월~금 공시 · 방향키로 이동" @keydown="keys" @mouseleave="active=''">
         <i v-for="i in year.offset" :key="i"></i>
-        <button v-for="d of year.dates" :key="d" :class="counts[d]==null?'unknown':'lv'+marketLevel(counts[d],peak)"
-          :data-day="d" :tabindex="d===cursor?0:-1" :aria-label="label(d)" :aria-pressed="d===selected"
+        <button v-for="d of year.weekdays" :key="d" :class="counts[d]==null?'unknown':'lv'+marketLevel(counts[d],peak)"
+          :data-day="d" :tabindex="d===tabStop?0:-1" :aria-label="label(d)" :aria-pressed="d===selected"
           :aria-disabled="counts[d]==null" @focus="cursor=d;active=d" @blur="active=''" @mouseenter="active=d"
           @click="counts[d]!=null && emit('pick',d)"></button>
       </div>
@@ -60,11 +67,12 @@ onBeforeUnmount(()=>resize?.disconnect())
 <style scoped>
 .grass-scroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;margin:16px -4px 10px;padding:4px}
 .grid-wrap{min-width:790px;display:grid;grid-template-columns:22px 1fr;row-gap:7px;font-size:12px;color:var(--muted)}
-.grass,.months-row{display:grid;grid-template-columns:repeat(var(--weeks),minmax(0,1fr));grid-auto-flow:column;gap:clamp(3px,.31vw,5px)}
+.grass,.months-row,.day-labels{display:grid;gap:clamp(3px,.31vw,5px)}
+.grass,.months-row{grid-template-columns:repeat(var(--weeks),minmax(0,1fr));grid-auto-flow:column}
 .months-row{grid-column:2;white-space:nowrap}
-.grass,.day-labels{grid-template-rows:repeat(7,1fr)}
-.day-labels{display:grid;align-items:center}
-.day-labels span:nth-child(1){grid-row:2}.day-labels span:nth-child(2){grid-row:4}.day-labels span:nth-child(3){grid-row:6}
+.grass,.day-labels{grid-template-rows:repeat(5,1fr)}
+.day-labels{align-items:center;line-height:0}
+.day-labels span:nth-child(1){grid-row:1}.day-labels span:nth-child(2){grid-row:3}.day-labels span:nth-child(3){grid-row:5}
 .grass button{border-radius:3px;aspect-ratio:1;min-width:0}
 .grass .unknown{background:transparent;box-shadow:inset 0 0 0 1px var(--line);cursor:default}
 .grass.loading .unknown{cursor:progress}
