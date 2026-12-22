@@ -46,7 +46,8 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/auth/google/config",
                                 "/api/v1/companies/*/disclosures/changes/interpret").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/google/challenge", "/api/auth/google").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/google/challenge", "/api/auth/google",
+                                "/api/auth/google/signup").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login",
                                 "/api/auth/password-reset-requests", "/api/auth/password-resets").permitAll()
                         .anyRequest().authenticated())

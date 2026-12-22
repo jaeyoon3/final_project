@@ -21,26 +21,47 @@ class GoogleChallenges {
     GoogleChallenges() { this(Clock.systemUTC()); }
     GoogleChallenges(Clock clock) { this.clock = clock; }
 
-    record Entry(String browser, String nonce, Instant expiresAt) {
+    record Entry(String browser, String nonce, Instant expiresAt, GoogleIdentityVerifier.Identity signup) {
         @Override public String toString() { return "Entry[redacted]"; }
     }
 
-    synchronized Entry start(String previous) {
+    Entry start(String previous) {
+        return issue(previous, null);
+    }
+
+    // Rotate both values after the Google proof. The browser never submits an email or subject.
+    Entry prepareSignup(String previous, GoogleIdentityVerifier.Identity identity) {
+        return issue(previous, identity);
+    }
+
+    private synchronized Entry issue(String previous, GoogleIdentityVerifier.Identity signup) {
         var now = clock.instant();
         entries.remove(previous);
         while (!entries.isEmpty() && (entries.size() >= LIMIT
                 || !entries.firstEntry().getValue().expiresAt().isAfter(now))) {
             entries.pollFirstEntry();
         }
-        var entry = new Entry(randomValue(), randomValue(), now.plus(TTL));
+        var entry = new Entry(randomValue(), randomValue(), now.plus(TTL), signup);
         entries.put(entry.browser(), entry);
         return entry;
     }
 
-    synchronized String consume(String browser) {
+    String consume(String browser) {
+        var entry = take(browser);
+        if (entry.signup() != null) throw GoogleIdentityVerifier.denied();
+        return entry.nonce();
+    }
+
+    GoogleIdentityVerifier.Identity confirm(String browser, String signupToken) {
+        var entry = take(browser);
+        if (entry.signup() == null || !entry.nonce().equals(signupToken)) throw GoogleIdentityVerifier.denied();
+        return entry.signup();
+    }
+
+    private synchronized Entry take(String browser) {
         var entry = entries.remove(browser);
         if (entry == null || !entry.expiresAt().isAfter(clock.instant())) throw GoogleIdentityVerifier.denied();
-        return entry.nonce();
+        return entry;
     }
 
     private String randomValue() {

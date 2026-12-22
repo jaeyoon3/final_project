@@ -31,12 +31,17 @@ class AuthController {
     private final PasswordEncoder passwords;
     private final MemberSessions sessions;
     private final RevokedTokenMapper revokedTokens;
+    private final GoogleIdentityVerifier google;
+    private final GoogleIdentityMapper identities;
 
-    AuthController(UserMapper users, PasswordEncoder passwords, MemberSessions sessions, RevokedTokenMapper revokedTokens) {
+    AuthController(UserMapper users, PasswordEncoder passwords, MemberSessions sessions, RevokedTokenMapper revokedTokens,
+                   GoogleIdentityVerifier google, GoogleIdentityMapper identities) {
         this.users = users;
         this.passwords = passwords;
         this.sessions = sessions;
         this.revokedTokens = revokedTokens;
+        this.google = google;
+        this.identities = identities;
     }
 
     /** 회원을 등록한다. 데이터베이스에는 평문 비밀번호 대신 해시만 저장한다. */
@@ -57,7 +62,7 @@ class AuthController {
     @PostMapping("/api/auth/login")
     LoginResponse login(@Valid @RequestBody LoginRequest request) {
         UserMapper.User user = users.findByEmail(AuthInput.normalizeEmail(request.email()));
-        if (user == null || AuthInput.exceedsBcryptLimit(request.password())
+        if (user == null || !user.hasPassword() || AuthInput.exceedsBcryptLimit(request.password())
                 || !passwords.matches(request.password(), user.passwordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
         }
@@ -77,7 +82,9 @@ class AuthController {
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        return new UserResponse(user.userId(), user.email(), user.name(), jwt.getExpiresAt().toString());
+        boolean googleLinked = google.clientId() != null && identities.linked(user.userId());
+        return new UserResponse(user.userId(), user.email(), user.name(), jwt.getExpiresAt().toString(),
+                user.hasPassword(), googleLinked);
     }
 
     @PatchMapping("/api/users/me")
@@ -132,6 +139,7 @@ class AuthController {
     }
 
     /** 화면에 필요한 회원 정보만 담는다. UserMapper의 내부 회원 데이터와 구분한다. */
-    record UserResponse(long userId, String email, String name, String expiresAt) {
+    record UserResponse(long userId, String email, String name, String expiresAt,
+                        boolean passwordEnabled, boolean googleLinked) {
     }
 }

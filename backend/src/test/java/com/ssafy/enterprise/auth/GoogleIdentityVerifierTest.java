@@ -47,18 +47,22 @@ class GoogleIdentityVerifierTest {
 
     static String credential(String nonce) throws Exception { return sign(claims(nonce), KEY); }
 
+    static String credential(String nonce, String subject, String email) throws Exception {
+        return sign(claims(nonce).subject(subject).claim("email", email).claim("name", "새 회원"), KEY);
+    }
+
     @Test
     void checksSignatureIssuerAudienceAuthorizedPartyTimeSubjectEmailAndNonce() throws Exception {
         var google = verifier();
-        assertEquals("google-test-subject", google.subject(credential("test"), "test"));
-        assertThrows(ResponseStatusException.class, () -> google.subject(sign(claims("test"), key()), "test"));
+        assertEquals("google-test-subject", google.verify(credential("test"), "test").subject());
+        assertThrows(ResponseStatusException.class, () -> google.verify(sign(claims("test"), key()), "test"));
         for (var claims : List.of(claims("test").issuer("https://other.invalid"),
                 claims("test").audience("other"), claims("test").claim("azp", "other"),
                 claims("test").audience(List.of(CLIENT, "other")), claims("test").subject(" "),
                 claims("test").issueTime(Date.from(Instant.now().plusSeconds(100))),
                 claims("test").expirationTime(Date.from(Instant.now().minusSeconds(1))),
-                claims("test").claim("email_verified", false), claims("different"))) {
-            var failure = assertThrows(ResponseStatusException.class, () -> google.subject(sign(claims, KEY), "test"));
+                claims("test").claim("email_verified", false), claims("test").claim("email", "missing-at"), claims("different"))) {
+            var failure = assertThrows(ResponseStatusException.class, () -> google.verify(sign(claims, KEY), "test"));
             assertEquals(401, failure.getStatusCode().value());
             assertNull(failure.getCause());
         }
@@ -77,6 +81,23 @@ class GoogleIdentityVerifierTest {
         var expired = challenges.start(null);
         when(clock.instant()).thenReturn(Instant.EPOCH.plus(GoogleChallenges.TTL));
         assertThrows(ResponseStatusException.class, () -> challenges.consume(expired.browser()));
+    }
+
+    @Test
+    void signupConfirmationIsSeparateSingleUseAndExpires() {
+        var clock = mock(Clock.class);
+        when(clock.instant()).thenReturn(Instant.EPOCH);
+        var challenges = new GoogleChallenges(clock);
+        var identity = new GoogleIdentityVerifier.Identity("id", "new@example.test", "회원");
+        var nonce = challenges.start(null);
+        assertThrows(ResponseStatusException.class, () -> challenges.confirm(nonce.browser(), nonce.nonce()));
+        var pending = challenges.prepareSignup(null, identity);
+        assertThrows(ResponseStatusException.class, () -> challenges.consume(pending.browser()));
+        var wrong = challenges.prepareSignup(null, identity);
+        assertThrows(ResponseStatusException.class, () -> challenges.confirm(wrong.browser(), "invalid"));
+        var expired = challenges.prepareSignup(null, identity);
+        when(clock.instant()).thenReturn(Instant.EPOCH.plus(GoogleChallenges.TTL));
+        assertThrows(ResponseStatusException.class, () -> challenges.confirm(expired.browser(), expired.nonce()));
     }
 
     @Test

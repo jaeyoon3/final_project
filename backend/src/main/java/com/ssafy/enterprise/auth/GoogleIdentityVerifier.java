@@ -45,7 +45,11 @@ class GoogleIdentityVerifier {
         if (clientId == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
     }
 
-    String subject(String credential, String nonce) {
+    record Identity(String subject, String email, String name) {
+        @Override public String toString() { return "Identity[redacted]"; }
+    }
+
+    Identity verify(String credential, String nonce) {
         requireEnabled();
         if (credential == null || credential.isBlank() || credential.length() > 8192 || nonce == null) throw denied();
         try {
@@ -63,8 +67,11 @@ class GoogleIdentityVerifier {
                     && (jwt.getNotBefore() == null || !jwt.getNotBefore().isAfter(now))
                     && nonce.equals(claims.get("nonce"))
                     && Boolean.TRUE.equals(claims.get("email_verified"))
+                    && claims.get("email") instanceof String email && email.length() <= 255
+                    && email.matches("[^@\\s]+@[^@\\s]+")
                     && claims.get("sub") instanceof String subject && subject.matches("[!-~]{1,255}")) {
-                return subject;
+                String name = claims.get("name") instanceof String value ? value.strip() : "";
+                return new Identity(subject, AuthInput.normalizeEmail(email), name.length() <= 50 ? name : "");
             }
         } catch (RuntimeException invalid) {
             // Parsing and verifier exceptions can contain provider data or the original input.

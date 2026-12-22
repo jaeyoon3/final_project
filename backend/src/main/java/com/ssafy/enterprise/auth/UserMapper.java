@@ -9,6 +9,8 @@ import org.apache.ibatis.annotations.Update;
 /** 회원가입과 인증에 필요한 SQL을 실행하고 users 행을 자바 객체로 읽어오는 MyBatis 매퍼다. */
 @Mapper
 interface UserMapper {
+    // Google 전용 회원은 로컬 비밀번호가 없다. BCrypt로 검증할 수 없는 잠금 표시만 저장한다.
+    String NO_PASSWORD = "!";
 
     @Insert("""
             INSERT INTO users (email, password_hash, name)
@@ -16,6 +18,10 @@ interface UserMapper {
             """)
     void insert(@Param("email") String email, @Param("passwordHash") String passwordHash,
                 @Param("name") String name);
+
+    // 탈퇴 계정도 이메일 고유 제약에 포함되므로 새 Google 가입 대상으로 안내하지 않는다.
+    @Select("SELECT COUNT(*) > 0 FROM users WHERE email = #{email}")
+    boolean emailExists(String email);
 
     @Select("""
             SELECT user_id, email, name, password_hash, token_version
@@ -52,5 +58,8 @@ interface UserMapper {
 
     /** 로그인 검증에 해시가 필요한 내부 데이터다. API 응답으로 그대로 반환하면 안 된다. */
     record User(long userId, String email, String name, String passwordHash, long tokenVersion) {
+        public boolean hasPassword() {
+            return passwordHash != null && !NO_PASSWORD.equals(passwordHash);
+        }
     }
 }

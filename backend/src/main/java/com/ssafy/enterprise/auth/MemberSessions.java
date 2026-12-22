@@ -72,7 +72,7 @@ class MemberSessions {
     public void changePassword(Jwt jwt, String current, String replacement) {
         AuthInput.checkPasswordLength(replacement);
         var user = lockCurrent(jwt);
-        if (AuthInput.exceedsBcryptLimit(current) || !passwords.matches(current, user.passwordHash())) {
+        if (!user.hasPassword() || AuthInput.exceedsBcryptLimit(current) || !passwords.matches(current, user.passwordHash())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "현재 비밀번호가 일치하지 않습니다.");
         }
         if (current.equals(replacement)) {

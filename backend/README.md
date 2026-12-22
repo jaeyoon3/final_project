@@ -11,7 +11,17 @@ Java 21과 로컬 MySQL 8을 준비한다. `backend`에서 Windows는 `.\gradlew
 - 기본 DB는 `career_team_dev`다. 환경 변수 `TEAM_DB_PORT`, `TEAM_DB_USER`, `TEAM_DB_PASSWORD`, `TEAM_HTTP_PORT`로 로컬 설정을 바꿀 수 있다. 암호와 API 키는 Git에 넣지 않는다. 팀 실행은 서버 기동 때 JWT 서명 키를 새로 만든다.
 - 첫 실행에 번호가 있는 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, 팀 샘플을 순서대로 적용한다. 이미 적용한 SQL의 체크섬을 검사한다. 통합 설치에 `db/schema.sql`만 단독 실행하거나 같은 DB에 두 설정 절차를 섞지 않는다.
 - [지원 건과 지원 기록 API](docs/application-api.md)는 회원 본인의 PDF를 1~3개 연결한다. 수정 시 `expectedRevision`을 넘긴다. 공고만 바뀌면 문서 변경 사유가 붙지 않는다. 저장 가이드 조회에는 AI를 호출하지 않는다. 저장한 입력으로 새 가이드를 생성하는 `/api/v1/applications/{id}/guides/from-saved`는 `guide-api` 프로필, 연동 DB와 GMS 구성이 필요하다.
-- Google 로그인은 선택 사항이다. 서버 환경 변수 `GOOGLE_CLIENT_ID`를 지정하고 [웹 클라이언트 설정](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)에 실제 프론트엔드 출처를 등록한다. 기존 회원은 본인 비밀번호로 연결을 확인한다. 같은 이메일만으로 연결하지 않는다. 3분짜리 인증 요청 정보는 단일 서버 메모리에 둔다.
+
+### Google 로그인 설정
+
+1. [Google 웹 클라이언트 설정](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)의 **승인된 JavaScript 원본**에 브라우저에서 사용하는 프론트엔드 주소를 등록한다. 예를 들어 `http://localhost:5174`와 `http://127.0.0.1:5174`는 호스트가 달라 각각 등록한다. 5173 포트를 쓴다면 해당 주소도 별도 등록한다.
+2. 서버 환경 변수 `GOOGLE_CLIENT_ID`에 웹 클라이언트의 공개 ID를 지정한다. 로컬 Gradle `teamStart`와 `bootRun`은 이 환경 변수가 없을 때만 [설정 예시](.env.example)에 따라 `backend/.env`의 `GOOGLE_CLIENT_ID` 한 항목을 읽는다. 빈 환경 변수를 명시하면 비활성화된다. 클라이언트 보안 비밀은 필요 없다. 실행 중 설정을 바꾸면 서버를 재시작한다.
+3. 프론트엔드 주소에서 `GET /api/auth/google/config` 응답의 `clientId`를 확인한다. ID가 없으면 Google 버튼이 숨겨지며 이메일 로그인은 계속 사용할 수 있다.
+4. 신규 회원은 **Google로 계속하기**에서 인증 후 표시 이름을 확인하고 **가입하고 시작하기**를 누른다. 기존 이메일과 겹치면 로그인한 뒤 **마이페이지 → Google 계정 연결**에서 커리어숲 비밀번호로 확인한다. 개인 Google 계정은 공용 시연 계정에 연결하지 않는다.
+
+`POST /api/auth/google`는 연결된 계정이면 200과 서비스 JWT, 가입 확인이 필요하면 202와 일회용 가입 정보, 기존 이메일이 있으면 409를 반환한다. `POST /api/auth/google/signup`은 검증한 이메일과 Google 식별자로 회원과 연결을 함께 저장한다. Google로 처음 가입한 회원은 로컬 비밀번호 로그인이 비활성화된다. `GET /api/users/me`는 `googleLinked`와 `passwordEnabled`를 돌려준다.
+
+`teamStart`는 [연결 테이블](db/b-google-identity.sql)을 준비한다. 인증 요청은 3분간 단일 서버 메모리에 보관하며 한 번만 사용한다.
 
 ## Job초(草)와 보고서 변화
 
@@ -165,7 +175,7 @@ $env:GRADLE_USER_HOME = "$PWD\.local-tools\gradle-home"
 ```
 
 키는 파일이나 명령 기록에 남기지 않도록 숨김 입력으로 받는다.
-`.env` 파일은 Spring Boot가 자동으로 읽지 않으므로 환경변수를 사용한다.
+`gms-smoke` 실행에는 GMS 키를 환경 변수로 전달한다. 위의 Gradle 설정은 `.env`에서 Google 웹 클라이언트 ID만 읽는다.
 
 ```powershell
 $gmsCredential = Read-Host 'GMS key' -AsSecureString

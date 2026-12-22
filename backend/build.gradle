@@ -89,3 +89,16 @@ tasks.register('teamStart', JavaExec) {
     systemProperty 'stdout.encoding', 'UTF-8'
     systemProperty 'stderr.encoding', 'UTF-8'
 }
+
+// Pass only the public web client ID to local launches. An explicit empty value disables it.
+def localEnv = layout.projectDirectory.file('.env').asFile
+tasks.withType(JavaExec).matching { it.name in ['bootRun', 'teamStart'] }.configureEach {
+    doFirst('localGoogleClientId') {
+        if (environment.containsKey('GOOGLE_CLIENT_ID') || !localEnv.isFile()) return
+        def clientId = localEnv.readLines('UTF-8').findResult { line ->
+            def entry = line =~ /^\uFEFF?\s*(?:export\s+)?GOOGLE_CLIENT_ID\s*=\s*(['"]?)([\w.-]+\.apps\.googleusercontent\.com)\1\s*(?:#.*)?$/
+            entry.matches() ? entry.group(2) : null
+        }
+        if (clientId) environment 'GOOGLE_CLIENT_ID', clientId
+    }
+}

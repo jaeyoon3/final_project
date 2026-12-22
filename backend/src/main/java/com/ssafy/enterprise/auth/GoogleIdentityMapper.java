@@ -7,6 +7,9 @@ import org.apache.ibatis.annotations.Select;
 
 @Mapper
 interface GoogleIdentityMapper {
+    @Select("SELECT COUNT(*) > 0 FROM google_identities WHERE user_id = #{userId}")
+    boolean linked(long userId);
+
     @Select("SELECT user_id FROM google_identities WHERE google_subject = #{subject}")
     Long owner(String subject);
 
