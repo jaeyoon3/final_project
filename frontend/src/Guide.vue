@@ -32,6 +32,9 @@ const readyAnalysis=computed(()=>{
       && unchangedApplication(previous.value,preparationInput(props.companyId,role.value,posting.value,documents.value,evidence.value,options.value))
   }catch{return false}
 })
+watch([evidence,documents],()=>{
+  if(!restoring.value && !saving.value)error.value=notice.value=''
+},{flush:'sync'})
 const life=new AbortController()
 const locked=computed(()=>reading.value||saving.value||restoring.value)
 const options=computed(()=>{
@@ -197,7 +200,7 @@ async function submit(showGuide,regenerate=false){
       life.signal.throwIfAborted()
       if(saved.companyId!==props.companyId||!Number.isSafeInteger(saved.applicationId))throw new Error('저장 결과를 확인하지 못했어요.')
       previous.value=saved
-      notice.value='지원 저장 완료 · 공시 '+saved.disclosures.length+'건 · 키워드 '+saved.keywords.length+'개 · 최근 이슈 '+saved.recentIssues.length+'건 · PDF '+saved.documents.length+'개'
+      notice.value='공시 '+saved.disclosures.length+'건과 PDF '+saved.documents.length+'개로 지원 정보를 저장했어요.'
       loadHistory()
       if(!showGuide)return
       const file=chosen.value
@@ -269,9 +272,10 @@ async function submit(showGuide,regenerate=false){
             <label for="role">지원 직무</label>
             <input id="role" ref="roleInput" v-model.trim="role" maxlength="100" required placeholder="예) IT 백엔드" />
           </div>
-          <small v-if="loading" role="status">공시 목록을 확인하고 있어요.</small>
           <ApplicationEvidence :key="generation" ref="picker" v-model="evidence" :rows="options" :initial="initial"
-            :comparison="comparison" :saved-interpretation="interpretation" :year="year"/>
+            :comparison="comparison" :saved-interpretation="interpretation" :year="year" :loading="loading">
+            <FocusPanel v-if="focus" :focus="focus"/>
+          </ApplicationEvidence>
           <ApplicationFiles ref="files" v-model="documents" :library="library" :disabled="saving||restoring" @busy="reading=$event"/>
           <div v-if="library&&documents.length>1">
             <label for="primary-file">AI가 분석할 PDF <small>한 번에 1개</small></label>
@@ -281,11 +285,9 @@ async function submit(showGuide,regenerate=false){
           </div>
           <div>
             <label for="posting">채용 공고 본문 <small>선택</small></label>
-            <textarea id="posting" ref="postingInput" v-model="posting" maxlength="20000" rows="3"
+            <textarea id="posting" ref="postingInput" v-model="posting" maxlength="20000" rows="2"
               placeholder="주요 업무, 자격 요건, 우대 사항을 붙여 넣으세요."></textarea>
-            <small>링크로는 공고를 가져올 수 없어요. 본문을 비우면 지원 직무를 기준으로 분석해요.</small>
           </div>
-          <div v-if="focus" class="match"><FocusPanel :focus="focus"/></div>
           <small v-if="!library">브라우저에서 만드는 연습용 가이드로 PDF를 외부에 전송하지 않아요.</small>
         </form>
 
@@ -365,7 +367,7 @@ dialog::backdrop { background: rgb(15 30 24 / 38%); backdrop-filter: blur(3px); 
 h2 { font-size: 22px; }
 h3 { font-size: 16px; margin-bottom: 7px; }
 h3 svg, li::marker { color: var(--accent); }
-.content { padding: 20px var(--pad); overflow: auto; overscroll-behavior: contain; outline: none; }
+.content { --content-inset:20px; padding:var(--content-inset) var(--pad); overflow:auto; overscroll-behavior:contain; outline:none; }
 form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; }
 label { display: block; margin-bottom: 6px; font-weight: 650; }
 small, .privacy { color: var(--muted); font-size: 13px; font-weight: 420; }
@@ -407,7 +409,8 @@ li::marker { font-weight: 700; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 540px) {
   .sheet { --pad: 17px; max-height: calc(100dvh - 28px); }
-  .heading, .content, .actions { padding-block: 14px; }
+  .content { --content-inset:14px; }
+  .heading, .actions { padding-block: 14px; }
   .actions .btn{font-size:13px;padding:0 7px}
   #role, textarea, select { font-size: 16px; }
 }

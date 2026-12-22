@@ -19,12 +19,14 @@ export function filingOptions(rows) {
   return [...byId.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))
 }
 
-export function suggestedIds(rows, initial, comparison) {
+export const filingPresets = [3, 5, 10]
+
+export function suggestedIds(rows, initial, comparison, count = filingPresets[0]) {
   const available = new Set(rows.map(r=>r.id))
   const pair = [comparison?.current?.rceptNo,comparison?.previous?.rceptNo]
   const periodic = rows.filter(r=>r.type==='정기보고서').slice(0,2)
   const ranked = [initial?.id,...pair,...periodic.map(r=>r.id),...rows.map(r=>r.id)]
-  return [...new Set(ranked.filter(id=>available.has(id)))].slice(0,3)
+  return [...new Set(ranked.filter(id=>available.has(id)))].slice(0,count)
 }
 
 export function matchingFilings(rows, query) {

@@ -4,6 +4,7 @@ import {
   addFilings, editEntry, emptyRemovals, filingOptions, markRemoved, matchingFilings, refreshText,
   restoredRemovals, suggestedIds, suggestText,
 } from '../src/applicationEvidence.js'
+import {preparationInput} from '../src/preparation.js'
 
 const current={id:'20261116001319',date:'2026-11-16',type:'정기보고서',title:'분기보고서 (2026.09)'}
 const previous={id:'20260814002448',date:'2026-08-14',type:'정기보고서',title:'반기보고서 (2026.06)'}
@@ -25,6 +26,47 @@ test('keeps distinct receipts, prefills a selected filing and both periodic repo
   assert.deepEqual(suggestedIds(rows,null,null),[current.id,previous.id,correction.id])
   assert.deepEqual(suggestedIds([event],null,comparison),[event.id])
   assert.deepEqual(suggestedIds([],current,comparison),[])
+})
+
+test('3, 5 and 10 filing presets keep the opening receipt, comparison pair and latest reports ahead of other filings',()=>{
+  const amended={...current,id:'20261124001319',date:'2026-11-24'}
+  const updated={...previous,id:'20261123002448',date:'2026-11-23'}
+  const extra=Array.from({length:6},(_,i)=>({
+    ...event,id:'2026121000000'+i,date:'2026-12-10',
+  }))
+  const options=filingOptions([...rows,...extra,updated,amended,extra[0]])
+  const original=options.map(r=>r.id)
+  const expected=[event,current,previous,amended,updated,...extra.toReversed()].map(r=>r.id)
+  for(const count of [3,5,10,3]){
+    assert.deepEqual(suggestedIds(options,event,comparison,count),expected.slice(0,count))
+  }
+  assert.deepEqual(options.map(r=>r.id),original)
+})
+
+test('presets use only available receipts when fewer than requested exist',()=>{
+  for(const count of [5,10]){
+    assert.deepEqual(suggestedIds(rows,current,comparison,count),[current.id,previous.id,correction.id,event.id])
+    assert.deepEqual(suggestedIds([event],current,comparison,count),[event.id])
+    assert.deepEqual(suggestedIds([],event,comparison,count),[])
+  }
+})
+
+test('changing presets keeps edited suggestions and saves ordered disclosures separately from the posting',()=>{
+  const older={...event,id:'20260612000123',date:'2026-06-12'}
+  const options=filingOptions([...rows,older])
+  const before=suggestText([event,current,previous],comparison)
+  const removed=emptyRemovals()
+  markRemoved(removed,'keywords','GPUaaS')
+  const edited={keywords:['장애 대응',...before.keywords.filter(t=>t!=='GPUaaS')],
+    recentIssues:['서비스 복구 경험',...before.recentIssues]}
+  const ids=suggestedIds(options,event,comparison,5)
+  const next=suggestText(ids.map(id=>options.find(r=>r.id===id)),comparison)
+  const evidence={ids,...refreshText(edited,before,next,removed)}
+  const saved=preparationInput(1,'백엔드','채용 본문',[{documentId:7}],evidence,options)
+  assert.deepEqual(saved.disclosures.map(r=>r.rceptNo),[event.id,current.id,previous.id,correction.id,older.id])
+  assert.deepEqual(saved.keywords,edited.keywords)
+  assert.deepEqual(saved.recentIssues,edited.recentIssues)
+  assert.equal(saved.postingText,'채용 본문')
 })
 
 test('search matches normalized names and receipts, bulk add is distinct and bounded',()=>{
