@@ -57,3 +57,40 @@ test('an account change while a download finishes prevents PDF parsing and furth
     {name:'AbortError'})
   assert.deepEqual(requests,[7])
 })
+
+test('the picker reads only newly added PDFs, preserving draft order and picking up renamed originals', async () => {
+  const current = [{ ...rows[0], pages:['preserved'] }]
+  const renamed = { ...rows[0], fileName:'수정된 이름.pdf' }
+  const draft = [rows[1],renamed,{documentId:11,fileName:renamed.fileName}]
+  const calls = []
+  const library = { async readDocument(id) { calls.push(id); return new Blob([String(id)]) } }
+  const result = await loadStoredPdfs(draft,library,signal(),async file => [await file.text()],current)
+  assert.deepEqual(calls,[9,11])
+  assert.deepEqual(result,[
+    { ...rows[1],pages:['9'] },
+    { ...renamed,pages:['preserved'] },
+    { ...draft[2],pages:['11'] },
+  ])
+  assert.equal(current[0].fileName,rows[0].fileName)
+})
+
+test('a failed last PDF cannot replace the documents already attached to the application', async () => {
+  const current = [{ ...rows[0],pages:['unchanged'] }]
+  const previous = structuredClone(current)
+  const draft = [...rows,{documentId:14,fileName:'추가.pdf'}]
+  const library = { async readDocument(id) {
+    if (id === 14) throw new Error('unavailable')
+    return new Blob(['new'])
+  } }
+  await assert.rejects(loadStoredPdfs(draft,library,signal(),async () => ['parsed'],current),/unavailable/)
+  assert.deepEqual(current,previous)
+})
+
+test('closing the picker while parsing a PDF stops the pending selection', async () => {
+  const controller = new AbortController()
+  const library = { async readDocument() { return new Blob(['text']) } }
+  await assert.rejects(loadStoredPdfs(rows,library,controller.signal,async () => {
+    controller.abort()
+    return ['unused']
+  },[{...rows[0],pages:['preserved']}]), { name:'AbortError' })
+})

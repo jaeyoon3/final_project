@@ -25,6 +25,9 @@ const error=ref(''), notice=ref(''), historyError=ref(''), history=ref([])
 const previous=ref(null), generation=ref(0), historical=ref([])
 const chosenId=ref(null), analyzing=ref(false), savedAnalysis=ref(null)
 const chosen=computed(()=>documents.value.find(d=>d.documentId===chosenId.value)||documents.value[0])
+watch(documents,docs=>{
+  if(!docs.some(doc=>doc.documentId===chosenId.value))chosenId.value=docs[0]?.documentId ?? null
+},{flush:'sync'})
 const readyAnalysis=computed(()=>{
   if(!props.library||!savedAnalysis.value||!previous.value||!chosen.value||!evidence.value)return false
   try{
@@ -276,13 +279,8 @@ async function submit(showGuide,regenerate=false){
             :comparison="comparison" :saved-interpretation="interpretation" :year="year" :loading="loading">
             <FocusPanel v-if="focus" :focus="focus"/>
           </ApplicationEvidence>
-          <ApplicationFiles ref="files" v-model="documents" :library="library" :disabled="saving||restoring" @busy="reading=$event"/>
-          <div v-if="library&&documents.length>1">
-            <label for="primary-file">AI가 분석할 PDF <small>한 번에 1개</small></label>
-            <select id="primary-file" :value="chosen?.documentId" @change="chosenId=Number($event.target.value)">
-              <option v-for="doc in documents" :key="doc.documentId" :value="doc.documentId">{{doc.fileName}}</option>
-            </select>
-          </div>
+          <ApplicationFiles ref="files" v-model="documents" v-model:primary-id="chosenId"
+            :library="library" :disabled="saving||restoring" @busy="reading=$event"/>
           <div>
             <label for="posting">채용 공고 본문 <small>선택</small></label>
             <textarea id="posting" ref="postingInput" v-model="posting" maxlength="20000" rows="2"
