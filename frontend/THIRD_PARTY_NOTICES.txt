@@ -5,6 +5,13 @@ SK hynix  https://news.skhynix.co.kr/wp-content/themes/skhynix/assets/images/img
 NAVER  https://www.navercorp.com/img/common/logo.svg
 Trademarks belong to their respective owners. No affiliation or endorsement is implied.
 
+Google Identity Services
+========================
+The Google "G" is a trademark of Google LLC. The local sign-in icon uses the
+20 px mark from Google's Android + Web SVG with the button frame omitted.
+https://developers.google.com/identity/branding-guidelines
+https://developers.google.com/static/identity/images/signin-assets.zip
+
 vue 3.5.48, @vue/runtime-dom 3.5.48, @vue/runtime-core 3.5.48, @vue/reactivity 3.5.48, @vue/shared 3.5.48
 =========================================================================================================
 

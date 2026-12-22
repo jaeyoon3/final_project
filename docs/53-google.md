@@ -6,7 +6,9 @@
 
 **처음 방문**　로그인 창에서 **Google로 계속하기**를 누른다. Google 인증이 끝나면 이메일과 표시 이름을 확인하고 **가입하고 시작하기**를 누른다. 이름은 고칠 수 있다. 가입을 취소하면 회원 정보가 만들어지지 않는다.
 
-![개발용 계정 초기값이 없는 이메일 로그인 창과 Google 시작 버튼](screens/206-google-login.jpg)
+![이메일·비밀번호 입력란과 공식 컬러 G가 있는 Google 로그인 버튼](screens/208-google-icon.jpg)
+
+**화면 변경**　[Google 공식 자료](https://developers.google.com/identity/branding-guidelines)의 컬러 G를 20px로 표시한다. 로그인, 마이페이지의 연결 버튼과 연결됨 표시에 같은 [SVG](../frontend/src/assets/brands/google.svg)를 사용한다. 아이콘은 프론트 번들에 포함한다. 아이콘과 함께 읽히는 문구가 있어 이미지의 대체 텍스트를 비웠다. Google 계정 선택은 기존 공식 SDK가 처리한다. [변경 전 화면](screens/206-google-login.jpg)
 
 **기존 이메일 회원**　먼저 이메일로 로그인한다. 마이페이지에서 **Google 계정 연결**을 누르고 연결할 계정을 선택한 뒤 커리어숲 비밀번호로 확인한다. 이메일이 같다는 이유로 다른 계정의 PDF나 지원 내역을 열어 주지 않는다.
 

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowLeft, ChevronDown, Clock3, KeyRound, Link2, LogOut, PencilLine } from 'lucide-vue-next'
+import { ArrowLeft, ChevronDown, Clock3, KeyRound, LogOut, PencilLine } from 'lucide-vue-next'
 import { AccountError } from './account.js'
 import MyApplications from './MyApplications.vue'
 
@@ -188,10 +188,10 @@ async function save() {
           </div>
         </form>
         <div v-if="user.googleLinked" class="option linked">
-          <Link2 :size="17"/>Google 계정 연결됨
+          <img src="./assets/brands/google.svg" width="20" height="20" alt="">Google 계정 연결됨
         </div>
         <button v-else-if="googleAvailable && user.passwordEnabled !== false" class="option" type="button" :disabled="locked" @click="emit('google')">
-          <Link2 :size="17"/>Google 계정 연결
+          <img src="./assets/brands/google.svg" width="20" height="20" alt="">Google 계정 연결
         </button>
         <button class="option sign-out" type="button" :disabled="locked" @click="emit('logout')">
           <LogOut :size="17"/>로그아웃
@@ -227,7 +227,7 @@ h1 { margin:14px 0 22px; outline:none; }
   background:var(--tint); font-size:13px; font-weight:650; }
 .session button:not(:disabled):hover { box-shadow:inset 0 0 0 1px var(--accent); }
 .option { width:100%; min-height:45px; font-size:14px; font-weight:550; }
-svg { flex:none; }
+svg,.option img { flex:none; }
 .chevron { margin-left:auto; color:var(--muted); }
 [aria-expanded=true] .chevron { transform:rotate(180deg); }
 form,label { display:grid; gap:6px; font-size:14px; font-weight:600; }

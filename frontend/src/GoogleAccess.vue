@@ -180,6 +180,7 @@ onBeforeUnmount(stop)
 <template>
   <div v-if="state !== 'hidden'" class="google">
     <button v-if="state === 'idle'" class="continue" type="button" @click="start">
+      <img src="./assets/brands/google.svg" width="20" height="20" alt="">
       {{ linking ? 'Google 계정 연결' : 'Google로 계속하기' }}
     </button>
     <template v-else>
@@ -215,7 +216,11 @@ onBeforeUnmount(stop)
 .google,form{display:grid;gap:12px;min-width:0}
 .google{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);font-size:14px}
 .continue,.confirm,input{border-radius:9px;width:100%;min-height:44px;border:1px solid var(--line);font-weight:600}
-.continue:hover{background:var(--page)}
+.continue{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;
+  font:500 14px/20px 'Google Sans',Pretendard,sans-serif;letter-spacing:normal;
+  border-color:light-dark(#747775,#8e918f);background:light-dark(#fff,#131314);color:light-dark(#1f1f1f,#e3e3e3)}
+.continue img{flex:none}
+.continue:hover{background:light-dark(#f2f2f2,#222326)}
 .confirm{background:#107a45;color:white}
 .email{padding:10px 12px;background:var(--page);border-radius:9px;overflow-wrap:anywhere;font-weight:600}
 input{display:block;margin-top:6px;padding:0 12px;background:var(--panel);font-weight:400;color:var(--ink);font-size:16px}
