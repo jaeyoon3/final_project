@@ -498,6 +498,31 @@ test('preview and Pages cannot restore or accept a login', async t => {
   assert.equal(fetch.mock.callCount(), 0)
 })
 
+test('Google profile flags come from the server, survive restoration and stay out of tab storage', async t => {
+  const member = { ...profile, passwordEnabled:false, googleLinked:true }
+  const session = setup(t, async () => Response.json({ ...member, googleSubject:'ignored', passwordHash:'ignored' }))
+  assert.deepEqual(await session.acceptLogin(await login().json()), member)
+  assert.deepEqual(Object.keys(JSON.parse(sessionStorage.entries[0][1])).sort(), ['accessToken','expiresAt'])
+  session.dispose()
+  assert.deepEqual(await session.restore(), member)
+  fetch.mock.mockImplementationOnce(async () => Response.json({ ...profile, passwordEnabled:'false', googleLinked:1 }))
+  assert.deepEqual(await session.me(), profile)
+})
+
+test('a profile read from before Google linking cannot overwrite the new status', async t => {
+  const session = setup(t, async url => url === '/api/auth/google/link'
+    ? new Response(null, { status:204 }) : Response.json({ ...profile, passwordEnabled:true, googleLinked:true }))
+  fetch.mock.mockImplementationOnce(async () => Response.json({ ...profile, googleLinked:false }))
+  await session.acceptLogin(await login().json())
+  const pending = Promise.withResolvers()
+  fetch.mock.mockImplementationOnce(() => pending.promise)
+  const stale = session.me()
+  await session.linkGoogle('id-token', 'current-password')
+  pending.resolve(Response.json({ ...profile, googleLinked:false }))
+  await assert.rejects(stale, /회원 정보가 변경/)
+  assert.deepEqual(await session.me(), { ...profile, passwordEnabled:true, googleLinked:true })
+})
+
 test('Google linking uses the verified account and same-origin proof without saving credentials', async t => {
   const session = setup(t, async (url,options) => {
     if (url === '/api/users/me') return Response.json(profile)

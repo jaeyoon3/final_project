@@ -200,7 +200,10 @@ export function createAccountSession(onExpire = () => {}) {
         if (persisted) persist(session)
       }
       verified = true
-      return { userId: profile.userId, email: profile.email, name: profile.name }
+      const member = { userId: profile.userId, email: profile.email, name: profile.name }
+      if (typeof profile.passwordEnabled === 'boolean') member.passwordEnabled = profile.passwordEnabled
+      if (typeof profile.googleLinked === 'boolean') member.googleLinked = profile.googleLinked
+      return member
     } catch (error) {
       if (error instanceof SessionExpired || session.expiresAt <= Date.now()) rejectedToken(session, token)
       throw error
@@ -343,6 +346,8 @@ export function createAccountSession(onExpire = () => {}) {
       })
       signal?.throwIfAborted()
       if (current !== session || session.expiresAt <= Date.now()) throw new SessionExpired('다시 로그인해 주세요.')
+      // A profile read started before linking must not reset the linked indicator.
+      profileVersion++
     } catch (error) {
       // A failed Google proof or password check can also return 401. Only the
       // profile endpoint can distinguish that from a revoked local session.

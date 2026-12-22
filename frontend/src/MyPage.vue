@@ -22,6 +22,7 @@ let clock, request
 const googleAvailable=ref(false)
 const configRequest=new AbortController()
 onMounted(async()=>{
+  if (props.user.googleLinked || props.user.passwordEnabled === false) return
   try{
     const result=await fetch('/api/auth/google/config',{credentials:'omit',cache:'no-store',signal:configRequest.signal})
     if(result.ok)googleAvailable.value=!!(await result.json()).clientId?.trim()
@@ -161,11 +162,11 @@ async function save() {
           <strong>{{ minutes === null ? '확인 중' : minutes ? minutes + '분 남음' : '만료' }}</strong>
           <button type="button" :disabled="locked || !minutes" @click="emit('extend')">로그인 연장</button>
         </div>
-        <button ref="passwordButton" class="option" type="button" :disabled="locked"
+        <button v-if="user.passwordEnabled !== false" ref="passwordButton" class="option" type="button" :disabled="locked"
           :aria-expanded="editor === 'password'" @click="edit('password')">
           <KeyRound :size="17"/>비밀번호 변경<ChevronDown class="chevron" :size="16"/>
         </button>
-        <form v-if="editor === 'password'" novalidate ref="passwordForm" @submit.prevent="save"
+        <form v-if="user.passwordEnabled !== false && editor === 'password'" novalidate ref="passwordForm" @submit.prevent="save"
           @keydown.stop @keydown.esc.prevent="edit('')" @input="error = ''">
           <input type="hidden" name="username" autocomplete="username" :value="user.email">
           <label>현재 비밀번호
@@ -186,7 +187,10 @@ async function save() {
             <button class="btn primary" :disabled="locked">{{ pending ? '변경 중…' : '비밀번호 저장' }}</button>
           </div>
         </form>
-        <button v-if="googleAvailable" class="option" type="button" :disabled="locked" @click="emit('google')">
+        <div v-if="user.googleLinked" class="option linked">
+          <Link2 :size="17"/>Google 계정 연결됨
+        </div>
+        <button v-else-if="googleAvailable && user.passwordEnabled !== false" class="option" type="button" :disabled="locked" @click="emit('google')">
           <Link2 :size="17"/>Google 계정 연결
         </button>
         <button class="option sign-out" type="button" :disabled="locked" @click="emit('logout')">
@@ -203,7 +207,7 @@ async function save() {
 .my-page { padding-top:25px; overflow-wrap:anywhere; }
 .back,.identity,.option,.session,.session div,.controls { display:flex; align-items:center; gap:9px; }
 .back,.person p,.sign-out,small { color:var(--muted); font-size:14px; }
-.back:hover,.option:hover:not(:disabled) { color:var(--accent); }
+.back:hover,.linked,button.option:hover:not(:disabled) { color:var(--accent); }
 h1 { margin:14px 0 22px; outline:none; }
 .layout { display:grid; align-items:start; grid-template-columns:minmax(320px, 31%) minmax(0, 1fr); gap:24px; }
 .profile { min-width:0; padding:20px 22px 12px; }

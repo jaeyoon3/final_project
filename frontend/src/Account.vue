@@ -113,6 +113,8 @@ function signedIn(profile) {
 }
 
 function linked() {
+  if (!user.value) return
+  user.value.googleLinked = true
   notice.value = 'Google 계정을 연결했습니다. 다음부터 Google로 로그인할 수 있어요.'
 }
 
@@ -233,6 +235,7 @@ onBeforeUnmount(() => {
           <div v-else-if="user" class="profile">
             <strong>{{ user.name }}</strong>
             <p>{{ user.email }}</p>
+            <p v-if="user.googleLinked && !notice" class="success">Google 계정이 연결되어 있어요.</p>
           </div>
           <form v-else-if="!googleActive" autocomplete="off" @submit.prevent="run('submit')">
             <label v-if="signup">이름
@@ -252,7 +255,7 @@ onBeforeUnmount(() => {
               <strong>{{ signup ? '로그인' : '회원가입' }}</strong>
             </button>
           </form>
-          <GoogleAccess v-if="opened && !signup && !busy && !retryRestore" :key="user?.userId ?? 0"
+          <GoogleAccess v-if="opened && !signup && !busy && !retryRestore && !user?.googleLinked && user?.passwordEnabled !== false" :key="user?.userId ?? 0"
             :session="session" :linking="!!user" @active="toggleGoogle" @signed-in="signedIn" @linked="linked" />
         </template>
       </div>

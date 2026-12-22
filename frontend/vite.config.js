@@ -35,7 +35,14 @@ export default defineConfig(({mode, command, isPreview}) => {
         this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName) })
       },
     }],
-    server: { proxy: pages ? undefined : proxy },
+    server: {
+      proxy: pages ? undefined : proxy,
+      // Google Identity Services needs the local HTTP origin when rendering its popup button.
+      headers: mode === 'development' && !fixtures ? {
+        'Referrer-Policy': 'no-referrer-when-downgrade',
+        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+      } : undefined,
+    },
     preview: { proxy: pages ? undefined : proxy },
   }
 })
