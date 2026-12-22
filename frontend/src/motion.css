@@ -25,8 +25,8 @@ html{scrollbar-gutter:stable}
   .record:hover>svg:last-child,.result-row:hover>svg:last-child,.start-search:hover>svg:last-child{transform:translateX(3px)}
   .timeline button:hover i{transform:translateY(-2px)}
   .reload:disabled svg,.sync-actions button:disabled svg{animation:forest-spin 1.1s linear infinite}
-  .shell:not(.top),.changes,.field-row,.update-result,.reveal,.notice,.chips button,.result-row,
-  .market-row,.calendar-state,.warning,dialog form,dialog .content>section,dialog pre,details[open]>.quotes{
+  .changes,.field-row,.update-result,.reveal,.notice,.chips button,.result-row,
+  .calendar-state,.warning,dialog form,dialog .content>section,dialog pre,details[open]>.quotes{
     animation:forest-enter var(--enter) var(--ease-out)
   }
   dialog[open]{animation:forest-dialog var(--enter) var(--ease-out)}

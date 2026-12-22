@@ -382,12 +382,10 @@ onUnmounted(()=>{controller?.abort();calendarRequest?.abort();window.removeEvent
           </div>
           <div v-if="searching" class="field-row"><input ref="titleInput" v-model="query" placeholder="공시 제목 검색" aria-label="공시 제목" @keydown.esc="toggleTitle"><button aria-label="검색 닫기" @click="toggleTitle"><X :size="16"/></button></div>
           <div v-if="shown.length">
-            <div class="reveal" :key="[year,period,kind,asc,page,query].join('|')">
             <button class="record" v-for="row in shown" :key="row.id" @click="openFiling(row)">
               <time>{{row.date.replaceAll('-','.')||'날짜 미제공'}}</time><span class="tag" :class="'tag'+types.indexOf(row.type)">{{row.type}}</span>
               <span class="subject">{{row.title||'제목 미제공'}}</span><ChevronRight :size="17"/>
             </button>
-            </div>
             <div v-if="maxPage>1" class="pager">
               <button class="icon" :disabled="page===1" aria-label="이전 페이지" @click="page--"><ChevronLeft :size="16"/></button>
               <span>{{page}} <em>/</em> {{maxPage}}</span>
