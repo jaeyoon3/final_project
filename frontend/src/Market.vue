@@ -337,12 +337,14 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLoo
       <div class="summary" aria-live="polite" :aria-busy="listing">
         <h3>{{periodLabel(selected)}} 접수 공시</h3>
         <span>{{portal?'DART 목록 ':'총 '}}{{ fmt((portal||savedApi)?view.count:count) }}건</span>
-        <div v-if="last>1" class="pagination">
-          <button v-if="last>3" :disabled="page===1||listing" @click="showDay(selected,1)" aria-label="첫 공시 페이지"><ChevronsLeft :size="15"/></button>
-          <button :disabled="page===1||listing" @click="showDay(selected,page-1)" aria-label="이전 공시 페이지">‹</button>
-          <span>{{page}} / {{last}}</span>
-          <button :disabled="page===last||listing" @click="showDay(selected,page+1)" aria-label="다음 공시 페이지">›</button>
-          <button v-if="last>3" :disabled="page===last||listing" @click="showDay(selected,last)" aria-label="마지막 공시 페이지"><ChevronsRight :size="15"/></button>
+        <div class="pagination">
+          <template v-if="last>1">
+            <button v-if="last>3" :disabled="page===1||listing" @click="showDay(selected,1)" aria-label="첫 공시 페이지"><ChevronsLeft :size="15"/></button>
+            <button :disabled="page===1||listing" @click="showDay(selected,page-1)" aria-label="이전 공시 페이지">‹</button>
+            <span>{{page}} / {{last}}</span>
+            <button :disabled="page===last||listing" @click="showDay(selected,page+1)" aria-label="다음 공시 페이지">›</button>
+            <button v-if="last>3" :disabled="page===last||listing" @click="showDay(selected,last)" aria-label="마지막 공시 페이지"><ChevronsRight :size="15"/></button>
+          </template>
         </div>
       </div>
       <p v-if="portal" class="partial" role="status">
@@ -360,29 +362,31 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLoo
         {{view.stamp}} 기준 {{pageRows.length}}건만 확인할 수 있어요.
         <button v-if="!listError" :disabled="listing" @click="showDay(selected,1,true)">전체 목록 다시 확인</button>
       </p>
-      <p v-if="listing && !pageRows.length" role="status">공시 목록을 확인하고 있습니다.</p>
-      <p v-if="listError" class="partial" role="status">
-        {{pageRows.length ? (listError===page||portal||preview||savedApi?'목록을 갱신하지 못해 기존 내용을 유지합니다.':listError+'페이지를 불러오지 못해 '+page+'페이지를 유지합니다.') : '목록을 불러오지 못했습니다.'}}
-        <button @click="showDay(selected,listError,true)">다시 시도</button>
-        <button v-if="listError>1" @click="showDay(selected,1,true)">처음부터 갱신</button>
-      </p>
-      <p v-if="unavailable" role="status">{{unavailable}}</p>
-      <div class="market-row" v-for="r in pageRows" :key="r.rceptNo">
-        <button type="button" :aria-busy="opening===r.rceptNo" :aria-label="r.companyName+' 기업 보기'"
-          :title="r.companyName+' · '+r.corpCode+' 기업 보기'" @click="showCompany(r)">
-          <span v-company-scroll class="company-clip"><span class="company-name">{{ r.companyName }}</span></span>
-        </button>
-        <a :href="r.sourceUrl" target="_blank" rel="noopener noreferrer" :aria-label="r.companyName+' '+r.title+' DART 원문 새 창으로 열기'">
-          <span>{{r.title}}</span><ArrowUpRight :size="17"/>
-        </a>
+      <div class="market-list">
+        <p v-if="listing && !pageRows.length" role="status">공시 목록을 확인하고 있습니다.</p>
+        <p v-if="listError" class="partial" role="status">
+          {{pageRows.length ? (listError===page||portal||preview||savedApi?'목록을 갱신하지 못해 기존 내용을 유지합니다.':listError+'페이지를 불러오지 못해 '+page+'페이지를 유지합니다.') : '목록을 불러오지 못했습니다.'}}
+          <button @click="showDay(selected,listError,true)">다시 시도</button>
+          <button v-if="listError>1" @click="showDay(selected,1,true)">처음부터 갱신</button>
+        </p>
+        <p v-if="unavailable" role="status">{{unavailable}}</p>
+        <div class="market-row" v-for="r in pageRows" :key="r.rceptNo">
+          <button type="button" :aria-busy="opening===r.rceptNo" :aria-label="r.companyName+' 기업 보기'"
+            :title="r.companyName+' · '+r.corpCode+' 기업 보기'" @click="showCompany(r)">
+            <span v-company-scroll class="company-clip"><span class="company-name">{{ r.companyName }}</span></span>
+          </button>
+          <a :href="r.sourceUrl" target="_blank" rel="noopener noreferrer" :aria-label="r.companyName+' '+r.title+' DART 원문 새 창으로 열기'">
+            <span>{{r.title}}</span><ArrowUpRight :size="17"/>
+          </a>
+        </div>
+        <div v-for="n in placeholders" :key="'loading-'+n" class="market-row market-skeleton" aria-hidden="true">
+          <i></i><i></i>
+        </div>
+        <p v-if="!count">이날 표시할 공시가 없습니다. <a v-if="recovered[selected]" :href="sourceLink" target="_blank" rel="noopener noreferrer">DART 공개 목록 확인</a></p>
+        <p v-else-if="(listError && !pageRows.length) || preview" class="partial">
+          <a :href="sourceLink" target="_blank" rel="noopener noreferrer">DART에서 이 날짜의 전체 목록 보기 ↗</a>
+        </p>
       </div>
-      <div v-for="n in placeholders" :key="'loading-'+n" class="market-row placeholder" aria-hidden="true">
-        <i></i><i></i>
-      </div>
-      <p v-if="!count">이날 표시할 공시가 없습니다. <a v-if="recovered[selected]" :href="sourceLink" target="_blank" rel="noopener noreferrer">DART 공개 목록 확인</a></p>
-      <p v-else-if="(listError && !pageRows.length) || preview" class="partial">
-        <a :href="sourceLink" target="_blank" rel="noopener noreferrer">DART에서 이 날짜의 전체 목록 보기 ↗</a>
-      </p>
     </template>
   </section>
   <footer>출처 · 금융감독원 OpenDART{{restored.length || portal?' 및 DART 최근공시':''}}</footer>
@@ -402,21 +406,22 @@ onBeforeUnmount(()=>{request?.abort();detail?.abort();prefetch.clear();cancelLoo
 .scope button[aria-pressed=true]{color:var(--ink)}
 
 .reload,.pagination button{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:var(--muted)}
-.pagination{display:flex;align-items:center;margin-left:auto;gap:6px;font-variant-numeric:tabular-nums}
+.pagination{display:flex;align-items:center;min-height:30px;margin-left:auto;gap:6px;font-variant-numeric:tabular-nums}
 .pagination button{font-size:22px;line-height:1}
 .pagination span{white-space:nowrap}
 @media(max-width:520px){.pagination{flex:1 0 100%;justify-content:flex-end;gap:3px}}
 .pagination button:disabled{opacity:.45}
 .reload:hover,.pagination button:not(:disabled):hover{background:var(--page);color:var(--accent)}
 .summary{position:relative;border-top:1px solid var(--line);margin:18px -28px 0;padding:17px 28px;gap:9px}
-.summary h3{font-size:17px}
+.summary h3{font-size:17px;line-height:30px}
 .summary[aria-busy=true]::after{content:'';position:absolute;inset:auto 0 0;height:2px;background:var(--accent);animation:page-wait 1.2s ease-in-out .16s infinite backwards}
 @keyframes page-wait{0%,100%{opacity:0}50%{opacity:.85}}
 @media(prefers-reduced-motion:reduce){.summary[aria-busy=true]::after{animation:none}}
-.market-row{display:grid;grid-template-columns:minmax(140px,22%) minmax(0,1fr);gap:18px;border-top:1px solid var(--line);overflow-wrap:anywhere}
-.placeholder{min-height:51px;align-items:center}
-.placeholder i{display:block;width:48%;height:12px;border-radius:5px;background:var(--line);opacity:.55}
-.placeholder i+i{width:62%}
+.market-list{--row-height:51px;display:flow-root;min-height:calc(10 * var(--row-height))}
+.market-row{display:grid;min-height:var(--row-height);grid-template-columns:minmax(140px,22%) minmax(0,1fr);gap:18px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.market-skeleton{align-items:center}
+.market-skeleton i{display:block;width:48%;height:12px;border-radius:5px;background:var(--line);opacity:.55}
+.market-skeleton i+i{width:62%}
 .market-row button,.market-row a{display:flex;gap:9px;align-items:center;min-height:50px;padding:11px 0;text-align:left;text-decoration:none;color:inherit}
 .market-row button{font-weight:650;width:fit-content;max-width:100%;min-width:0}
 .company-clip{min-width:0;overflow:hidden;white-space:nowrap}
@@ -446,7 +451,7 @@ p button{font-weight:650}
   .scope{order:4;flex-basis:100%;margin-top:7px}.scope button{min-height:33px;font-size:13px}
   .reload{margin-left:auto}.range{font-size:12px}.summary{flex-wrap:wrap}.summary h3{font-size:15px}
   .market-row{grid-template-columns:1fr;gap:0;font-size:14px;padding:4px 0}
-  .market-row.placeholder{min-height:81px}
+  .market-list{--row-height:81px}
   .market-row button,.market-row a{padding:6px 0;min-height:36px}.market-row button{color:var(--accent)}
 }
 </style>
