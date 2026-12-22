@@ -16,10 +16,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -38,10 +41,12 @@ class DocumentController {
 
     private final DocumentFileService files;
     private final DocumentMapper documents;
+    private final DocumentManagementService library;
 
-    DocumentController(DocumentFileService files, DocumentMapper documents) {
+    DocumentController(DocumentFileService files, DocumentMapper documents, DocumentManagementService library) {
         this.files = files;
         this.documents = documents;
+        this.library = library;
     }
 
     /**
@@ -82,10 +87,26 @@ class DocumentController {
         return new DocumentMapper.DocumentSummary(documentId, fileName);
     }
 
-    /** 로그인한 회원이 소유한 문서의 ID와 파일명만 조회한다. */
+    @Operation(summary = "내 PDF 목록", description = "등록 시각과 현재·이전 버전에서 이 PDF를 사용한 지원 건 수를 함께 반환합니다.")
     @GetMapping
-    List<DocumentMapper.DocumentSummary> list(@AuthenticationPrincipal Jwt jwt) {
-        return documents.findAllByOwner(Long.parseLong(jwt.getSubject()));
+    List<DocumentManagementService.Entry> list(@AuthenticationPrincipal Jwt jwt) {
+        return library.list(Long.parseLong(jwt.getSubject()));
+    }
+
+    record RenameRequest(String fileName) {}
+
+    @Operation(summary = "내 PDF 이름 변경", description = "확장자를 포함한 표시 이름만 변경하며 원본 경로와 지원 연결은 유지합니다.")
+    @PatchMapping(value = "/{documentId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    DocumentMapper.DocumentSummary rename(@AuthenticationPrincipal Jwt jwt, @PathVariable long documentId,
+                                          @RequestBody RenameRequest request) {
+        return library.rename(documentId, Long.parseLong(jwt.getSubject()), request.fileName());
+    }
+
+    @Operation(summary = "내 PDF 삭제", description = "다른 회원의 자료는 404, 지원 이력에 사용된 PDF는 409입니다. 미사용 PDF만 삭제합니다.")
+    @DeleteMapping("/{documentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable long documentId) {
+        library.delete(documentId, Long.parseLong(jwt.getSubject()));
     }
 
     @GetMapping("/{documentId}")

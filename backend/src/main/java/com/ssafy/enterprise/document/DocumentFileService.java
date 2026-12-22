@@ -7,11 +7,16 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.UUID;
 
 import org.apache.pdfbox.Loader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -20,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class DocumentFileService {
 
     private static final int MAX_PDF_BYTES = 10 * 1024 * 1024;
+    private static final Logger log = LoggerFactory.getLogger(DocumentFileService.class);
     private final DocumentMapper documents;
     private final PdfUploadService uploads;
     private final Path storageDirectory;
@@ -63,23 +69,51 @@ public class DocumentFileService {
         }
 
         try {
-            Path relativePath = Path.of(storedPdf.filePath());
-            Path candidate = storageDirectory.resolve(relativePath).normalize();
-            if (relativePath.isAbsolute() || !candidate.startsWith(storageDirectory)) {
-                throw documentNotFound();
-            }
-
-            // 저장 폴더 안에서 다른 회원의 파일을 가리키는 링크도 허용하지 않는다.
-            Path realDirectory = storageDirectory.toRealPath();
-            Path realFile = candidate.toRealPath();
-            if (!realFile.startsWith(realDirectory) || !realFile.equals(realDirectory.resolve(relativePath).normalize())
-                    || !Files.isRegularFile(realFile, LinkOption.NOFOLLOW_LINKS)) {
-                throw documentNotFound();
-            }
+            Path realFile = storedPath(storedPdf.filePath());
             return new OwnedPdf(storedPdf.fileName(), Files.newInputStream(realFile, LinkOption.NOFOLLOW_LINKS));
         } catch (NoSuchFileException | InvalidPathException exception) {
             // DB에 문서 정보만 남아 있거나 저장 경로가 유효하지 않으면 원본을 제공할 수 없다.
             throw documentNotFound();
+        }
+    }
+
+    private Path storedPath(String filePath) throws IOException {
+        Path relative = Path.of(filePath);
+        Path candidate = storageDirectory.resolve(relative).normalize();
+        if (relative.isAbsolute() || !candidate.startsWith(storageDirectory)) throw documentNotFound();
+        // 저장 폴더 안에서 다른 회원의 파일을 가리키는 링크도 허용하지 않는다.
+        Path root = storageDirectory.toRealPath();
+        Path file = candidate.toRealPath();
+        if (!file.startsWith(root) || !file.equals(root.resolve(relative).normalize())
+                || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw documentNotFound();
+        return file;
+    }
+
+    /** 삭제를 커밋하기 전에 원본을 같은 폴더에 격리한다. 롤백 시 원래 위치로 돌려놓는다. */
+    void stageRemoval(String filePath) {
+        try {
+            if (filePath == null || filePath.isBlank() || Path.of(filePath).getNameCount() != 1
+                    || !filePath.endsWith(".pdf")) throw documentNotFound();
+            Path source = storedPath(filePath);
+            Path staged = source.resolveSibling(".removing-" + UUID.randomUUID());
+            Files.move(source, staged);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    try {
+                        if (status == STATUS_COMMITTED) Files.deleteIfExists(staged);
+                        else Files.move(staged, source);
+                    } catch (IOException failure) {
+                        log.error("PDF 정리 실패 (transaction status={}, staged={})", status, staged.getFileName(), failure);
+                    }
+                }
+            });
+        } catch (NoSuchFileException missing) {
+            // 이미 원본이 사라졌다면 남아 있는 목록 항목만 지운다.
+        } catch (InvalidPathException invalid) {
+            throw documentNotFound();
+        } catch (IOException failure) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "원본을 삭제하지 못했습니다.", failure);
         }
     }
 

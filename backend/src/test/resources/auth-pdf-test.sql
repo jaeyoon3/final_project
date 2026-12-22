@@ -30,5 +30,6 @@ CREATE TABLE IF NOT EXISTS documents (
     user_id BIGINT NOT NULL REFERENCES users(user_id),
     document_type VARCHAR(30) NOT NULL,
     file_name VARCHAR(255) NOT NULL,
-    file_path VARCHAR(500) NOT NULL
+    file_path VARCHAR(500) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
