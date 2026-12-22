@@ -12,9 +12,9 @@ class ConfirmedExperienceAiServiceTest {
     private final Map<String,String> context=Map.of("ROLE","백엔드 개발자","POSTING","데이터베이스 설계 경험 우대");
     private ConfirmedExperienceAdvice output(String field,String quote) {
         var q=new ConfirmedExperienceAdvice.Question("TECHNICAL","MongoDB를 선택한 이유는 무엇인가요?","DB 설계 판단 확인",
-                "실제 선택 기준을 설명하고 당시 검토하지 않은 조건은 인정한다.","관계형 DB를 쓴다면 어떤 부분을 바꾸겠나요?",field,quote);
+                "선택 기준 · 검토하지 않은 조건","관계형 DB를 쓴다면 어떤 부분을 바꾸겠나요?",field,quote);
         var q2=new ConfirmedExperienceAdvice.Question("REFLECTION","성능을 측정하지 않았다면 어떻게 확인했나요?","검증 범위 확인",
-                "실제 확인한 기능과 확인 못한 수치를 구분한다.","다시 만든다면 어떤 지표를 수집하겠나요?","result","측정하지 못함");
+                "확인한 기능 · 측정 범위의 한계","다시 만든다면 어떤 지표를 수집하겠나요?","result","측정하지 못함");
         return new ConfirmedExperienceAdvice(List.of(new ConfirmedExperienceAdvice.Advice("1","MongoDB 설계 선택을 설명",
                 List.of("개발 목표","DB 선택과 구현","검증과 한계"),List.of("선택 이유 확인"),"POSTING","데이터베이스 설계",List.of(q,q2))));
     }
@@ -28,6 +28,20 @@ class ConfirmedExperienceAiServiceTest {
         assertThat(guide.at("/confirmedExperienceInterviewQuestions/0/followUpQuestion").asString()).contains("관계형 DB");
         assertThat(guide.at("/confirmedExperienceSnapshots/0/result").asString()).isEqualTo("측정하지 못함");
         assertThat(guide.at("/coverLetterGuidance/0/writingFocus").asString()).contains("MongoDB");
+        assertThat(guide.at("/coverLetterGuidance/0/sourceType").asString()).isEqualTo("VAULT");
+        assertThat(guide.at("/coverLetterGuidance/0/outline").size()).isEqualTo(3);
+        assertThat(guide.at("/confirmedExperienceInterviewQuestions/0/answerDirection").asString()).isEqualTo("선택 기준 · 검토하지 않은 조건");
+        assertThat(guide.at("/confirmedExperienceInterviewQuestions/0/evidenceQuote").asString()).isEqualTo("MongoDB 설계");
+    }
+    @Test void lengthTargetsAreNotNewValidationLimits(){
+        var base=output("action","MongoDB 설계").experiences().getFirst();
+        var original=base.questions().getFirst();
+        var question=new ConfirmedExperienceAdvice.Question(original.questionType(),original.question(),
+                "검증 기준 ".repeat(10),"확인한 범위와 제약 · ".repeat(20)+"한계",original.followUpQuestion(),original.evidenceField(),original.evidenceQuote());
+        var longer=new ConfirmedExperienceAdvice.Advice(base.experienceRef(),"실제 DB 선택 근거와 제약을 설명 ".repeat(6),
+                List.of("실제 행동과 결과를 구분 ".repeat(5),"선택 이유","확인 범위"),List.of(),base.contextType(),base.contextQuote(),
+                List.of(question,base.questions().get(1)));
+        ConfirmedExperienceAiService.validate(new ConfirmedExperienceAdvice(List.of(longer)),List.of(entry),context);
     }
     @Test void rejectsFabricatedOrMissingEvidence(){
         assertThatThrownBy(()->ConfirmedExperienceAiService.validate(output("action","응답시간 50% 개선"),List.of(entry),context))

@@ -90,7 +90,7 @@ company_report 안에는 근거 ID 같은 추가 필드도 넣지 않는다. 요
 | PDF 인용 | documentEvidence[] | AI가 읽은 문장·페이지. 화면에는 해당 항목의 evidence로 붙임 |
 | 안내 | warnings[] | 없는 비교 자료, 부족한 근거 등 |
 
-AI 출력은 guide-result-v4, 화면 응답은 guide-response-v4, 프롬프트 버전은 guide-prompt-v4다.
+AI 출력은 guide-result-v4, 화면 응답은 guide-response-v4를 유지한다. 신규 PDF 생성의 프롬프트 버전은 guide-prompt-v5이며, 확정 경험 분석은 confirmed-experience-v2다. 기존 저장본의 프롬프트 버전은 변경하지 않는다. [가독성 지침 및 응답 예시](../../docs/guide-readability-v1.md).
 회사 이슈는 최대 3개, 성공 결과의 추천 경험은 1~3개, 면접 질문은 1~5개다.
 회사 이슈의 summary는 결과 설명 필드다. 입력의 summary와 change_summary 양쪽을 근거로 작성할 수 있으며 companyCitationIds로 사용한 쪽을 표시한다.
 companyCitationIds에는 실제 사용 가능한 C1_SUMMARY·C1_CHANGE_SUMMARY만 들어갈 수 있다.

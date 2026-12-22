@@ -63,10 +63,9 @@ public final class CoverLetterGuidance {
     }
     private static void outline(ObjectNode row,String question){
         var outline=row.putArray("outline");
-        if(!question.isBlank()) outline.add("제시된 자소서 문항에서 묻는 역량과 이 경험의 관련성을 먼저 확인한다.");
-        outline.add("상황과 맡은 과제를 실제 자료 또는 기억에 근거해 설명한다.");
-        outline.add("본인이 직접 선택한 행동과 그 이유를 중심으로 서술한다.");
-        outline.add("확인된 결과와 배운 점만 사용한다. 모르는 수치와 결과는 미작성으로 남긴다.");
-        outline.add("경험에서 얻은 역량을 지원 직무 및 기업의 확인된 요구와 연결한다.");
+        if(!question.isBlank()) outline.add("자소서 문항에서 묻는 역량과 경험 연결");
+        outline.add("상황과 맡은 과제");
+        outline.add("직접 선택한 행동과 이유");
+        outline.add("확인한 결과·배운 점·한계와 직무 연결");
     }
 }

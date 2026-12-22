@@ -122,7 +122,7 @@ public class GuideGenerationService {
         output.put("generatedAt", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString());
         var generation = output.putObject("generation");
         generation.put("modelId", response.getMetadata().getModel());
-        generation.put("promptVersion", "guide-prompt-v4");
+        generation.put("promptVersion", "guide-prompt-v5");
         generation.put("providerResponseId", response.getMetadata().getId());
         generation.put("pdfSha256", pdf.sha256());
         generation.put("pdfPageCount", pdf.pageCount());

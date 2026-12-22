@@ -1,0 +1,112 @@
+{
+  "schemaVersion" : "guide-response-v4",
+  "guideId" : 1001,
+  "applicationId" : 31,
+  "targetRole" : "백엔드 개발자",
+  "recommendationBasis" : "POSTING",
+  "companyDataStatus" : "AVAILABLE",
+  "companyIssues" : [ {
+    "id" : "I1",
+    "title" : "업무 시스템 안정화",
+    "summary" : "기업 자료는 운영 안정화와 데이터 연계를 주요 과제로 제시합니다.",
+    "roleRelevance" : "API 예외 처리와 데이터 정합성을 검증한 경험을 준비하세요.",
+    "companyCitationIds" : [ "C1_SUMMARY", "C1_CHANGE_SUMMARY" ],
+    "evidence" : [ {
+      "id" : "C1_SUMMARY",
+      "type" : "COMPANY",
+      "sourceTable" : "company_sources",
+      "sourceField" : "summary",
+      "quote" : "기존 사내 업무 시스템의 운영 안정화와 업무 데이터 연계를 주요 과제로 정리했습니다.",
+      "validationStatus" : "INPUT_MATCHED"
+    }, {
+      "id" : "C1_CHANGE_SUMMARY",
+      "type" : "COMPANY",
+      "sourceTable" : "company_sources",
+      "sourceField" : "change_summary",
+      "quote" : "이전 보고서 대비 테스트 자동화와 시스템 간 데이터 연계에 관한 설명이 추가됐습니다.",
+      "validationStatus" : "INPUT_MATCHED"
+    } ]
+  } ],
+  "recommendedExperiences" : [ {
+    "id" : "E1",
+    "title" : "결제 API 중복 승인 방지",
+    "reason" : "재시도 로직 구현으로 API 예외 처리와 시스템 안정성 역량을 보여줄 수 있어요.",
+    "companyIssueIds" : [ "I1" ],
+    "documentCitationIds" : [ "D1" ],
+    "postingCitationIds" : [ "P1" ],
+    "evidence" : [ {
+      "id" : "D1",
+      "type" : "DOCUMENT",
+      "documentId" : 17,
+      "fileName" : "포트폴리오.pdf",
+      "page" : 3,
+      "quote" : "결제 API의 시간 초과 후 재시도 시 중복 승인을 방지하는 로직을 구현했습니다.",
+      "fileRef" : "F1",
+      "validationStatus" : "MODEL_REPORTED"
+    }, {
+      "id" : "P1",
+      "type" : "POSTING",
+      "applicationId" : 31,
+      "quote" : "외부 시스템 API 연동 경험을 우대합니다.",
+      "validationStatus" : "INPUT_MATCHED"
+    } ]
+  } ],
+  "interviewQuestions" : [ {
+    "id" : "Q1",
+    "experienceRef" : "E1",
+    "question" : "재시도 중 중복 승인을 어떻게 방지했나요?",
+    "intent" : "예외 처리와 데이터 정합성 판단 확인",
+    "answerCitationIds" : [ "D1" ],
+    "evidence" : [ {
+      "id" : "D1",
+      "type" : "DOCUMENT",
+      "documentId" : 17,
+      "fileName" : "포트폴리오.pdf",
+      "page" : 3,
+      "quote" : "결제 API의 시간 초과 후 재시도 시 중복 승인을 방지하는 로직을 구현했습니다.",
+      "fileRef" : "F1",
+      "validationStatus" : "MODEL_REPORTED"
+    } ]
+  } ],
+  "warnings" : [ "회사 자료와 분석 결과는 계약 설명을 위한 더미 데이터이며 실제 기업의 보고서 내용이 아닙니다.", "제공된 요약과 변경 요약만 사용했으며 원본 보고서를 직접 확인하거나 비교하지 않았습니다.", "화면 개발용 모의 응답입니다. 실제 GMS 호출 또는 DB 저장 결과가 아닙니다." ],
+  "generatedAt" : "2026-12-14T01:02:03Z",
+  "generation" : {
+    "modelId" : "gpt-6-luna",
+    "promptVersion" : "guide-prompt-v5",
+    "providerResponseId" : "resp_example",
+    "pdfSha256" : "0000000000000000000000000000000000000000000000000000000000000000",
+    "pdfPageCount" : 3,
+    "elapsedMillis" : 1000,
+    "inputTokens" : 100,
+    "outputTokens" : 50,
+    "totalTokens" : 150,
+    "savedToDatabase" : true
+  },
+  "essayQuestion" : "문제를 해결한 경험",
+  "coverLetterGuidance" : [ {
+    "sourceType" : "PDF",
+    "title" : "결제 API 중복 승인 방지",
+    "writingFocus" : "재시도 로직 구현으로 API 예외 처리와 시스템 안정성 역량을 보여줄 수 있어요.",
+    "experienceRef" : "E1",
+    "evidence" : [ {
+      "id" : "D1",
+      "type" : "DOCUMENT",
+      "documentId" : 17,
+      "fileName" : "포트폴리오.pdf",
+      "page" : 3,
+      "quote" : "결제 API의 시간 초과 후 재시도 시 중복 승인을 방지하는 로직을 구현했습니다.",
+      "fileRef" : "F1",
+      "validationStatus" : "MODEL_REPORTED"
+    }, {
+      "id" : "P1",
+      "type" : "POSTING",
+      "applicationId" : 31,
+      "quote" : "외부 시스템 API 연동 경험을 우대합니다.",
+      "validationStatus" : "INPUT_MATCHED"
+    } ],
+    "outline" : [ "자소서 문항에서 묻는 역량과 경험 연결", "상황과 맡은 과제", "직접 선택한 행동과 이유", "확인한 결과·배운 점·한계와 직무 연결" ]
+  } ],
+  "confirmedExperienceSnapshots" : [ ],
+  "confirmedExperienceRecommendations" : [ ],
+  "confirmedExperienceInterviewQuestions" : [ ]
+}

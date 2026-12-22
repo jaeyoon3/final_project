@@ -131,6 +131,8 @@ class GuideGenerationServiceTests {
         assertThat(response.at("/companyIssues/0/evidence/1/sourceField").asString()).isEqualTo("change_summary");
         assertThat(response.at("/companyIssues/0/evidence/1/quote").asString()).isEqualTo(input.companyReport().changeSummary());
         assertThat(response.at("/generation/savedToDatabase").asBoolean()).isFalse();
+        assertThat(response.at("/generation/promptVersion").asString()).isEqualTo("guide-prompt-v5");
+        assertThat(response.path("schemaVersion").asString()).isEqualTo("guide-response-v4");
         assertThat(response.at("/generation/pdfSha256").asString()).hasSize(64);
         assertThat(response.at("/generation/pdfPageCount").asInt()).isEqualTo(3);
         assertThat(response.has("guideId")).isFalse();

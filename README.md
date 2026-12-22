@@ -231,6 +231,8 @@ server: {
 
 **상세 API 문서**
 
+- [AI 가이드 가독성 개선 · 기존 응답 형식과 프론트 표시 방법](docs/guide-readability-v1.md)
+
 - [PDF 삭제 및 개수 제한 API](docs/document-management-api.md)
 - [기업·공시 API](backend/docs/company-data/README.md)
 - [회원 비밀번호 재설정](backend/docs/password-reset.md) · [PDF 저장 및 원본](backend/docs/integration/pdf-storage.md)

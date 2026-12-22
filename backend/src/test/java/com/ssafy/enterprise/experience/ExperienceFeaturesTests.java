@@ -33,5 +33,9 @@ class ExperienceFeaturesTests {
         assertThat(guide.at("/coverLetterGuidance/1/missingFields/0").asString()).isEqualTo("result");
         assertThat(guide.at("/confirmedExperienceSnapshots/0/result").asString()).isEmpty();
         assertThat(guide.at("/confirmedExperienceSnapshots/0/version").asInt()).isEqualTo(2);
+        assertThat(guide.at("/coverLetterGuidance/0/sourceType").asString()).isEqualTo("PDF");
+        assertThat(guide.at("/coverLetterGuidance/0/writingFocus").asString()).isEqualTo("지원 직무 관련");
+        assertThat(guide.at("/coverLetterGuidance/0/outline").size()).isEqualTo(4);
+        assertThat(guide.at("/coverLetterGuidance/0/outline/0").asString()).contains("자소서 문항");
     }
 }
