@@ -24,7 +24,6 @@
 .activity .switch button:hover { color: var(--ink) }
 .activity .switch button:focus-visible,
 .activity .year:focus-within,
-.month-row button:focus-visible,
 .histogram button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -47,7 +46,6 @@
   visibility: hidden;
   pointer-events: none;
 }
-.hover-tip.below { transform: translate(-50%, 8px) }
 .activity-foot, .peak { flex-wrap: wrap; row-gap: 6px }
 .histogram button { min-width: 0; min-height: 0; border-radius: 6px; white-space: nowrap }
 .histogram button span {
@@ -76,8 +74,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .switch::before { transition: transform 240ms var(--ease-view) }
-  .switch button, .month-row button { transition: color 160ms }
-  .activity-chart { transition: height 260ms var(--ease-view) }
+  .switch button { transition: color 160ms }
   .chart-view {
     transition: opacity 200ms ease-out 65ms, transform 260ms var(--ease-view) 45ms;
   }
@@ -90,8 +87,6 @@
       opacity 170ms, background-color 170ms;
   }
   .histogram[aria-hidden="true"] span { transform: scaleY(.04) }
-  .day { transition: opacity 160ms, background-color 200ms, transform 150ms var(--ease-view) }
-  .day.picked { transform: scale(1.07) }
   .selection button { animation: reveal-period 180ms var(--ease-view) }
   @keyframes reveal-period {
     from { opacity: 0; transform: translateY(3px) }
@@ -99,6 +94,5 @@
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .day:hover { transform: scale(1.13) }
   .histogram button:hover span { transform: scaleX(1.05) }
 }

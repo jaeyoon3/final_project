@@ -1,5 +1,15 @@
 @font-face{font-family:Pretendard;font-weight:100 900;font-display:swap;src:url('pretendard/dist/web/variable/woff2/PretendardVariable.woff2') format('woff2')}
 :root{--page:#f7f9fa;--panel:#fff;--ink:#182128;--muted:#65707b;--line:#e0e5e9;--accent:#12844b;--tint:#e8f7ee;--l0:#edf1f3;--l1:#a4edaf;--l2:#51cf79;--l3:#20a357;--l4:#087342}
+:root{
+  --page-top:28px;--page-gap:22px;--title-size:26px;--control-height:40px;
+  --control-radius:9px;--card-radius:16px;--card-pad:24px
+}
+@media(max-width:760px){
+  :root{--page-top:20px;--page-gap:16px;--title-size:22px;--control-height:38px;--card-pad:16px}
+}
+@media(max-width:400px){
+  :root{--title-size:20px;--card-pad:12px}
+}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 Pretendard,'Malgun Gothic',sans-serif;letter-spacing:-.02em}
 button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
@@ -7,7 +17,7 @@ button{cursor:pointer;padding:0;border:0;background:none}
 h1,h2,h3,p{margin:0}
 .shell{width:min(1136px,92%);margin:auto}
 header{background:var(--panel);border-bottom:1px solid var(--line)}
-.top,.bar,.brand,.company,.btn,.legend,.months,.switch{display:flex;align-items:center}
+.top,.bar,.brand,.btn,.legend,.months,.switch{display:flex;align-items:center}
 .top{height:68px;gap:30px}
 .logo{display:grid;grid-template-columns:repeat(3,8px);gap:2px;transform:rotate(-3deg)}
 .logo i{height:8px;border-radius:2px;background:#149758}
@@ -17,22 +27,23 @@ header{background:var(--panel);border-bottom:1px solid var(--line)}
 .brand{font-size:23px;font-weight:830;gap:9px;letter-spacing:-.05em;margin-right:16px}
 .navon{color:var(--accent);height:100%;display:flex;align-items:center;border-bottom:3px solid}
 .note,.switch{margin-left:auto}
-.company{gap:17px;padding:34px 0 27px}
+
 .badge{display:grid;place-items:center;width:64px;height:64px;border-radius:17px;background:#133fb8;color:white;font-weight:870;font-size:11px}
-h1{font-size:29px;letter-spacing:-.04em}
+h1{font-size:var(--title-size);letter-spacing:-.035em}
 .company p,.legend,.months,.note{color:var(--muted);font-size:14px}
-.panel{border:1px solid var(--line);background:var(--panel);border-radius:16px;box-shadow:0 2px 4px #18212803}
-.activity{padding:25px 28px}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:var(--card-radius);box-shadow:0 2px 4px #18212803}
+.activity{padding:var(--card-pad)}
 h2{font-size:20px;letter-spacing:-.035em}
 .bar{gap:12px}
 .switch{background:var(--page);border:1px solid var(--line);padding:3px;border-radius:9px}
 .switch button{padding:4px 14px;border-radius:6px;font-size:14px;color:var(--muted);font-weight:600}
 .switch .active{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #24384b25}
-.btn{gap:8px;font-weight:550;font-size:14px;justify-content:center;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:0 14px;height:38px}
+.btn{gap:8px;font-weight:600;font-size:14px;justify-content:center;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--panel);padding:0 14px;height:var(--control-height)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:540px){.page-heading .btn{font-size:13px;padding-inline:10px;gap:4px}}
 .months{justify-content:space-between;margin:26px 0 10px}
-.tiles{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(53,1fr);gap:clamp(2px,.3vw,4px)}
-.tiles i,.legend i{aspect-ratio:1;border-radius:3px}
+.legend i{aspect-ratio:1;border-radius:3px}
 .lv0{background:var(--l0)}.lv1{background:var(--l1)}.lv2{background:var(--l2)}.lv3{background:var(--l3)}.lv4{background:var(--l4)}
 .legend{justify-content:flex-end;gap:5px;margin-top:21px;font-size:13px}
 .legend i{width:13px}
-@media(max-width:700px){.activity{padding:18px 14px}.top{gap:12px}.brand{margin-right:0}.bar{flex-wrap:wrap}.switch button{padding:4px 9px}.months span{font-size:11px}.btn{padding:0 10px}}
+@media(max-width:700px){.top{gap:12px}.brand{margin-right:0}.bar{flex-wrap:wrap}.switch button{padding:4px 9px}.months span{font-size:11px}.btn{padding:0 10px}}
