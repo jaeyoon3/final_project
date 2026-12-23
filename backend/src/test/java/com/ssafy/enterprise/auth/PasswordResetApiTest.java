@@ -54,6 +54,16 @@ class PasswordResetApiTest {
     @Autowired JdbcTemplate db;
     @MockitoBean JavaMailSender mail;
 
+    @Test
+    void showsServiceNameOnResetPageAndApiDocumentation() throws Exception {
+        var page = mvc.perform(get("/reset-password.html")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(page).contains("<title>비밀번호 재설정 | JOB초투성이</title>", "<span>JOB초</span>투성이</small>");
+        var spec = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(json.readTree(spec).path("info").path("title").asString()).isEqualTo("JOB초투성이 API");
+    }
+
     @BeforeEach
     void captureMail() {
         // 실제 주소로 발송하지 않고 메일 본문에 들어간 링크로 API를 호출한다.
@@ -158,6 +168,7 @@ class PasswordResetApiTest {
         var message = inbox.poll(5, TimeUnit.SECONDS);
         assertThat(message).isNotNull();
         assertThat(message.getTo()).containsExactly(email);
+        assertThat(message.getSubject()).isEqualTo("[JOB초투성이] 비밀번호 재설정");
         assertThat(message.getText()).contains("https://career.example.com/reset-password.html#token=");
         return message.getText().split("#token=")[1].lines().findFirst().orElseThrow();
     }

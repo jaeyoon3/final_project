@@ -65,7 +65,7 @@ class PasswordResetMailService {
         var message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(delivery.email());
-        message.setSubject("[취업지원 플랫폼] 비밀번호 재설정");
+        message.setSubject("[JOB초투성이] 비밀번호 재설정");
         // URL 조각(#)에 토큰을 담아 페이지를 요청할 때 서버의 접근 로그에 남지 않게 한다.
         message.setText("""
                 아래 링크에서 새 비밀번호를 설정해 주세요.

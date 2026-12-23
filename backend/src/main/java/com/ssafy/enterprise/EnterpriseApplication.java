@@ -9,7 +9,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 @SecurityScheme(name = "memberJwt", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
-@OpenAPIDefinition(info = @Info(title = "취업지원 플랫폼 API", version = "0.1.0"))
+@OpenAPIDefinition(info = @Info(title = "JOB초투성이 API", version = "0.1.0"))
 public class EnterpriseApplication {
 
 	public static void main(String[] args) {
