@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1804" height="2016" viewBox="0 0 1804 2016" role="img" aria-labelledby="title desc">
-<title id="title">커리어숲  ·  TEAM-JJ 현행 ERD</title><desc id="desc">2026년 12월 22일 MySQL 8.0.37 기준 24개 테이블의 주요 열과 27개 외래 키. 화살표는 부모에서 자식 방향이다.</desc>
+<title id="title">JOB초투성이  ·  TEAM-JJ 현행 ERD</title><desc id="desc">2026년 12월 22일 MySQL 8.0.37 기준 24개 테이블의 주요 열과 27개 외래 키. 화살표는 부모에서 자식 방향이다.</desc>
 <rect x="0" y="0" width="1804" height="2016" fill="#F5F9FA" stroke="none" rx="0" />
-<text x="48" y="49" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" text-anchor="start">커리어숲   /   서비스 데이터 관계도</text>
+<text x="48" y="49" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" text-anchor="start">JOB초투성이   /   서비스 데이터 관계도</text>
 <text x="1756" y="45" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" text-anchor="end">TEAM-JJ     ·     2026.12.22     ·     MySQL 8.0.37</text>
 <text x="48" y="86" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="400" text-anchor="start">테이블 24개     ·     열 162개 중 주요 열 표시     ·     외래 키 27개     ·     기본 키 24개     ·     추가 고유 제약 10개     ·     CHECK 23개</text>
 <text x="1756" y="86" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="end">부모 → 자식      1  최대 한 건      N  여러 건      ?  NULL 허용</text>
@@ -483,7 +483,7 @@
 </g>
 <path d="M48 1512 L1756 1512" stroke="#C6D8DC" stroke-width="1" />
 <text x="48" y="1545" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="400" text-anchor="start">PK  기본 키       FK  외래 키       UQ  고유 키      ·      같은 표의 여러 PK 열은 하나의 복합 키다. 선 하나는 실제 외래 키 한 개를 나타낸다.</text>
-<text x="1756" y="1545" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="end">커리어숲    /    v0.32</text>
+<text x="1756" y="1545" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="end">JOB초투성이    /    v0.32</text>
 </g>
 <g transform="translate(0 248)"><rect x="932" y="598" width="382" height="211" fill="#FFF" stroke="#C8D9E0" rx="13" />
 <rect x="933" y="599" width="380" height="64" fill="#E5F5EE" stroke="none" rx="12" />

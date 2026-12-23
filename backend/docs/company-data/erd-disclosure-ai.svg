@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1584" height="1048" viewBox="0 0 1584 1048" role="img" aria-labelledby="title desc"><title id="title">012 · 013 공시 AI 분석 결과 저장 구조</title>
 <desc id="desc">기업 한 곳마다 원문 심층 비교 결과와 공시 분석 결과를 각각 0개 이상 저장할 수 있다. 두 테이블은 기업을 참조하고 서로 독립적이다.</desc>
 <rect x="0" y="0" width="1584" height="1048" fill="#F5F9FA" stroke="none" rx="0" />
-<text x="48" y="62" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" text-anchor="start">커리어숲   /   공개 공시의 AI 분석 결과</text>
+<text x="48" y="62" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" text-anchor="start">JOB초투성이   /   공개 공시의 AI 분석 결과</text>
 <rect x="1260" y="32" width="276" height="31" fill="#E5F5EE" stroke="none" rx="7" />
 <text x="1398" y="53" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="700" text-anchor="middle">TEAM-JJ   ·   MySQL 012 / 013</text>
 <text x="48" y="108" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="19" font-weight="400" text-anchor="start">원문 두 건의 변화와 개별 공시의 주요 내용을 따로 저장한다. 같은 기업과 분석 조건을 선택한 사용자는 저장된 결과를 함께 볼 수 있다.</text>

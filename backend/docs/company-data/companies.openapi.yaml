@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: 취업지원 플랫폼 기업 API
+  title: JOB초투성이 기업 API
   version: 0.2.0
   description: |
     기업 검색·상세 화면(S03)의 기업 선택, 정기공시 원문 및 변경 비교, 기업 개황, 재무 비교, 기업 분석 버전 API 계약이다.

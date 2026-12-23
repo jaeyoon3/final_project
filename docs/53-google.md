@@ -10,7 +10,7 @@
 
 **화면 변경**　[Google 공식 자료](https://developers.google.com/identity/branding-guidelines)의 컬러 G를 20px로 표시한다. 로그인, 마이페이지의 연결 버튼과 연결됨 표시에 같은 [SVG](../frontend/src/assets/brands/google.svg)를 사용한다. 아이콘은 프론트 번들에 포함한다. 아이콘과 함께 읽히는 문구가 있어 이미지의 대체 텍스트를 비웠다. Google 계정 선택은 기존 공식 SDK가 처리한다. [변경 전 화면](screens/206-google-login.jpg)
 
-**기존 이메일 회원**　먼저 이메일로 로그인한다. 마이페이지에서 **Google 계정 연결**을 누르고 연결할 계정을 선택한 뒤 커리어숲 비밀번호로 확인한다. 이메일이 같다는 이유로 다른 계정의 PDF나 지원 내역을 열어 주지 않는다.
+**기존 이메일 회원**　먼저 이메일로 로그인한다. 마이페이지에서 **Google 계정 연결**을 누르고 연결할 계정을 선택한 뒤 JOB초투성이 비밀번호로 확인한다. 이메일이 같다는 이유로 다른 계정의 PDF나 지원 내역을 열어 주지 않는다.
 
 ![Google 계정 선택 전 공식 로그인 버튼](screens/207-google-continue.jpg)
 
@@ -28,7 +28,7 @@
 - `POST /api/auth/google/challenge`로 일회용 요청값을 발급한다. `POST /api/auth/google`은 연결 회원에게 200과 서비스 JWT, 미가입자에게 202와 가입 확인 정보, 같은 이메일이 이미 있는 경우 409를 반환한다.
 - [가입 확인](../backend/src/main/java/com/ssafy/enterprise/auth/GoogleAuthController.java)은 `POST /api/auth/google/signup`으로 표시 이름과 가입 확인값만 받는다. 이메일과 식별자는 서버에서 검증한 값을 쓴다. 브라우저 쿠키와 확인값을 함께 검증하며 유효 시간은 3분이다. 인증용 요청값과 가입 확인값은 서로 바꿔 쓸 수 없다.
 - 기존 `users`와 `google_identities`를 사용한다. 신규 가입과 계정 연결은 한 트랜잭션에서 실행한다. 중복 연결에 실패하면 새로 만든 회원 행도 취소한다. Google 전용 회원의 `password_hash`에는 로컬 로그인을 막는 표시를 두고 비밀번호 검증 전에 차단한다.
-- 기존 회원의 `POST /api/auth/google/link`는 본인 JWT, 현재 커리어숲 비밀번호, Google 인증을 모두 확인한다. `GET /api/users/me`는 `googleLinked`와 `passwordEnabled`로 표시할 항목을 구분한다.
+- 기존 회원의 `POST /api/auth/google/link`는 본인 JWT, 현재 JOB초투성이 비밀번호, Google 인증을 모두 확인한다. `GET /api/users/me`는 `googleLinked`와 `passwordEnabled`로 표시할 항목을 구분한다.
 
 ## 검증과 문제 해결
 

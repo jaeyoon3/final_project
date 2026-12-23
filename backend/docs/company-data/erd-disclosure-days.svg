@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1584" height="862" viewBox="0 0 1584 862" role="img" aria-labelledby="title desc">
 <title id="title">011 · 전체 기업 일별 공시 저장 구조</title><desc id="desc">접수일 기준으로 전체 기업 공개 공시의 집계 한 건에 0개 이상의 목록 행이 연결된다. 날짜와 순번이 복합 기본 키이고 접수번호는 유일하다.</desc>
 <rect x="0" y="0" width="1584" height="862" fill="#F5F9FA" stroke="none" rx="0" />
-<text x="48" y="62" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" text-anchor="start">커리어숲   /   일별 공시 목록과 JOB초 집계</text>
+<text x="48" y="62" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" text-anchor="start">JOB초투성이   /   일별 공시 목록과 JOB초 집계</text>
 <rect x="1298" y="32" width="238" height="31" fill="#E5F5EE" stroke="none" rx="7" />
 <text x="1417" y="53" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="700" text-anchor="middle">TEAM-JJ   ·   MySQL 011</text>
 <text x="48" y="108" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="19" font-weight="400" text-anchor="start">한국 시간으로 하루가 지난 뒤 모든 페이지와 지분공시 분류를 확인한다. 검증된 마지막 목록과 건수를 접수일별로 함께 보관한다.</text>

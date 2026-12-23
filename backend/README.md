@@ -1,4 +1,8 @@
-# 취업지원 플랫폼 백엔드
+# JOB초투성이 백엔드
+
+## 정기 공시 수집
+
+Spring Batch 6.1의 [실행 이력](db/014-disclosure-batch.sql)과 [기업별 대기열](db/015-disclosure-company-queue.sql)을 설치하고 수집 담당 서버에서만 `disclosure.batch.enabled=true`를 사용한다. 기본은 비활성이다. 초기 적재와 동시 실행할 수 없다. [운영 절차](../docs/70-disclosure-batch.md) · [ERD](docs/company-data/erd-disclosure-batch.svg)
 
 ## 개인 지원 가이드
 
@@ -17,7 +21,7 @@ Java 21과 로컬 MySQL 8을 준비한다. `backend`에서 Windows는 `.\gradlew
 1. [Google 웹 클라이언트 설정](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)의 **승인된 JavaScript 원본**에 브라우저에서 사용하는 프론트엔드 주소를 등록한다. 예를 들어 `http://localhost:5174`와 `http://127.0.0.1:5174`는 호스트가 달라 각각 등록한다. 5173 포트를 쓴다면 해당 주소도 별도 등록한다.
 2. 서버 환경 변수 `GOOGLE_CLIENT_ID`에 웹 클라이언트의 공개 ID를 지정한다. 로컬 Gradle `teamStart`와 `bootRun`은 이 환경 변수가 없을 때만 [설정 예시](.env.example)에 따라 `backend/.env`의 `GOOGLE_CLIENT_ID` 한 항목을 읽는다. 빈 환경 변수를 명시하면 비활성화된다. 클라이언트 보안 비밀은 필요 없다. 실행 중 설정을 바꾸면 서버를 재시작한다.
 3. 프론트엔드 주소에서 `GET /api/auth/google/config` 응답의 `clientId`를 확인한다. ID가 없으면 Google 버튼이 숨겨지며 이메일 로그인은 계속 사용할 수 있다.
-4. 신규 회원은 **Google로 계속하기**에서 인증 후 표시 이름을 확인하고 **가입하고 시작하기**를 누른다. 기존 이메일과 겹치면 로그인한 뒤 **마이페이지 → Google 계정 연결**에서 커리어숲 비밀번호로 확인한다. 개인 Google 계정은 공용 시연 계정에 연결하지 않는다.
+4. 신규 회원은 **Google로 계속하기**에서 인증 후 표시 이름을 확인하고 **가입하고 시작하기**를 누른다. 기존 이메일과 겹치면 로그인한 뒤 **마이페이지 → Google 계정 연결**에서 JOB초투성이 비밀번호로 확인한다. 개인 Google 계정은 공용 시연 계정에 연결하지 않는다.
 
 `POST /api/auth/google`는 연결된 계정이면 200과 서비스 JWT, 가입 확인이 필요하면 202와 일회용 가입 정보, 기존 이메일이 있으면 409를 반환한다. `POST /api/auth/google/signup`은 검증한 이메일과 Google 식별자로 회원과 연결을 함께 저장한다. Google로 처음 가입한 회원은 로컬 비밀번호 로그인이 비활성화된다. `GET /api/users/me`는 `googleLinked`와 `passwordEnabled`를 돌려준다.
 
@@ -49,7 +53,7 @@ Java 21과 로컬 MySQL 8을 준비한다. `backend`에서 Windows는 `.\gradlew
 - 완료한 `CHANGED`와 `NO_MATCH`만 저장한다. 자료 부족과 부분 수집은 5분만 메모리에 둔다. DB 읽기가 실패하면 원문을 비교하며, 쓰기가 실패해도 계산한 결과를 반환한다. 자동 비교 자체는 GMS를 호출하지 않는다.
 - [MySQL 통합 시험](src/test/java/com/ssafy/enterprise/company/DisclosureChangesMySqlTests.java)은 빈 전용 스키마 `career_disclosure_test`를 가리키는 `DISCLOSURE_MYSQL_TEST_URL`과 시험용 `GUIDE_MYSQL_TEST_USERNAME`, `GUIDE_MYSQL_TEST_PASSWORD`를 사용한다. `backend`에서 `./gradlew integrationTest --tests '*DisclosureChangesMySqlTests'`로 실행한다. 시험이 001과 010을 적용하고 생성한 테이블을 정리한다.
 
-시장 활동과 일별 목록은 [OpenDART 분류](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS001&apiId=2019001) D 및 I004의 접수번호 합집합을 제외한다. 오늘 접수 중인 시장 자료는 서버 메모리에서 최대 10분간 사용하고 한국 시간 자정을 넘겨 재사용하지 않는다. 과거 일별 자료는 011 DB를 먼저 읽고, 미보관·장애 시 메모리와 OpenDART를 이용한다. 과거 메모리 보관 시간은 24시간이다. 개별 기업 연간 공시의 일반 조회는 24시간이다. 수동 재확인은 60초다. 5차 중 날짜별 공시 보관과 누락 복구를 구현했다. 마감된 날짜의 집계와 목록은 MySQL에서 먼저 읽는다. 실행 옵션을 켠 서버에서 기동 후 한 번 수집한다. 일별 예약과 주간 정정 확인, Spring Batch 실행 이력은 후속 범위다. 전체 활동 최초 조회는 범위를 나눠 최신 구간을 먼저 표시한다. 제공처 오류가 나면 확인하지 못한 날짜를 0건으로 처리하지 않는다.
+시장 활동과 일별 목록은 [OpenDART 분류](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS001&apiId=2019001) D 및 I004의 접수번호 합집합을 제외한다. 오늘 접수 중인 시장 자료는 서버 메모리에서 최대 10분간 사용하고 한국 시간 자정을 넘겨 재사용하지 않는다. 과거 일별 자료는 011 DB를 먼저 읽고, 미보관·장애 시 메모리와 OpenDART를 이용한다. 과거 메모리 보관 시간은 24시간이다. 개별 기업 연간 공시의 일반 조회는 24시간이다. 수동 재확인은 60초다. 마감한 날짜는 MySQL 저장본을 먼저 읽는다. 정기 수집을 켜면 매일 01시에 전날 목록을 저장하고 일요일 02시에 최근 9일을 확인한다. 02시 30분부터 20분마다 6개 그룹을 순서대로 비교하고 04시 30분에는 누락 날짜와 대기 기업을 확인한다. 모든 시각은 한국 기준이다. [예약 활성화와 조회 SQL](../docs/70-disclosure-batch.md)을 확인한다. 전체 활동 최초 조회는 범위를 나눠 최신 구간을 먼저 표시한다. 제공처 오류가 나면 확인하지 못한 날짜를 0건으로 처리하지 않는다.
 
 [팀 공유 요약본](docs/integration/guide-http-summary.md)에서 생성·조회 화면과 사용 순서를 볼 수 있다. [팀 공유 상세본](docs/integration/guide-http.md)에는 요청 JSON, 권한 검사, DB 대조 및 재현 절차가 있다.
 
@@ -161,7 +165,7 @@ CLI 전용 실험이며 HTTP 포트를 열지 않는다. 개인 PDF·입력·결
 - `GuideAiResultParser` / `GuideResultValidator`: 엄격한 JSON 파싱 후 구조·개수·실제 페이지 범위·참조 관계를 검사한다. 인용문의 실제 원문 일치를 자동 검증하는 기능은 아니다.
 
 가이드 호출은 별도 6,000 출력 토큰 예산을 사용한다. 연결 확인의 128 토큰 제한은 유지한다.
-로컬 실험의 타임아웃은 60초다. 참고자료의 운영 목표 20초 AI 호출 예산과는 다르며 운영 적용 전에 조정해야 한다.
+개인 지원 가이드와 PDF 실험의 모델 응답 대기 기본값은 120초다. `GUIDE_RESPONSE_TIMEOUT`으로 조정한다. 공통 GMS 설정은 20초이며 가이드의 자동 재시도는 0회다. [기업 이슈 연결과 검증](../docs/72-issue-guide.md)
 문서 인용은 `MODEL_REPORTED`, 서버가 붙인 요약·변경 요약·공고 텍스트는 `INPUT_MATCHED`로 구분한다.
 `generation`에 사용 모델·응답 ID·프롬프트 버전·PDF 해시·실측 소요 시간·토큰 사용량을 기록한다.
 API 키나 PDF 원본·생성 결과 전체를 애플리케이션 로그에 출력하지 않는다.

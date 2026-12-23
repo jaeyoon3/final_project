@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>커리어숲 · 데이터는 어디에서 올까?</title>
+<title>JOB초투성이 · 데이터는 어디에서 올까?</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:#172528;font:16px/1.5 'Malgun Gothic',sans-serif;letter-spacing:-.035em}
 main{margin:auto;max-width:1180px;padding:28px 30px}header,.head,nav{display:flex;align-items:center;gap:9px}header{justify-content:space-between}
@@ -15,7 +15,7 @@ small{display:block;color:#405258;font-size:14px;font-weight:400}i{color:var(--t
 section>p,footer{margin:0;color:#52646b;font-size:14px}footer{margin:18px 3px}footer b{color:#193d36}
 @media(max-width:875px){main{padding:16px}header,.head{align-items:flex-start;flex-direction:column}.head p{margin:0}.flow{flex-direction:column;gap:3px}.flow div{width:100%}i{transform:rotate(90deg)}nav{flex-wrap:wrap}button{padding:6px 9px}}
 </style></head><body><main>
-<header><h1>커리어숲의 기업 데이터는 어디에서 올까?</h1><nav aria-label="조회 경로 선택"><button aria-pressed="true">전체</button><button aria-pressed="false">기업 검색</button><button aria-pressed="false">연간 공시</button><button aria-pressed="false">정기보고서</button><button aria-pressed="false">시연</button></nav></header>
+<header><h1>JOB초투성이의 기업 데이터는 어디에서 올까?</h1><nav aria-label="조회 경로 선택"><button aria-pressed="true">전체</button><button aria-pressed="false">기업 검색</button><button aria-pressed="false">연간 공시</button><button aria-pressed="false">정기보고서</button><button aria-pressed="false">시연</button></nav></header>
 <section><div class="head"><b>01</b><h2>로컬 API에서 기업을 검색할 때</h2><p>이름과 ID 순서로 다음 10곳 조회</p></div>
 <div class="flow"><div>Vue 화면<small>기업 검색 · 더 보기</small></div><i>→</i><div>Spring 서버<small>CompanySearchService</small></div><i>→</i><div>MyBatis<small>CompanyMapper.xml</small></div><i>→</i><div>MySQL<small>companies 테이블</small></div></div>
 <p>서버가 JDBC로 설정된 MySQL에 SQL을 보낸다. 팀 실행기의 기본 DB는 career_team_dev다. 검색 결과와 다음 커서가 화면으로 돌아온다.</p></section>
