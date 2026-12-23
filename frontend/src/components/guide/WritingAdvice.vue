@@ -1,9 +1,8 @@
 <script setup>
-import {computed,ref} from 'vue'
+import BaseCard from '../common/BaseCard.vue'
+import {ref} from 'vue'
 import {Copy,Check,PenLine} from 'lucide-vue-next'
-import {writingRows} from '../../domain/guide/writing.js'
-const props=defineProps({guide:Object,document:Object})
-const entries=computed(()=>writingRows(props.guide,props.document))
+defineProps({entries:{type:Array,default:()=>[]}})
 const copied=ref(null),error=ref(false)
 async function copy(entry){
   error.value=false
@@ -15,7 +14,7 @@ async function copy(entry){
 </script>
 
 <template>
-  <section class="panel writing" v-if="entries.length">
+  <BaseCard class="writing" v-if="entries.length">
     <h3><PenLine :size="18"/>자기소개서·이력서 문장 다듬기</h3>
     <article v-for="(entry,index) in entries" :key="index">
       <div class="line">
@@ -32,7 +31,7 @@ async function copy(entry){
     </article>
     <p v-if="error" role="alert">직접 문장을 선택해 복사해 주세요.</p>
     <small>원문 일치는 인용한 문장만 확인해요. 추천 문장의 역할과 수치가 실제 경험에 맞는지 검토하세요.</small>
-  </section>
+  </BaseCard>
 </template>
 
 <style scoped>

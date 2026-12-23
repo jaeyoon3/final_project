@@ -14,7 +14,7 @@ export function writingRows(guide, document) {
       && e.documentId===guide.applicationInput.selectedDocumentId)
     if(!evidence?.quote || !Number.isInteger(evidence.page) || evidence.page<1)continue
     const verified=evidence.validationStatus==='PDF_TEXT_MATCHED' && evidence.documentId===document.documentId && verifyPage(document.pages,evidence)
-    entries.push({label,kind,evidence,verified,suggestion:suggestion.suggestion,reason})
+    entries.push({label,kind,experienceRef,evidence,verified,suggestion:suggestion.suggestion,reason})
   }
   return entries
 }
