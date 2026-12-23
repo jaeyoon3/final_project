@@ -55,7 +55,7 @@ final class CompanySearchCursor {
 
     private byte[] tag(byte[] data, CompanyMapper.Filter filter, int size) {
         // Region and type come from fixed allowlists. The final free-form keyword can contain any character.
-        String scope = "company-scroll-v1\n" + size + "\n" + Objects.toString(filter.region(), "")
+        String scope = "company-scroll-v2\n" + size + "\n" + Objects.toString(filter.region(), "")
                 + "\n" + Objects.toString(filter.infoType(), "") + "\n" + filter.keyword();
         byte[] scopeBytes = scope.getBytes(StandardCharsets.UTF_8);
         try {

@@ -29,9 +29,9 @@ public class CompanySearchController {
 
     @GetMapping
     @Operation(operationId = "searchCompanies", summary = "기업 검색",
-            description = "회사명 부분 일치 또는 DART 고유번호 8자리 일치로 로컬 DB를 검색합니다. 결과에서 법인을 선택하면 같은 companyId로 POST /select를 호출해 최신 공시와 이전 저장본을 비교하세요.",
+            description = "회사명 부분 일치, 공백·대소문자 정규화, 영문 약칭의 한글 발음 또는 DART 고유번호 8자리 일치로 로컬 DB를 검색합니다. 결과에서 법인을 선택하면 같은 companyId로 POST /select를 호출해 최신 공시와 이전 저장본을 비교하세요.",
             parameters = {
-                @Parameter(name = "keyword", description = "회사명에 포함된 문자열 또는 DART 고유번호 8자리", schema = @Schema(maxLength = 200)),
+                @Parameter(name = "keyword", description = "회사명, 영문 약칭 포함(예: 삼성SDS) 또는 DART 고유번호 8자리", schema = @Schema(maxLength = 200)),
                 @Parameter(name = "region", description = "두 자리 시·도 코드"),
                 @Parameter(name = "infoType", description = "보유 자료 유형",
                         schema = @Schema(allowableValues = {"PROFILE", "DISCLOSURE", "NEWS"})),
@@ -65,7 +65,7 @@ public class CompanySearchController {
                         content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
             })
     public CompanySearchService.ScrollPage scroll(
-            @Parameter(description = "회사명 부분 일치 또는 DART 고유번호 8자리", schema = @Schema(maxLength = 200))
+            @Parameter(description = "회사명 부분 일치와 영문 약칭 검색 또는 DART 고유번호 8자리", schema = @Schema(maxLength = 200))
             @RequestParam(defaultValue = "") String keyword,
             @Parameter(description = "두 자리 시·도 코드") @RequestParam(required = false) String region,
             @Parameter(description = "보유 자료 유형", schema = @Schema(allowableValues = {"PROFILE", "DISCLOSURE", "NEWS"}))

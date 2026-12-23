@@ -83,4 +83,30 @@ class CompanySearchMapperTests {
         assertResults(new CompanyMapper.Filter("00001234", "11", null), 1L);
         assertResults(new CompanyMapper.Filter("00001234", "26", null));
     }
+
+    @Test
+    void abbreviationsAndSpacesMatchOriginalNamesInBothPagingModes() throws SQLException {
+        try (var statement = session.getConnection().createStatement()) {
+            statement.execute("""
+                    INSERT INTO companies (company_id, name, corp_code, region_code) VALUES
+                    (4, '삼성에스디에스', '10000004', '11'),
+                    (5, '삼성에스디에스', '10000005', '26'),
+                    (6, '엘지 씨엔에스', '10000006', '11'),
+                    (7, 'Acme Labs', '10000007', '11'),
+                    (8, 'LG씨엔에스', '10000008', '11')
+                    """);
+        }
+        for (String keyword : new String[]{"삼성SDS", "삼성sds", "삼성 SDS", "삼성에스디에스", "삼성 에스디에스"}) {
+            assertResults(new CompanyMapper.Filter(keyword, null, null), 4L, 5L);
+        }
+        assertResults(new CompanyMapper.Filter("LG CNS", null, null), 8L, 6L);
+        assertResults(new CompanyMapper.Filter("lgcns", null, null), 8L, 6L);
+        assertResults(new CompanyMapper.Filter("acmelabs", null, null), 7L);
+        assertResults(new CompanyMapper.Filter("삼성SDS", "26", null), 5L);
+        var filter = new CompanyMapper.Filter("삼성SDS", null, null);
+        var first = mapper.scroll(filter, null, 1).getFirst();
+        assertThat(first.companyId()).isEqualTo(4L);
+        assertThat(mapper.scroll(filter, new CompanyMapper.SearchAfter(first.name(), first.companyId()), 10))
+                .extracting(CompanyMapper.Company::companyId).containsExactly(5L);
+    }
 }

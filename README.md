@@ -231,6 +231,8 @@ server: {
 
 **상세 API 문서**
 
+- [기업명 영문 약칭 및 공백 검색](docs/company-search-normalization.md)
+
 - [AI 가이드 가독성 개선 · 기존 응답 형식과 프론트 표시 방법](docs/guide-readability-v1.md)
 
 - [PDF 삭제 및 개수 제한 API](docs/document-management-api.md)

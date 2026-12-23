@@ -9,7 +9,10 @@ public interface CompanyMapper {
     record Entry(String corpCode, String name) {}
     record Company(long companyId, String name, String corpCode, String address,
                    String industryCode, String homepage) {}
-    record Filter(String keyword, String region, String infoType) {}
+    record Filter(String keyword, String region, String infoType) {
+        public String getCompactKeyword() { return CompanySearchKeyword.compact(keyword); }
+        public List<String> getPhoneticKeywords() { return CompanySearchKeyword.phoneticVariants(getCompactKeyword()); }
+    }
     record SearchAfter(String name, long companyId) {}
 
     void upsert(@Param("rows") List<Entry> rows);

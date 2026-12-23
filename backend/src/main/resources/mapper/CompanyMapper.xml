@@ -15,7 +15,18 @@
                 <when test="filter.keyword.matches('[0-9]{8}')">
                     AND c.corp_code = #{filter.keyword}
                 </when>
-                <otherwise>AND LOCATE(#{filter.keyword}, c.name) &gt; 0</otherwise>
+                <otherwise>
+                    <bind name="compactKeyword" value="filter.compactKeyword"/>
+                    <bind name="phoneticKeywords" value="filter.phoneticKeywords"/>
+                    AND (LOCATE(#{filter.keyword}, c.name) &gt; 0
+                    <if test="compactKeyword != ''">
+                        OR LOCATE(#{compactKeyword}, REPLACE(LOWER(c.name), ' ', '')) &gt; 0
+                    </if>
+                    <foreach collection="phoneticKeywords" item="phoneticKeyword">
+                        OR LOCATE(#{phoneticKeyword}, REPLACE(LOWER(c.name), ' ', '')) &gt; 0
+                    </foreach>
+                    )
+                </otherwise>
             </choose>
         </if>
         <if test="filter.region != null">
