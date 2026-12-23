@@ -23,6 +23,22 @@ test('the latest 28 days are published first and the year ends with a single day
   assert.deepEqual(accepted, dates)
 })
 
+test('the live day can fail without hiding any of the 364 archived days', async () => {
+  const calls = [], accepted = []
+  const result = await collectActivity(dates, {
+    separateToday: true,
+    async fetchChunk(end, size) {
+      calls.push(size)
+      if (end === dates.at(-1)) throw Error('OpenDART offline')
+      return dates.slice(dates.indexOf(end) - size + 1, dates.indexOf(end) + 1)
+    },
+    accept: rows => accepted.unshift(...rows),
+  })
+  assert.deepEqual(calls, [1, ...Array(13).fill(28)])
+  assert.deepEqual(accepted, dates.slice(0, -1))
+  assert.equal(result.complete, false)
+})
+
 test('an isolated failed window leaves a gap but does not hide older records', async () => {
   let calls = 0
   const accepted = []

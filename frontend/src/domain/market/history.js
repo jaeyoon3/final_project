@@ -1,6 +1,6 @@
 // The API takes a contiguous window ending on a given date. Work backwards
 // so the newest dates are visible while older windows are still being read.
-export async function collectActivity(dates, {fetchChunk, accept, signal}) {
+export async function collectActivity(dates, {fetchChunk, accept, signal, separateToday = false}) {
   let complete = true
   let failures = 0
   let end = dates.length
@@ -8,7 +8,9 @@ export async function collectActivity(dates, {fetchChunk, accept, signal}) {
     if (signal?.aborted) return {complete:false}
     const finish = dates[end-1]
     let start = end-1
-    while (start > 0 && end-start < 28 &&
+    // An unavailable live day must not hide yesterday's committed DB snapshot.
+    const limit = separateToday && end === dates.length ? 1 : 28
+    while (start > 0 && end-start < limit &&
       Date.parse(dates[start])-Date.parse(dates[start-1]) === 86400000) start--
     const size = end-start
     end = start
