@@ -168,15 +168,17 @@ def create_input(storage, fixture, http=api):
     return payload, pdf, evidence, token, second_token
 
 
-def model_reply():
-    return {'schemaVersion':'guide-result-v4',
-            'companyIssues':[dict(id='I1', title='Published report comparison', summary='Review the changes in the supplied filings.',
+def model_reply(report):
+    phrase = report["summary"].strip().splitlines()[0][:55].strip()
+    return {'schemaVersion':'guide-result-v5',
+            'companyIssues':[dict(id='I1', sourcePhrase=phrase, title='Published report comparison', summary='Review the changes in the supplied filings.',
                                   roleRelevance='Consider how reliable systems can support this work.', companyCitationIds=['C1_SUMMARY', 'C1_CHANGE_SUMMARY'])],
             'recommendedExperiences':[dict(id='E1', title='Reliable order API', reason='Relate the portfolio project to the posting.',
                                           companyIssueIds=['I1'], documentCitationIds=['D1'], postingCitationIds=['P1'])],
-            'interviewQuestions':[dict(id='Q1', experienceRef='E1', question='How did you prevent duplicate orders?',
+            'interviewQuestions':[dict(id='Q1', experienceRef='E1', companyIssueRef='I1', question=f'Given {phrase}, how would you adapt duplicate order checks?',
+                                       answerGuide='Compare the retry paths against existing order records.',
                                        intent='Explain idempotency and test coverage.', answerCitationIds=['D1'])],
-            'documentEvidence':[dict(id='D1', fileRef='F1', page=1, quote=QUOTE)], 'warnings':[]}
+            'writingSuggestions':[], 'documentEvidence':[dict(id='D1', fileRef='F1', page=1, quote=QUOTE)], 'warnings':[]}
 
 
 def stub_server(payload, pdf):
@@ -201,7 +203,7 @@ def stub_server(payload, pdf):
                       and context['target_role'] == ROLE and context['user_document']['page_count'] == 1, 'Provider context mismatch')
                 check('local_file_path' not in context['user_document'] and body['text']['format']['type'] == 'json_schema', 'Provider document metadata or schema mismatch')
                 item = dict(id='msg_abd', type='message', role='assistant', status='completed',
-                            content=[dict(type='output_text', text=json.dumps(model_reply()), annotations=[])])
+                            content=[dict(type='output_text', text=json.dumps(model_reply(payload['company_report'])), annotations=[])])
                 result = dict(id='resp_abd_fixture', object='response', created_at=1, status='completed', model=body['model'],
                               output=[item], usage=dict(input_tokens=100, output_tokens=50, total_tokens=150))
                 data = json.dumps(result).encode()

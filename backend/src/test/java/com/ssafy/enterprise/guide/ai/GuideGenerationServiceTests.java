@@ -91,7 +91,7 @@ class GuideGenerationServiceTests {
         var generation = new GuideGenerationService(model, json, loader, 6000, "gpt-6.1-sol");
         var input = withReport(input(), new GuideGenerationInput.CompanyReport(
                 "[공시 접수] 20261116001319 · 2026-11-16 · 분기보고서\n[공시 접수] 20260814002448 · 2026-08-14 · 반기보고서",
-                "20260814002448 → 20261116001319 · 보고서에서 확인한 변화"));
+                "20260814002448 → 20261116001319 · 보고서에서 확인한 변화\n현재 발췌: 데이터 연계 확대"));
         var notes = json.createObjectNode();
         notes.putArray("keywords").add("직접 입력한 단어");
         notes.putArray("recentIssues").add("관심 이슈");
@@ -126,13 +126,19 @@ class GuideGenerationServiceTests {
         ((ObjectNode) response.at("/documentEvidence/0")).put("quote", quote);
         var suggestions = response.putArray("writingSuggestions");
         suggestions.addObject().put("kind", "COVER_LETTER").put("experienceRef", "E1").put("documentCitationId", "D1")
-                .put("suggestion", "결제 재시도 시 멱등성을 검사했습니다.").put("reason", "공고의 API 연동 요건과 연결합니다.");
+                .put("companyIssueRef", "I1").put("focus", "외부 승인 처리의 정합성").put("nextStep", "재시도 기록 확인")
+                .put("suggestion", "결제 재시도 시 멱등성을 검사했습니다.").put("reason", "데이터 연계 시 중복을 막는 판단을 드러냅니다.");
         suggestions.addObject().put("kind", "RESUME").put("experienceRef", "E1").put("documentCitationId", "D1")
-                .put("suggestion", "결제 재시도 멱등성 검사 구현").put("reason", "공고의 연동 요건과 구현 범위를 드러냅니다.");
+                .put("companyIssueRef", "I1").put("focus", "외부 승인 처리의 정합성").put("nextStep", "재시도 기록 확인")
+                .put("suggestion", "결제 재시도 멱등성 검사 구현").put("reason", "데이터 연계 과정의 검증 범위를 구체화합니다.");
         resultJson.set(response.toString());
         var result = generation.prepareSaved(input, 7L, json.createObjectNode(), true).generate().get();
         assertThat(calls.get()).isOne();
-        assertThat(result.at("/generation/promptVersion").asString()).isEqualTo("guide-prompt-v4-disclosures-writing-1");
+        assertThat(result.at("/generation/promptVersion").asString()).isEqualTo("guide-prompt-v5-disclosures");
+        assertThat(result.at("/writingSuggestions/0/companyIssueRef").asString()).isEqualTo("I1");
+        assertThat(result.at("/writingSuggestions/0/nextStep").asString()).isEqualTo("재시도 기록 확인");
+        assertThat(result.at("/writingSuggestions/1/focus").asString()).isEqualTo("외부 승인 처리의 정합성");
+        assertThat(result.at("/interviewQuestions/0/answerGuide").asString()).contains("대조");
         assertThat(result.at("/writingSuggestions/0/kind").asString()).isEqualTo("COVER_LETTER");
         assertThat(result.at("/writingSuggestions/1/kind").asString()).isEqualTo("RESUME");
         assertThat(result.at("/recommendedExperiences/0/evidence/0/validationStatus").asString()).isEqualTo("PDF_TEXT_MATCHED");
@@ -263,6 +269,9 @@ class GuideGenerationServiceTests {
         var result = (ObjectNode) json.readTree(resultJson.get());
         result.putArray("companyIssues");
         ((ObjectNode) result.path("recommendedExperiences").get(0)).putArray("companyIssueIds");
+        ((ObjectNode) result.at("/interviewQuestions/0")).put("companyIssueRef", "")
+                .put("question", "결제 재시도 시 중복을 어떻게 막았나요?");
+        result.putArray("warnings").add("회사 자료를 확보하지 못해 직무 기준으로 연습합니다.");
         resultJson.set(json.writeValueAsString(result));
         var emptyReport = new GuideGenerationInput.CompanyReport(null, " \n ");
         for (var report : new GuideGenerationInput.CompanyReport[] {null, emptyReport}) {

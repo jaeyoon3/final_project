@@ -19,8 +19,11 @@ public record GuideAiResult(
             @JsonProperty(required = true) WritingKind kind,
             @JsonProperty(required = true) String experienceRef,
             @JsonProperty(required = true) String documentCitationId,
+            @JsonProperty(required = true) String companyIssueRef,
+            @JsonProperty(required = true) String focus,
             @JsonProperty(required = true) String suggestion,
-            @JsonProperty(required = true) String reason) {
+            @JsonProperty(required = true) String reason,
+            @JsonProperty(required = true) String nextStep) {
     }
 
     public record CompanyIssue(
@@ -28,6 +31,7 @@ public record GuideAiResult(
             @JsonProperty(required = true) String title,
             @JsonProperty(required = true) String summary,
             @JsonProperty(required = true) String roleRelevance,
+            @JsonProperty(required = true) String sourcePhrase,
             @JsonProperty(required = true) List<String> companyCitationIds) {
     }
 
@@ -43,8 +47,10 @@ public record GuideAiResult(
     public record InterviewQuestion(
             @JsonProperty(required = true) String id,
             @JsonProperty(required = true) String experienceRef,
+            @JsonProperty(required = true) String companyIssueRef,
             @JsonProperty(required = true) String question,
             @JsonProperty(required = true) String intent,
+            @JsonProperty(required = true) String answerGuide,
             @JsonProperty(required = true) List<String> answerCitationIds) {
     }
 

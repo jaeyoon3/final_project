@@ -4,7 +4,6 @@ import com.ssafy.enterprise.guide.dto.GuideAiResult;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
-import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.cfg.CoercionAction;
 import tools.jackson.databind.cfg.CoercionInputShape;
 import tools.jackson.databind.json.JsonMapper;
@@ -39,10 +38,10 @@ final class GuideAiResultParser {
             if (content == null || content.isBlank()) {
                 throw new IllegalArgumentException("Empty response.");
             }
-            if (!(JSON.readTree(content) instanceof ObjectNode node)) throw new IllegalArgumentException("Invalid result.");
-            // Guides created before writing suggestions used the same v4 contract. Only omission is compatible.
-            if (!node.has("writingSuggestions")) node.putArray("writingSuggestions");
-            return JSON.treeToValue(node, GuideAiResult.class);
+            // Saved v4 snapshots are read separately. New model responses must include all v5 fields.
+            GuideAiResult result = JSON.readValue(content, GuideAiResult.class);
+            if (result == null) throw new IllegalArgumentException("Missing result object.");
+            return result;
         }
         catch (RuntimeException exception) {
             // Parser exceptions may contain parts of the private model response.

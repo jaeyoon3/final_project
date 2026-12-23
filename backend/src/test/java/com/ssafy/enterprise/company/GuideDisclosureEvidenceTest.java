@@ -66,6 +66,17 @@ class GuideDisclosureEvidenceTest {
     }
 
     @Test
+    void separatesNestedTopicAndSectionLabelsFromVerbatimEvidence() {
+        calendar();
+        var nested = new Interest("금융 · 결제", "사업 · 카드 · 서비스", "처리 대기 · 장애 대응 체계 개선");
+        when(changes.changes(12, 2026)).thenReturn(new Changes("INSUFFICIENT", null, now,
+                List.of(), List.of(), null, null, List.of(nested)));
+        var excerpt = resolver.resolve(12, List.of(now.rceptNo())).summary().lines().toList().getLast();
+        assertThat(excerpt.split(" · ", 4)).containsExactly("[보고서 발췌] " + now.rceptNo(),
+                "금융·결제", "사업·카드·서비스", nested.quote());
+    }
+
+    @Test
     void doesNotLeakAnotherFilingsPassageWhenOnlyTheLatestIsSelected() {
         calendar();
         when(changes.changes(12, 2026)).thenReturn(new Changes("CHANGED", previous, now,

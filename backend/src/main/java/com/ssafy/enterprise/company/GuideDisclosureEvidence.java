@@ -65,8 +65,8 @@ public class GuideDisclosureEvidence {
                 if (matches(verified, reports.current())) {
                     for (var interest : reports.interests()) {
                         if (topics.size() >= 5) break;
-                        topics.add("[보고서 발췌] " + reports.current().rceptNo() + " · " + interest.topic()
-                                + " · " + interest.section() + " · " + excerpt(interest.quote()));
+                        topics.add("[보고서 발췌] " + reports.current().rceptNo() + " · " + label(interest.topic())
+                                + " · " + label(interest.section()) + " · " + excerpt(interest.quote()));
                     }
                 }
                 appendPair(differences, verified, reports.previous(), reports.current(), reports.highlights(), reports.issues());
@@ -103,6 +103,11 @@ public class GuideDisclosureEvidence {
             text.add(pair + change.topic() + " · " + change.description() + "\n이전 발췌: "
                     + excerpt(change.previousQuote()) + "\n현재 발췌: " + excerpt(change.currentQuote()));
         }
+    }
+
+    // Only the first three spaced dots separate fields. Keep the quoted body verbatim.
+    private static String label(String value) {
+        return value == null ? "" : value.replaceAll("\\s*·\\s*", "·").replaceAll("\\R", " ").strip();
     }
 
     private static String excerpt(String text) {

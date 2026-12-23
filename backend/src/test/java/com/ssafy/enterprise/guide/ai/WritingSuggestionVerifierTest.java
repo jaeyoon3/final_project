@@ -46,16 +46,31 @@ class WritingSuggestionVerifierTest {
         }
     }
 
+    @Test
+    void numericProductNameInFeedbackDoesNotBecomeAnApplicantAchievement() throws IOException {
+        var pdf = document("Sample portfolio", QUOTE);
+        var issue = new GuideAiResult.CompanyIssue("I1", "신제품", "제품 양산", "조회 성능", "모델 X123 양산", List.of("C1_SUMMARY"));
+        for (var sentence : List.of("조회 방식 비교", "모델 X123 양산", "응답 시간 60% 개선")) {
+            var item = new WritingSuggestion(WritingKind.RESUME, "E1", "D1", "I1", "조회 설계", sentence,
+                    "모델 X123 양산 상황을 가정해 조회 부하에 대한 판단을 설명합니다.", "실제 측정한 조건을 확인하세요.");
+            var original = guide(QUOTE, 2, item);
+            var input = new GuideAiResult(original.schemaVersion(), List.of(issue), List.of(), List.of(),
+                    List.of(item), List.of(), original.documentEvidence());
+            var checked = WritingSuggestionVerifier.check(input, pdf);
+            assertThat(checked.suggestions()).hasSize(sentence.equals("조회 방식 비교") ? 1 : 0);
+        }
+    }
+
     private static LocalPdfLoader.LoadedPdf document(String... pages) throws IOException {
         return new LocalPdfLoader.LoadedPdf(GuideTestPdf.withText(pages), "fixture", pages.length, "portfolio.pdf");
     }
 
     private static WritingSuggestion suggestion(String text) {
-        return new WritingSuggestion(WritingKind.RESUME, "E1", "D1", text, "공고의 서비스 성능 개선 요건과 연결합니다.");
+        return new WritingSuggestion(WritingKind.RESUME, "E1", "D1", "", "조회 성능", text, "공고의 서비스 성능 개선 요건과 연결합니다.", "측정 환경을 확인하세요.");
     }
 
     private static GuideAiResult guide(String quote, int page, WritingSuggestion item) {
-        return new GuideAiResult("guide-result-v4", List.of(), List.of(), List.of(), List.of(item),
+        return new GuideAiResult("guide-result-v5", List.of(), List.of(), List.of(), List.of(item),
                 List.of(), List.of(new DocumentEvidence("D1", "F1", page, quote)));
     }
 }

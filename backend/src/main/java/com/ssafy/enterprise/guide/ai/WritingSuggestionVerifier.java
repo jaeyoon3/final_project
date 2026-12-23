@@ -37,6 +37,8 @@ final class WritingSuggestionVerifier {
         if (guide.writingSuggestions().isEmpty()) return new Checked(List.of(), Set.of(), false);
         var evidence = new HashMap<String, GuideAiResult.DocumentEvidence>();
         for (var item : guide.documentEvidence()) evidence.put(item.id(), item);
+        var phrases = new HashMap<String, String>();
+        for (var issue : guide.companyIssues()) phrases.put(issue.id(), issue.sourcePhrase());
         var suggestions = new ArrayList<WritingSuggestion>();
         var citations = new HashSet<String>();
         boolean sample = SAMPLE_FILE.matcher(pdf.fileName()).find();
@@ -62,14 +64,20 @@ final class WritingSuggestionVerifier {
                 }
                 String sentence = item.suggestion().strip();
                 String reason = item.reason().strip();
-                var numbers = numbers(compact(sentence) + " " + compact(reason));
+                // Product names in the verified issue may contain digits. This exception is
+                // restricted to the feedback, never the applicant's proposed wording.
+                String feedback = reason + " " + item.focus() + " " + item.nextStep();
+                String phrase = phrases.get(item.companyIssueRef());
+                if (phrase != null) feedback = feedback.replace(phrase, " ");
+                var numbers = numbers(compact(sentence) + " " + compact(feedback));
                 if (!numbers(quote).containsAll(numbers)) continue;
                 if (sample) {
-                    if (!numbers.isEmpty() || PERSONAL.matcher(sentence).find() || PERSONAL.matcher(reason).find()) continue;
+                    if (!numbers.isEmpty() || PERSONAL.matcher(sentence).find() || PERSONAL.matcher(feedback).find()) continue;
                     if (!sentence.startsWith(LABEL)) sentence = LABEL + " " + sentence;
                 }
                 citations.add(citation.id());
-                suggestions.add(new WritingSuggestion(item.kind(), item.experienceRef(), citation.id(), sentence, reason));
+                suggestions.add(new WritingSuggestion(item.kind(), item.experienceRef(), citation.id(),
+                        item.companyIssueRef(), item.focus(), sentence, reason, item.nextStep()));
             }
         } catch (IOException | RuntimeException unreadable) {
             // Keep the rest of the guide without presenting any unchecked advice or raw parser messages.

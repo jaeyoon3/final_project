@@ -23,7 +23,7 @@ class GuideAiResultParserTests {
     @Test
     void parsesCompleteTypedGuide() throws IOException {
         var result = GuideAiResultParser.parse(validJson());
-        assertThat(result.schemaVersion()).isEqualTo("guide-result-v4");
+        assertThat(result.schemaVersion()).isEqualTo("guide-result-v5");
         assertThat(result.documentEvidence().get(0).page()).isEqualTo(3);
         assertThat(result.writingSuggestions()).isEmpty();
     }
@@ -46,7 +46,9 @@ class GuideAiResultParserTests {
                 Arguments.of("truncated JSON", valid.substring(0, valid.length() / 2)),
                 Arguments.of("trailing JSON", valid + " {}"),
                 Arguments.of("markdown wrapper", "```json\n" + valid + "\n```"),
-                Arguments.of("duplicate JSON property", valid.replaceFirst("\\{", "{\"schemaVersion\":\"guide-result-v4\",")),
+                Arguments.of("duplicate JSON property", valid.replaceFirst("\\{", "{\"schemaVersion\":\"guide-result-v5\",")),
+                modified("missing interview issue", valid, node -> ((ObjectNode) node.at("/interviewQuestions/0")).remove("companyIssueRef")),
+                modified("missing writing array", valid, node -> node.remove("writingSuggestions")),
                 modified("missing field", valid, node -> node.remove("warnings")),
                 modified("null writing suggestions", valid, node -> node.putNull("writingSuggestions")),
                 modified("unknown writing kind", valid, node -> suggestion(node).put("kind", "MESSAGE")),
@@ -74,6 +76,7 @@ class GuideAiResultParserTests {
     private static ObjectNode suggestion(ObjectNode result) {
         return result.putArray("writingSuggestions").addObject().put("kind", "RESUME")
                 .put("experienceRef", "E1").put("documentCitationId", "D1")
+                .put("companyIssueRef", "I1").put("focus", "외부 승인 처리의 정합성").put("nextStep", "재시도 기록 확인")
                 .put("suggestion", "결제 API 재시도 처리").put("reason", "구현한 동작을 명시합니다.");
     }
 

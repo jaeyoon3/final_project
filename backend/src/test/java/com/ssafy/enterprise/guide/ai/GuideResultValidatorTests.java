@@ -28,6 +28,56 @@ class GuideResultValidatorTests {
     }
 
     @Test
+    void acceptsOnlyReportBodyAndNotFilingTitlesOrGeneratedChangeLabels() throws IOException {
+        var node = (ObjectNode) json.readTree(validJson());
+        var issue = (ObjectNode) node.at("/companyIssues/0");
+        var receipts = "[공시 접수] 20261112000001 · 2026-11-12 · 데이터 연계 보고서";
+        var changes = "접수번호 · ADDED · 데이터 연계\n이전 발췌: (해당 절의 인용 없음)\n현재 발췌: 전산망 점검";
+        var originals = input();
+        var metadata = new GuideGenerationInput.CompanyReport(receipts, changes);
+        assertThat(GuideIssueEvidence.matches(GuideAiResultParser.parse(node.toString()).companyIssues().getFirst(), metadata))
+                .isFalse();
+        var selected = new GuideGenerationInput.CompanyReport(receipts + "\n[보고서 발췌] 20261112000001 · 사업 · 활동 · 데이터 연계 확대", changes);
+        assertThat(GuideIssueEvidence.matches(GuideAiResultParser.parse(node.toString()).companyIssues().getFirst(), selected))
+                .isTrue();
+        issue.putArray("companyCitationIds").add("C1_CHANGE_SUMMARY");
+        assertThat(GuideIssueEvidence.matches(GuideAiResultParser.parse(node.toString()).companyIssues().getFirst(), selected))
+                .isFalse();
+        var changeOnly = new GuideGenerationInput.CompanyReport(receipts, changes.replace("전산망 점검", "데이터 연계 확대"));
+        var request = new GuideGenerationInput(originals.applicationId(), originals.targetRole(), originals.userDocument(),
+                changeOnly, originals.postingText());
+        GuideResultValidator.validate(GuideAiResultParser.parse(node.toString()), request, 3);
+    }
+
+    @Test
+    void missingQuoteMarkerCannotBeAnIssue() throws IOException {
+        var node = (ObjectNode) json.readTree(validJson());
+        ((ObjectNode) node.at("/companyIssues/0")).put("sourcePhrase", "해당 절의 인용 없음");
+        var report = new GuideGenerationInput.CompanyReport(
+                "[보고서 발췌] 20261112000001 · 사업 · 활동 · (해당 절의 인용 없음)", null);
+        assertThat(GuideIssueEvidence.matches(GuideAiResultParser.parse(node.toString()).companyIssues().getFirst(),
+                report)).isFalse();
+    }
+
+    @Test
+    void roleOnlyPracticeNeedsAnExplanationAndCannotKeepStaleIssueLinks() throws IOException {
+        var node = (ObjectNode) json.readTree(validJson());
+        node.putArray("companyIssues");
+        experience(node).putArray("companyIssueIds");
+        question(node).put("companyIssueRef", "").put("question", "외부 결제 승인 후 저장이 실패하면 무엇을 확인할까요?");
+        var advice = suggestion(node).put("companyIssueRef", "").put("reason", "재시도 시 중복 차단 원리를 설명합니다.");
+        node.putArray("warnings").add("직무와 연결 가능한 회사 근거가 없습니다.");
+        GuideResultValidator.validate(GuideAiResultParser.parse(node.toString()), input(), 3);
+        advice.put("companyIssueRef", "I1");
+        assertThatThrownBy(() -> GuideResultValidator.validate(GuideAiResultParser.parse(node.toString()), input(), 3))
+                .isInstanceOf(GuideGenerationException.class);
+        advice.put("companyIssueRef", "");
+        node.putArray("warnings");
+        assertThatThrownBy(() -> GuideResultValidator.validate(GuideAiResultParser.parse(node.toString()), input(), 3))
+                .isInstanceOf(GuideGenerationException.class);
+    }
+
+    @Test
     void rejectsCitationOutsideSelectedPageEvenIfItExistsInPdf() throws IOException {
         var input = input();
         var selected = new GuideGenerationInput.UserDocument(17L, "fixture.pdf", "unused", 2, "F1");
@@ -61,7 +111,28 @@ class GuideResultValidatorTests {
                 modified("missing posting citation", valid, node -> experience(node).putArray("postingCitationIds")),
                 modified("unknown question experience", valid, node -> question(node).put("experienceRef", "E999")),
                 modified("wrong answer source type", valid, node -> question(node).putArray("answerCitationIds").add("C1_SUMMARY")),
+                modified("invented issue phrase", valid, node -> ((ObjectNode) node.at("/companyIssues/0")).put("sourcePhrase", "공시에 없는 사례")),
+                modified("phrase outside cited summary", valid, node -> {
+                    var issue = (ObjectNode) node.at("/companyIssues/0");
+                    issue.putArray("companyCitationIds").add("C1_SUMMARY");
+                    issue.put("sourcePhrase", "테스트 자동화");
+                    question(node).put("question", "테스트 자동화를 어떻게 할까요?");
+                }),
+                modified("question without issue", valid, node -> question(node).put("companyIssueRef", "")),
+                modified("question on an unlinked issue", valid, node -> experience(node).putArray("companyIssueIds")),
+                modified("generic question with correct ID", valid, node -> question(node).put("question", "가장 힘들었던 일은 무엇인가요?")),
+                modified("missing answer direction", valid, node -> question(node).put("answerGuide", " ")),
+                modified("writing on unknown issue", valid, node -> suggestion(node).put("companyIssueRef", "I2")),
+                modified("generic feedback with correct ID", valid, node -> suggestion(node).put("reason", "더 구체적으로 작성하세요.")),
+                modified("empty focus", valid, node -> suggestion(node).put("focus", "")),
+                modified("no next step", valid, node -> suggestion(node).put("nextStep", " ")),
                 modified("missing questions", valid, node -> node.putArray("interviewQuestions")),
+                modified("more than three questions", valid, node -> {
+                    for (int n = 2; n <= 4; n++) {
+                        node.withArray("interviewQuestions").add(question(node).deepCopy().put("id", "Q" + n)
+                                .put("question", "데이터 연계 단계 " + n + "에서 어떤 근거를 확인했나요?"));
+                    }
+                }),
                 modified("unknown writing experience", valid, node -> suggestion(node).put("experienceRef", "E77")),
                 modified("company evidence for a personal claim", valid,
                         node -> suggestion(node).put("documentCitationId", "C1_SUMMARY")),
@@ -104,7 +175,8 @@ class GuideResultValidatorTests {
     private static ObjectNode suggestion(ObjectNode node) {
         return node.withArray("writingSuggestions").addObject().put("kind", "COVER_LETTER")
                 .put("experienceRef", "E1").put("documentCitationId", "D1")
-                .put("suggestion", "결제 승인 재시도 로직을 구현했습니다.").put("reason", "공고의 API 연동과 연결합니다.");
+                .put("companyIssueRef", "I1").put("focus", "외부 승인 처리의 정합성").put("nextStep", "재시도 기록 확인")
+                .put("suggestion", "결제 승인 재시도 로직을 구현했습니다.").put("reason", "데이터 연계 단계의 중복을 막는 판단을 설명합니다.");
     }
 
     private static String validJson() throws IOException { return Files.readString(Path.of("docs/examples/guide-model-output.json")); }
