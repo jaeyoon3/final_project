@@ -67,6 +67,41 @@ class ResearchChangesTests {
     }
 
     @Test
+    void quotesAContiguousResearchPhraseInsteadOfJoiningUnrelatedWords() throws Exception {
+        var before = read(split("생산 소재", "포장재 개선을 위한 원단 인장 강도 시험"));
+        var after = read(split("생산 소재", "포장재 개선을 위한 Recycled Fiber 강도 시험"));
+        var change = DisclosureHighlights.compare(before, after).getFirst();
+        assertTrue(change.description().contains("Recycled Fiber"));
+        assertTrue(change.description().contains("원단 인장"));
+        assertFalse(change.description().contains("Recycled, Fiber"));
+    }
+
+    @Test
+    void comparesUnlistedResearchPhrasesWithoutAssigningAJob() throws Exception {
+        var before = read(split("식품 보존", "곡물 발효 온도 측정 및 보관 기간 검증"));
+        var after = read(split("식품 보존", "곡물 숙성 온도 측정 및 보관 기간 검증"));
+        var change = DisclosureHighlights.compare(before, after).getFirst();
+        assertEquals("식품 보존", change.topic());
+        assertTrue(change.description().contains("새 표현  숙성"));
+        assertTrue(change.description().contains("빠진 표현  발효"));
+        assertEquals(List.of("식품 보존", "연구개발"), change.tags());
+        var dated = read(split("식품 보존", "2025년 1분기 보관 기간 검증, 곡물 발효 온도 측정"));
+        assertTrue(DisclosureHighlights.compare(before, dated).isEmpty());
+    }
+
+    @Test
+    void comparesNontechnicalBulletsWhileIgnoringDatesAndReorderedWords() throws Exception {
+        String activity = "저온 발효 조건별 효모 생존율 측정";
+        var before = read(table(A, B, "2024.09 저온 발효 조건별 효모 생존율 측정"));
+        var after = read(table(A, B, "2025.03 조건별 효모 생존율 측정, 저온 발효"));
+        assertTrue(DisclosureHighlights.compare(before, after).isEmpty());
+        var change = DisclosureHighlights.compare(read(table(A, B)), read(table(A, B, activity))).getFirst();
+        assertEquals(activity, change.currentQuote());
+        assertEquals("ADDED", change.kind());
+        assertFalse(change.tags().contains("백엔드"));
+    }
+
+    @Test
     void formattingAloneOrAnUnrelatedHeadingDoesNotEstablishAChange() throws Exception {
         var before = read(split(HEADING, OLD));
         var inline = read("<P>(2) 클라우드/인프라 : 고성능 컴퓨팅 환경을 위한 GPUaaS 서비스  기술 개발.</P>");

@@ -67,6 +67,21 @@ public class DisclosureCalendarController {
         return calendar(companyId, year, false);
     }
 
+    boolean beforeSupportedYears(int year) {
+        return year < LocalDate.now(clock).getYear() - 2;
+    }
+
+    // A prior year's manual refresh may change comparison candidates even if this year's list is identical.
+    boolean hasNewerRawCalendar(long companyId, int year, OffsetDateTime checkedAt) {
+        synchronized (pending) {
+            return cache.entrySet().stream().anyMatch(entry -> {
+                var key = entry.getKey();
+                return key.companyId() == companyId && key.year() == year && !key.excludeEquity()
+                        && entry.getValue().value().checkedAt().isAfter(checkedAt);
+            });
+        }
+    }
+
     @PostMapping("/api/v1/companies/{companyId}/disclosures/calendar/check")
     @Operation(operationId = "checkDisclosureCalendar", summary = "기업별 연간 공시 목록 다시 확인",
             description = "한국 시간 기준 올해와 직전 두 해가 대상입니다. 24시간 조회 캐시와 별개로 모든 유형의 공시 목록을 "
@@ -92,7 +107,7 @@ public class DisclosureCalendarController {
 
     private Calendar load(long companyId, int year, boolean manual, boolean excludeEquity) {
         LocalDate today = LocalDate.now(clock);
-        if (companyId <= 0 || year > today.getYear() || year < today.getYear() - 2) {
+        if (companyId <= 0 || year > today.getYear() || beforeSupportedYears(year)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "기업과 조회 연도를 확인해 주세요.");
         }
         String key = environment.getProperty("OPENDART_API_KEY", "").strip();

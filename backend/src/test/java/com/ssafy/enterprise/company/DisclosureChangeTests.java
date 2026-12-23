@@ -52,6 +52,25 @@ class DisclosureChangeTests {
     }
 
     @Test
+    void comparesOnlyUniqueExplicitTotalsAndKeepsBothOriginalSentences() {
+        String first = "당사는 영상본부와 기획본부 등 총 5개의 사업본부와 7개의 종속회사를 운영하고 있습니다.";
+        String next = "당사는 영상본부 등 총 4개의 사업본부와 7개의 종속회사를 운영하고 있습니다.";
+        String patents = "현재 당사는 소프트웨어를 개발·운영 중이며, 총 6건의 특허 등록도 완료한 상태입니다.";
+        String newer = patents.replace("개발·운영", "개발· 운영").replace("6건", "7건");
+        String research = "6. 주요계약 및 연구개발활동";
+        var old = List.of(text(first).getFirst(), new EvidencePassage(research, patents));
+        var now = List.of(text(next).getFirst(), new EvidencePassage(research, newer));
+        assertEquals(List.of(new DisclosureChangeController.Change("사업본부", "5개 → 4개", first, next),
+                        new DisclosureChangeController.Change("특허 등록", "6건 → 7건", patents, newer)),
+                DisclosureChangeController.compare(old, now));
+        for (var other : List.of(next.replace("영상", "해외 영상"), next + " " + next, next.replace("7개", "9개")))
+            assertTrue(DisclosureChangeController.compare(old, text(other)).isEmpty());
+        for (var other : List.of(newer.replace("등록", "출원"), newer.replace("현재", "전년도에"),
+                newer.replace("완료한 상태입니다", "계획 중입니다")))
+            assertTrue(DisclosureChangeController.compare(old, List.of(new EvidencePassage(research, other))).isEmpty());
+    }
+
+    @Test
     void noDifferenceOrAmbiguousSentencesDoNotProduceAClaim() throws Exception {
         rows(half, quarter);
         var before = text("국내에서는 36개의 종속기업이 사업을 운영하고 있습니다.");
@@ -66,13 +85,21 @@ class DisclosureChangeTests {
     }
 
     @Test
-    void missingSecondFilingRequiresNoDownload() {
+    void oneFilingCanSupplyCurrentTopicsButNeverAChange() throws Exception {
         rows(quarter);
+        when(calendar.calendar(1, 2025)).thenReturn(new DisclosureCalendarController.Calendar(
+                2025, OffsetDateTime.now(), List.of()));
+        String quote = "기업 고객을 위한 클라우드 기반 데이터 분석 플랫폼을 개발하고 운영합니다.";
+        when(dart.earlierPassages(quarter.rceptNo())).thenReturn(
+                List.of(new EvidencePassage("1. 사업의 개요 · 본문", quote)));
         var result = api.changes(1, 2026);
         assertEquals("INSUFFICIENT", result.status());
         assertNull(result.previous());
         assertEquals(quarter, result.current());
-        verifyNoInteractions(dart);
+        assertTrue(result.highlights().isEmpty());
+        assertEquals(quote, result.interests().getFirst().quote());
+        verify(dart).earlierPassages(quarter.rceptNo());
+        verifyNoMoreInteractions(dart);
     }
 
     @Test

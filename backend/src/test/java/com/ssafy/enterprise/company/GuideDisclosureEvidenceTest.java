@@ -56,6 +56,16 @@ class GuideDisclosureEvidenceTest {
     }
 
     @Test
+    void includesTheVerifiedCurrentTopicWithoutInventingAComparisonForOneReport() {
+        calendar();
+        when(changes.changes(12, 2026)).thenReturn(new Changes("INSUFFICIENT", null, now,
+                List.of(), List.of(), null, null, List.of(interest)));
+        var result = resolver.resolve(12, List.of(now.rceptNo()));
+        assertThat(result.summary()).contains(now.rceptNo(), interest.quote()).doesNotContain(previous.rceptNo());
+        assertThat(result.changeSummary()).isNull();
+    }
+
+    @Test
     void doesNotLeakAnotherFilingsPassageWhenOnlyTheLatestIsSelected() {
         calendar();
         when(changes.changes(12, 2026)).thenReturn(new Changes("CHANGED", previous, now,

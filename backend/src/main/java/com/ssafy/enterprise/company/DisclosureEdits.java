@@ -2,7 +2,6 @@ package com.ssafy.enterprise.company;
 
 import com.ssafy.enterprise.company.DisclosureChangeController.Highlight;
 import java.text.Normalizer;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -35,11 +34,9 @@ final class DisclosureEdits {
         String category = section.substring(section.lastIndexOf(" · ") + 3);
         String subject = String.join(", ", diff);
         if (subject.length() > 110) return;
-        var tags = new ArrayList<>(List.of(category, "제품기획", "연구개발"));
-        if (category.contains("OLED") || category.contains("LED")) tags.add("디스플레이");
         String topic = category + (subject.length() > 40 ? " 연구개발 실적" : " · " + subject);
         out.add(new Highlight(topic, description(subject, added), section,
-                oldText, newText, List.copyOf(tags), added ? "ADDED" : "REMOVED"));
+                oldText, newText, List.of(category, "연구개발"), added ? "ADDED" : "REMOVED"));
     }
 
     private static List<String> items(String text) {
@@ -77,9 +74,7 @@ final class DisclosureEdits {
             if (anchors.size() != 1 || !ids.containsAll(models(anchors.getFirst()))) continue;
             // Formatting changes (e.g. a space inside an identifier) are not removals.
             if (without.stream().anyMatch(s -> normalized(s).contains(normalized(model)))) continue;
-            var tags = new ArrayList<>(List.of(model, "연구개발", "제품기획"));
-            if (model.startsWith("HBM") || quote.contains("메모리")) tags.add("반도체");
-            out.add(edit(section, model, quote, anchors.getFirst(), tags, added));
+            out.add(edit(section, model, quote, anchors.getFirst(), List.of(model), added));
         }
     }
 
@@ -113,7 +108,7 @@ final class DisclosureEdits {
             if (!context.endsWith("다.") || context.length() > 350) continue;
             String description = "같은 절에서 ‘" + topic.group() + "’ 관련 문장이 " + (added ? "추가됐습니다." : "빠졌습니다.");
             out.add(new Highlight(topic.group(), description, section, added ? context : quote, added ? quote : context,
-                    List.of(topic.group(), "사업기획"), added ? "ADDED" : "REMOVED"));
+                    List.of(topic.group()), added ? "ADDED" : "REMOVED"));
         }
     }
 

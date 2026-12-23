@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-/** Conservative, source-only comparisons. Tags are for role filtering, not claims about hiring. */
+/** Identify evidence in the filing. Never assign an applicant's role to a public excerpt. */
 final class DisclosureHighlights {
     private static final Pattern MODEL = Pattern.compile("\\b([A-Z]{2,}[0-9]{2,}[A-Z0-9-]*)\\s+(개발|양산|출시)$");
     private static final Pattern AGENT = Pattern.compile("(?i)Agentic\\s*AI|AI\\s*(?:Agent|에이전트)");
@@ -21,16 +21,61 @@ final class DisclosureHighlights {
 
     private DisclosureHighlights() {}
 
+    private static final Pattern CONTROL = Pattern.compile(
+            "(?:AI|인공지능)\\s*기반\\s*(?:불완전\\s*판매\\s*모니터링|이상\\s*거래\\s*탐지|자금\\s*세탁\\s*방지)(?:\\s*시스템)?(?:\\([A-Z0-9-]{2,12}\\))?");
+
+    // A consolidated report can discuss several subsidiaries under the same heading.
+    // Keep the named issuer block and the management topic aligned on both sides.
+    static List<Highlight> controlWording(List<EvidencePassage> previous, List<EvidencePassage> current) {
+        var before = riskPolicy(previous);
+        var after = riskPolicy(current);
+        if (before == null || after == null || !before.locator().equals(after.locator())
+                || CONTROL.matcher(before.text()).find()) return List.of();
+        var term = CONTROL.matcher(after.text());
+        if (!term.find() || !after.text().replace(" ", "").contains("내부통제")
+                || !after.text().contains("활용") || UNCERTAIN.matcher(after.text()).find()) return List.of();
+        String system = term.group();
+        if (term.find()) return List.of();
+        return List.of(new Highlight("내부통제", "리스크 관리 문구에 ‘" + system + "’ 활용이 언급됐습니다.",
+                after.locator(), before.text(), after.text(), List.of("내부통제", system)));
+    }
+
+    private static EvidencePassage riskPolicy(List<EvidencePassage> passages) {
+        String issuer = "";
+        EvidencePassage found = null;
+        for (var passage : passages) {
+            if (!passage.locator().endsWith(" · 본문")) continue;
+            var text = passage.text();
+            if (text.startsWith("■")) {
+                issuer = text.matches("■\\s*[^■]{1,40}(?:㈜|\\(주\\))") ? text.substring(1).strip() : "";
+                continue;
+            }
+            if (issuer.isEmpty()) continue;
+            for (String quote : sentences(List.of(text))) {
+                String words = quote.replace(" ", "");
+                if (!words.contains("리스크관리") || !words.contains("자산배분")) continue;
+                if (found != null) return null;
+                found = new EvidencePassage(passage.locator() + " · " + issuer, quote);
+            }
+        }
+        return found;
+    }
+
     static List<Highlight> compare(List<EvidencePassage> previous, List<EvidencePassage> current) {
         var after = sections(current);
         var results = new ArrayList<Highlight>();
         var edits = new ArrayList<Highlight>();
+        var counts = new ArrayList<Highlight>();
         for (var entry : sections(previous).entrySet()) {
             String section = entry.getKey();
             var before = entry.getValue();
             var next = after.get(section);
             if (next == null || before.equals(next)) continue;
-            if (section.contains(" · 연구 주제 · ") || section.contains(" · 연구 활동 · ")) {
+            if (section.contains(" · 상품 수 · ")) {
+                ServiceDisclosures.compare(section, before, next, counts);
+            } else if (section.contains(" · 서비스 · ")) {
+                ServiceDisclosures.compare(section, before, next, edits);
+            } else if (section.contains(" · 연구 주제 · ") || section.contains(" · 연구 활동 · ")) {
                 ResearchChanges.compare(section, before, next, edits);
             } else if (section.contains("연구개발")) {
                 product(section, before, next, results);
@@ -52,13 +97,15 @@ final class DisclosureHighlights {
                     || h.currentQuote().equals(edit.currentQuote()) && h.previousQuote().equals(edit.previousQuote())))
                 results.add(edit);
         }
-        return results.stream().limit(8).toList();
+        // A catalogue may contain dozens of changing subtotals before its first service description.
+        // Use counts as secondary evidence only when the report has no substantive wording changes.
+        return results.isEmpty() ? counts.stream().limit(3).toList() : results.stream().limit(8).toList();
     }
 
     private static Map<String, List<String>> sections(List<EvidencePassage> source) {
         var sections = new LinkedHashMap<String, List<String>>();
         for (var item : source) {
-            if (item.locator().contains(" · "))
+            if (item.locator().contains(" · ") && !item.locator().contains(" · 공통 "))
                 sections.computeIfAbsent(item.locator(), ignored -> new ArrayList<>()).add(item.text());
         }
         return sections;
@@ -74,8 +121,7 @@ final class DisclosureHighlights {
                 || UNCERTAIN.matcher(before + after).find()) return;
         String product = section.substring(section.lastIndexOf(" · ") + 3);
         String name = product + " " + from.group(1);
-        List<String> tags = product.contains("서버") && product.contains("SSD") ? List.of("서버", "SSD", "스토리지", "백엔드", "인프라")
-                : List.of(product, "연구개발", "생산관리", "품질");
+        List<String> tags = List.of(product, from.group(1), to.group(2));
         out.add(new Highlight(name, "개발 → " + to.group(2), section, before, after, tags));
     }
 
@@ -106,7 +152,7 @@ final class DisclosureHighlights {
                 && s.contains("스토리지 수요"));
         if (prior == null || latest == null || UNCERTAIN.matcher(latest).find()) return;
         out.add(new Highlight("클라우드 AI 에이전트", "같은 절에서 클라우드 기반 AI 에이전트의 스토리지 수요를 새로 언급했습니다.",
-                section, prior, latest, List.of("클라우드", "AI 에이전트", "스토리지", "백엔드", "인프라"), "ADDED"));
+                section, prior, latest, List.of("클라우드", "AI 에이전트", "스토리지"), "ADDED"));
     }
 
     private static void production(String section, List<String> before, List<String> after, List<Highlight> out) {
@@ -120,8 +166,6 @@ final class DisclosureHighlights {
         var began = Pattern.compile("(?<![0-9])" + Pattern.quote(start));
         String latest = only(after, s -> began.matcher(s).find());
         if (latest == null || UNCERTAIN.matcher(latest).find()) return;
-        var tags = new ArrayList<>(List.of("반도체", "공정", "생산관리", "품질"));
-        if (product.contains("모바일")) tags.add("모바일");
-        out.add(new Highlight(product, "양산 예정 → 양산 시작", section, prior, latest, List.copyOf(tags)));
+        out.add(new Highlight(product, "양산 예정 → 양산 시작", section, prior, latest, List.of(product, "양산")));
     }
 }
