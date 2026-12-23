@@ -1,22 +1,28 @@
-# 50. 백엔드 API 53개와 화면 연결 현황
+# 50. 백엔드 API 57개와 화면 연결 현황
+
+**v0.32 후속 확인**　[AI 변화 감지와 공시 분석](68-ai-disclosures.md)에서 공개 GET 두 개와 로그인 POST 두 개를 Vue에 연결했다. 각 요청은 기존 공시 비교나 개인 가이드 생성과 구분한다.
+
+**v0.30 후속 확인**　[일별 저장과 비교 API](66-disclosure-archive.md) · 시장 집계와 과거 날짜 목록은 011을 우선 조회한다. 기업별 연간 확인과 정기 원문 갱신은 별도다. `/disclosures/changes`는 010 결과에 기준 보고서와 대조를 마친 `checkedAgainst` 목록을 함께 제공한다.
+
+**v0.26**　[정기보고서 비교와 업종별 근거](62-report-periods.md)에서 기존 `GET /disclosures/changes`의 기간 선택과 근거 추출을 개선했다. 새 경로는 추가하지 않았다.
 
 2026년 12월 22일 · TEAM-JJ 소스 기준 · [마이페이지 내 문서](55-my-documents.md) · [공시 수집 주기 제안](51-batch.md)
 
-**백엔드 API 53개 중 36개가 화면에 연결된다.** Vue에서 33개를 요청하고, 서버가 제공한 원문 주소로 1개를 연다. 별도 비밀번호 재설정 페이지가 2개를 더 사용한다. 나머지 17개는 현재 화면에서 호출하는 곳을 찾지 못했다.
+**백엔드 API 57개 중 42개가 화면에 연결된다.** Vue에서 39개를 요청하고, 서버가 제공한 원문 주소로 1개를 연다. 별도 비밀번호 재설정 페이지가 2개를 더 사용한다. 나머지 15개는 현재 화면에서 호출하는 곳을 찾지 못했다.
 
 | 영역 | 서버 | Vue 요청 | 원문 링크 | 별도 HTML | 화면 미연결 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| A 기업·공시 | 23 | 10 | 1 | 0 | 12 |
+| A 기업·공시 | 27 | 14 | 1 | 0 | 12 |
 | B 회원·인증·문서 | 21 | 17 | 0 | 2 | 2 |
-| C 지원 건 | 5 | 4 | 0 | 0 | 1 |
-| D 개인 가이드 | 4 | 2 | 0 | 0 | 2 |
-| 합계 | **53** | **33** | **1** | **2** | **17** |
+| C 지원 건 | 5 | 5 | 0 | 0 | 0 |
+| D 개인 가이드 | 4 | 3 | 0 | 0 | 1 |
+| 합계 | **57** | **39** | **1** | **2** | **15** |
 
 ## 실제 사용 범위
 
 - 기업 검색 → 기업 상세 → 연간 공시·변화 비교 → 공시 해석이 연결된다. 시장 전체 JOB초는 날짜 집계와 목록을 따로 읽는다. 일반 공시 제목은 DART에 직접 연결되며 저장 원문 링크는 서버가 해당 주소를 제공한 경우만 사용한다.
 - 이메일 회원가입, JWT 로그인·연장·로그아웃, 회원 정보 변경과 본인 PDF 업로드·재사용이 연결된다. [Google 로그인](53-google.md)은 웹 클라이언트 설정이 필요하다. 실제 신규 가입과 로그인은 로컬에서, 기존 회원 연결과 재로그인은 자동화 시험으로 확인했다. 비밀번호 재설정은 [별도 페이지](../backend/src/main/resources/static/reset-password.html)와 메일 환경이 필요하다.
-- [마이페이지](../frontend/src/MyPage.vue)의 [내 문서](../frontend/src/MyDocuments.vue)는 [지원 준비](../frontend/src/ApplicationFiles.vue)와 목록 조회·업로드·원본 조회 API 3개를 공유한다. [문서 요청 코드](../frontend/src/applicationLibrary.js)에 이름 변경과 삭제 요청 2개가 추가됐다. 미리보기와 다운로드는 같은 원본 조회 API를 쓰고 파일명 검색은 받은 목록에서 처리한다.
+- [마이페이지](../frontend/src/pages/MyPage.vue)의 [내 문서](../frontend/src/components/documents/MyDocuments.vue)는 [지원 준비](../frontend/src/components/application/ApplicationFiles.vue)와 목록 조회·업로드·원본 조회 API 3개를 공유한다. [문서 요청 코드](../frontend/src/api/applicationLibrary.js)에 이름 변경과 삭제 요청 2개가 추가됐다. 미리보기와 다운로드는 같은 원본 조회 API를 쓰고 파일명 검색은 받은 목록에서 처리한다.
 - 지원 건에 공고와 문서, 선택 공시를 저장하고 그 버전으로 가이드를 생성한다. 재분석은 같은 API에 재생성 의사를 전달한다. 이전 가이드 열람은 저장 결과를 읽는다. AI 생성은 서버 프로필과 GMS 설정에 의존한다.
 - [관심 기업](49-favorites-login.md)은 로그인 후에도 같은 브라우저에 회원별로 저장한다. 필터에 쓸 공시는 서버에서 받지만 관심 목록 자체는 서버에 동기화되지 않는다. 테마 설정과 PDF 원본을 화면에 그리는 작업은 브라우저에서 처리한다. 개발용 공시 복구 파일과 정적 데모의 연습용 데이터는 백엔드 연동 실적에서 제외했다.
 
@@ -24,14 +30,14 @@
 
 1. **관심 기업 동기화**가 필요하면 회원과 기업 ID 쌍을 고유하게 저장하고 본인 목록 조회·등록·해제 API를 추가한다. 현재 이 기능을 제공하는 API는 없다. 여러 기기에서 같은 목록을 보고 수집할 기업의 우선순위를 정할 수 있다.
 2. **기업 상세에서 지원 판단에 쓸 정보**를 먼저 연결한다. 기업 개요와 재무 추이, 분석 버전과 근거 날짜가 후보다. 비밀번호 분실 경로는 메일 환경을 확인한 뒤 로그인 창에서 연결한다.
-3. **탈퇴·지원 삭제·가이드 삭제**는 연관 데이터 보존 범위와 확인 절차를 정한 뒤 연결한다. 기존 커서 검색과 중복되는 페이지 검색, 직접 JSON 생성 등 대체 경로를 호출률 때문에 추가하지 않는다.
+3. **회원 탈퇴**는 연관 데이터 보존 범위와 확인 절차를 정한 뒤 연결한다. 기존 커서 검색과 중복되는 페이지 검색, 직접 JSON 생성 등 대체 경로를 호출률 때문에 추가하지 않는다.
 4. 배포 전 비용이 드는 기업 선택·분석 요청의 권한과 호출 예산을 점검한다. [JWT 적용 경로](../backend/src/main/java/com/ssafy/enterprise/auth/SecurityConfig.java)와 해당 서비스의 실행 조건을 함께 확인하고, 자동 수집에서 AI 생성 요청을 제외한다.
 
 ## 대조 방법과 한계
 
-이번 점검에서는 `backend/src/main/java`의 Spring 컨트롤러에서 클래스 경로와 메서드 경로를 합쳐 HTTP 메서드와 경로 53쌍을 추출하고 아래 표와 대조했다. 같은 경로의 GET과 POST는 따로 세고, 여러 화면에서 같은 요청을 사용하면 한 번만 센다. Vue 버튼·화면 진입·링크·별도 HTML에서 호출하는 곳이 없으면 미연결로 분류했다.
+이번 점검에서는 `backend/src/main/java`의 Spring 컨트롤러에서 클래스 경로와 메서드 경로를 합쳐 HTTP 메서드와 경로 57쌍을 추출하고 아래 표와 대조했다. 같은 경로의 GET과 POST는 따로 세고, 여러 화면에서 같은 요청을 사용하면 한 번만 센다. Vue 버튼·화면 진입·링크·별도 HTML에서 호출하는 곳이 없으면 미연결로 분류했다.
 
-[이전 점검 버전](https://github.com/jaeyoon3/final_project/tree/909ccdd7c9320b9b90661077bdfa496b4d9422e9)에서는 로컬 Spring 서버의 `team-dev,guide-api` 환경에서 `/v3/api-docs`로 51개를 확인했고 Vue 요청은 31개였다. 이번에 `/api/documents/{documentId}`에 `PATCH`와 `DELETE`가 추가됐다. 변경 후 로컬 통합 서버에서 `/v3/api-docs`를 다시 조회해 총 53쌍과 두 신규 메서드를 확인했다. 기존 항목의 GitHub 링크는 이전 점검 버전을 가리킨다.
+[이전 점검 버전](https://github.com/jaeyoon3/final_project/tree/909ccdd7c9320b9b90661077bdfa496b4d9422e9)에서는 로컬 Spring 서버의 `team-dev,guide-api` 환경에서 `/v3/api-docs`로 51개를 확인했고 Vue 요청은 31개였다. 이후 `/api/documents/{documentId}`에 `PATCH`와 `DELETE`가 추가됐다. 변경 후 로컬 통합 서버에서 `/v3/api-docs`를 다시 조회해 총 53쌍과 두 신규 메서드를 확인했다. v0.32의 57쌍은 이 53쌍에 공시 감지·분석 4쌍을 추가한 소스 대조 결과다. 기존 항목의 GitHub 링크는 이전 점검 버전을 가리킨다.
 
 **연결 여부는 코드에서 확인한 결과다.** 모든 API에 요청을 보내 성공률을 측정한 결과로 해석하지 않는다. 삭제, 유료 생성, 메일 전송은 집계를 위해 실행하지 않았다. 프로필이나 배포 설정이 다르면 노출되는 경로가 달라질 수 있다.
 
@@ -47,6 +53,10 @@
 | `GET /api/v1/companies/{companyId}/disclosures/changes` | Vue | 최근 정기보고서 간 수치·추가·누락·변경을 코드로 비교한다. [Changes.vue](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/Changes.vue) | [DisclosureChangeController.changes](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/company/DisclosureChangeController.java#L61) |
 | `GET /api/v1/companies/{companyId}/disclosures/changes/interpret` | Vue | 선택한 보고서 쌍의 공통 해석을 읽는다. 저장본이 없으면 204다. [interpretation.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/interpretation.js) | [DisclosureInterpretationController.read](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/company/DisclosureInterpretationController.java#L68) |
 | `POST /api/v1/companies/{companyId}/disclosures/changes/interpret` | Vue | 로그인 후 AI 공시 해석 요청. 새 해석이 필요할 때만 GMS를 호출한다. [account.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/account.js) | [DisclosureInterpretationController.interpret](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/company/DisclosureInterpretationController.java#L56) |
+| `GET /api/v1/companies/{companyId}/disclosures/changes/deep` | Vue | 직전·기준 보고서의 기존 AI 감지 결과를 조회한다. [useInterpretation.js](../frontend/src/composables/useInterpretation.js) | [DeepComparisonController.read](../backend/src/main/java/com/ssafy/enterprise/company/DeepComparisonController.java) |
+| `POST /api/v1/companies/{companyId}/disclosures/changes/deep` | Vue | 로그인한 사용자가 추가 변화 감지를 요청한다. [account.js](../frontend/src/api/account.js) | [DeepComparisonController.detect](../backend/src/main/java/com/ssafy/enterprise/company/DeepComparisonController.java) |
+| `GET /api/v1/companies/{companyId}/disclosures/brief` | Vue | 사업 내용 또는 면접 준비 선택 후 공개 분석을 읽는다. [useDisclosureBrief.js](../frontend/src/composables/useDisclosureBrief.js) | [DisclosureBriefController.read](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureBriefController.java) |
+| `POST /api/v1/companies/{companyId}/disclosures/brief` | Vue | 로그인 후 선택한 연도와 주제로 공시 원문 분석을 요청한다. [account.js](../frontend/src/api/account.js) | [DisclosureBriefController.analyze](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureBriefController.java) |
 | `GET /api/v1/disclosures/activity` | Vue | 홈 합계와 전체 기업 JOB초에 쓸 365일을 최대 28일씩 조회한다. [Market.vue](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/Market.vue) | [MarketActivityController.activity](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/company/MarketActivityController.java#L66) |
 | `GET /api/v1/disclosures/day` | Vue | 기업 탐색에서 선택한 날짜의 공시를 10건씩 읽고 [다음 공시 3건만 미리 받는다](54-day-prefetch.md). [dayList.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/dayList.js) | [DisclosureDayController.day](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/company/DisclosureDayController.java#L59) |
 | `GET /api/v1/companies/{companyId}/disclosures/{sourceId}/original` | 원문 링크 | 유효한 originalUrl이 있으면 저장된 원문을 연다. 일반 공시 제목은 DART로 바로 이동한다. [filings.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/filings.js) | [CompanyDetailController.original](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/company/CompanyDetailController.java#L131) |
@@ -97,7 +107,7 @@
 | `GET /api/v1/applications` | Vue | 마이페이지·내 지원 가이드에서 목록을 조회한다. [MyApplications.vue](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/MyApplications.vue) | [ApplicationController.list](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/application/ApplicationController.java#L55) |
 | `GET /api/v1/applications/{id}` | Vue | 저장된 지원, 공고, 문서와 이전 가이드 회차를 복원한다. [applicationLibrary.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/applicationLibrary.js) | [ApplicationController.detail](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/application/ApplicationController.java#L61) |
 | `PATCH /api/v1/applications/{id}` | Vue | 수정 저장. 기존 버전을 확인한 뒤 수정한다. [applicationLibrary.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/applicationLibrary.js) | [ApplicationController.patch](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/application/ApplicationController.java#L69) |
-| `DELETE /api/v1/applications/{id}` | 미연결 | 지원 건과 연결 가이드 삭제. 원본 PDF는 유지한다. 삭제 화면이 없다. | [ApplicationController.delete](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/application/ApplicationController.java#L82) |
+| `DELETE /api/v1/applications/{id}` | Vue | [지원 건 삭제](59-guide-library.md) 확인 후 연결된 분석까지 지우고 PDF는 유지한다. | [ApplicationController.delete](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/application/ApplicationController.java#L82) |
 
 ## D · 개인 가이드
 
@@ -106,4 +116,4 @@
 | `POST /api/v1/applications/{id}/guides/from-saved` | Vue · AI | 저장한 입력과 선택 문서로 생성한다. 명시적 재분석에는 forceRegenerate를 보낸다. [applicationLibrary.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/applicationLibrary.js) | [ApplicationGuideController.create](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/application/ApplicationGuideController.java#L59) |
 | `POST /api/v1/applications/{application_id}/guides` | 미연결 | 직접 입력 JSON으로 생성하는 별도 경로다. Vue는 저장한 지원 건으로 생성한다. | [GuideController.create](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/guide/api/GuideController.java#L46) |
 | `GET /api/v1/guides/{guide_id}` | Vue | 회차별 결과와 당시 공고를 읽는다. GMS를 호출하지 않는다. [savedGuide.js](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/frontend/src/savedGuide.js) | [GuideQueryController.get](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/guide/api/GuideQueryController.java#L33) |
-| `DELETE /api/v1/guides/{id}` | 미연결 | 개별 가이드 삭제. 화면은 조회와 재분석을 제공한다. | [ApplicationController.deleteGuide](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/application/ApplicationController.java#L87) |
+| `DELETE /api/v1/guides/{id}` | Vue | [이 분석 삭제](59-guide-library.md)로 선택한 회차만 지운다. | [ApplicationController.deleteGuide](https://github.com/jaeyoon3/final_project/blob/909ccdd7c9320b9b90661077bdfa496b4d9422e9/backend/src/main/java/com/ssafy/enterprise/application/ApplicationController.java#L87) |

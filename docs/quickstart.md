@@ -119,9 +119,17 @@ try {
 | 전체 시장 공시 | 서버 환경에 `OPENDART_API_KEY`를 지정하고 재시작한다. `GET /api/v1/disclosures/activity?days=7`로 최근 7일을 조회한다. `days`는 최대 28이고 `end=YYYY-MM-DD`로 최근 365일 안에서 종료일을 바꾼다. `GET /api/v1/disclosures/day?date=YYYY-MM-DD&page=1`로 하루 목록을 연다. 최근 28일의 미리보기는 `GET /api/v1/disclosures/market?excludeEquity=true`로 조회한다. 법인 목록 적재는 필요 없다. |
 | 기업별 공시 | 별도 DB에 법인 목록을 적재한다. `GET /api/v1/companies/{id}/disclosures/calendar?year=YYYY&excludeEquity=true`에서 한국 기준 올해 또는 직전 두 해를 선택한다. 저장된 상세 공시와 외부 달력은 서로 다른 자료다. |
 | 공시 해석 | [009 테이블](../backend/db/009-disclosure-interpretations.sql)과 백엔드 GMS 설정이 필요하다. [공개 조회와 로그인 생성](shared-interpretation.md)은 같은 접수번호·근거의 결과를 재사용한다. |
+| AI 변화 감지 | [012 테이블](../backend/db/012-disclosure-deep-comparisons.sql)과 두 정기보고서의 원문이 필요하다. `GET /api/v1/companies/{id}/disclosures/changes/deep`에 `year`와 기본 비교의 `previousRceptNo`·`currentRceptNo`를 보낸다. |
+| AI 공시 분석 | [013 테이블](../backend/db/013-disclosure-briefs.sql)이 필요하다. `GET /api/v1/companies/{id}/disclosures/brief?year=YYYY&focus=BUSINESS`로 사업 내용을 조회한다. 면접 준비는 `INTERVIEW`를 사용한다. 정기보고서가 없어도 주요 공시가 있으면 확인할 수 있다. |
 | 기업 비교·분석 | 실제 법인의 `POST /api/v1/companies/{id}/select`는 공시를 수집·비교한다. 기업 분석 모델은 `AI_MODEL`, 인증은 `GMS_API_KEY` 또는 `AI_API_KEY`를 사용한다. 금융위 개황 연동에는 `FSC_API_KEY`가 별도로 필요하다. |
 | Google 로그인 | 서버에 `GOOGLE_CLIENT_ID`를 설정하고 Google 웹 클라이언트에 프론트 출처를 등록한다. 기존 회원은 마이페이지의 **Google 계정 연결**에서 본인을 확인한다. 신규 회원은 [Google 인증 후 가입 확인](53-google.md)을 선택한다. |
 | 개인 가이드 | 팀 DB에서는 `team-dev,guide-api`를 함께 사용한다. `guide-api`가 `gms`와 `mysql`을 활성화한다. 분석 요청 시 선택한 PDF 원본과 지원 정보가 외부 서비스에 전달되고 비용이 발생할 수 있다. |
+
+### 공개 공시 분석 확인하기
+
+1. 실기업의 연간 공시 조회를 먼저 확인한다. 서버에서 `OPENDART_API_KEY`와 `GMS_API_KEY`를 설정하고 `AI_MODEL`을 확인한다. 키와 개인 PDF를 공시 분석 요청에 넣지 않는다.
+2. [AI 감지와 공시 분석](68-ai-disclosures.md)의 GET은 누구나 조회할 수 있다. 저장 결과가 없으면 204다. 공시 분석 대상이 없으면 `NO_SOURCE`를 반환한다. 이 과정에서 GMS를 사용하지 않는다.
+3. 새 결과가 필요할 때만 로그인해 **AI로 변화 감지**를 누르거나 **AI로 공시 분석**에서 주제를 선택해 **분석 실행**을 누른다. 같은 경로의 POST가 원문과 기존 결과를 확인하며 새로 분석할 때 비용이 발생한다. 검토 결과가 0건이어도 완료한 결과는 다음 조회에서 재사용한다.
 
 ### 실기업의 참고 공시를 여러 건 저장하기
 
@@ -214,6 +222,8 @@ macOS·Linux에서 JDK 21, Python 3.9 이상, `mysql`과 `mysqld`가 PATH에 있
 | 기업 달력 422·503·502 | 422는 법인 고유번호 누락, 503은 키 설정, 502는 외부 조회 실패를 확인한다. 실패와 정상 응답의 빈 목록을 구분한다. |
 | 가이드 생성 경로가 안 보임 | 기본 `teamStart`에서는 저장본을 조회할 수 있다. 5절처럼 `team-dev,guide-api`로 실행한 서버의 Swagger에서 생성 경로를 확인한다. |
 
-첫 실행은 [TeamDatabase](../backend/dev/team/TeamDatabase.java)가 `db/001`~`009` 순서의 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, [db/c-application-context.sql](../backend/db/c-application-context.sql), `dev/team/sample.sql`을 적용한다. 재실행할 때 `team_dev_migrations`의 완료 기록과 체크섬을 확인하므로 기존 데이터는 유지된다. 이 DB에 `db/schema.sql`을 별도로 실행하지 않는다.
+첫 실행은 [TeamDatabase](../backend/dev/team/TeamDatabase.java)가 `db/001`~`013` 순서의 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, [db/c-application-context.sql](../backend/db/c-application-context.sql), `dev/team/sample.sql`을 적용한다. 재실행할 때 `team_dev_migrations`의 완료 기록과 체크섬을 확인하므로 기존 데이터는 유지된다. 이 DB에 `db/schema.sql`을 별도로 실행하지 않는다.
+
+직접 관리하는 공시 DB에서는 이미 적용한 번호를 확인한 뒤 누락된 SQL만 번호순으로 실행한다. [010 자동 비교](../backend/db/010-disclosure-changes.sql) → [011 일별 목록](../backend/db/011-disclosure-days.sql) → [012 AI 감지](../backend/db/012-disclosure-deep-comparisons.sql) → [013 공시 분석](../backend/db/013-disclosure-briefs.sql) 순서다. [현재 ERD](63-erd.md)에서 업무 테이블 24개와 각 키를 확인할 수 있다.
 
 팀 실행기와 별도로 관리하는 기존 DB는 `c-application-revisions.sql` 적용을 확인한 뒤 `application_preparation_context`가 없으면 `c-application-context.sql`을 한 번 적용한다. 이전 지원 건에 참고 자료 행이 없으면 빈 목록으로 복원한다. 암호·키·토큰·PDF와 로컬 설정 파일은 저장소나 화면 캡처에 넣지 않는다.
