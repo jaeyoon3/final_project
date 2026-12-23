@@ -14,7 +14,7 @@
 
 ## 로컬 실행
 
-팀 브랜치는 Java 21, Spring Boot 4.2.0, Gradle Wrapper 9.9.3, MyBatis와 MySQL을 사용한다. 프로젝트 전용 DB 스크립트는 macOS/Linux, Python 3, PATH에서 실행 가능한 MySQL 9.7 `mysqld`·`mysql`을 전제로 한다. 명령은 저장소 루트에서 시작한다.
+팀 브랜치는 Java 21, Spring Boot 4.2.0, Spring Batch 6.1.0, Gradle Wrapper 9.9.3, MyBatis와 MySQL을 사용한다. 프로젝트 전용 DB 스크립트는 macOS/Linux, Python 3, PATH에서 실행 가능한 MySQL 9.7 `mysqld`·`mysql`을 전제로 한다. 명령은 저장소 루트에서 시작한다.
 
 MySQL JDBC 드라이버는 팀 스타터처럼 Spring Boot가 버전을 관리한다. Boot 4.2.0으로 만든 실행 JAR에는 Connector/J 26.10.0이 포함되며, MySQL 9.7.4에서 기업 데이터 시나리오 6종을 검증했다.
 
@@ -28,7 +28,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 (umask 077 && cp -n .env.example .env.local)
 ```
 
-DB 스크립트가 이 체크아웃의 `backend/.local/` 아래에 전용 데이터와 접속 정보를 만들고 001–008 마이그레이션을 적용한다. 008은 저장된 성공 비교본을 사용해 기존 공시의 가이드용 요약 두 열을 채운다. 기본 DB는 `127.0.0.1:33317/career_dev`다. 같은 컴퓨터에 다른 체크아웃의 전용 DB가 이미 이 포트를 사용 중이면 실행 중인 DB를 확인한다.
+DB 스크립트가 이 체크아웃의 `backend/.local/` 아래에 전용 데이터와 접속 정보를 만들고 001–015 마이그레이션을 적용한다. 008은 저장된 성공 비교본을 사용해 기존 공시의 가이드용 요약 두 열을 채운다. 기본 DB는 `127.0.0.1:33317/career_dev`다. 같은 컴퓨터에 다른 체크아웃의 전용 DB가 이미 이 포트를 사용 중이면 실행 중인 DB를 확인한다.
 
 | backend/.env.local 설정 | 필요한 작업 |
 |---|---|
@@ -82,7 +82,15 @@ Vue 기업 상세에서는 `GET /{id}/disclosures/changes?year=2026`을 사용�
 
 지원자가 공시를 골랐다면 가이드 생성 시 기업의 접수 목록과 대조한다. 두 접수번호가 모두 선택·검증된 비교만 변화 근거로 전달한다. 기업 선택의 요약 이력은 007, 사용자가 요청한 공통 AI 해석은 009, 자동 비교는 010에 각각 보관한다.
 
-[현행 TEAM-JJ ERD](erd-team-jj.svg) · [자동 비교 상세 ERD](erd-disclosure-changes.svg) · [저장 구조와 검증](../../../docs/63-erd.md)
+### 정기 수집 · 2026년 12월 23일
+
+- **실행 준비**　OpenDART 키와 MySQL을 설정하고 [014 Spring Batch 이력](../../db/014-disclosure-batch.sql)과 [015 기업 대기열](../../db/015-disclosure-company-queue.sql)을 적용한다. 기본값은 비활성이다. 수집 담당 서버를 시작할 때 `--disclosure.batch.enabled=true`를 전달한다. 과거 일별 목록을 한 번 채우는 `--disclosure.backfill.enabled=true`와 동시에 켜면 기동할 수 없다.
+- **일정**　한국 시간 매일 01시에 전날 목록을 저장한다. 일요일 02시에 직전 9일을 대조하고 02시 30분부터 20분 간격으로 기업 6개 그룹을 처리한다. 04시 30분에는 미완료 작업을 확인한다. 서버 기동 후에는 누락 구간을 확인한다.
+- **저장 범위**　시장 전체 접수일의 완료 여부는 011, 작업과 단계별 이력은 014, 새 정기보고서와 본문 정정의 처리 상태는 015에서 확인한다. 기존 010의 검증된 자동 비교 결과를 공유한다. 배치에는 개인 문서를 전달하지 않으며 GMS도 호출하지 않는다.
+
+[수집 일정과 수동 갱신 범위](../../../docs/51-batch.md) · [실행과 장애 복구](../../../docs/70-disclosure-batch.md) · [배치 ERD](erd-disclosure-batch.svg)
+
+[013까지의 업무 ERD](erd-team-jj.svg) · [자동 비교 상세 ERD](erd-disclosure-changes.svg) · [저장 구조와 검증](../../../docs/63-erd.md)
 
 이전 설계 자료는 [당시 팀 공통 ERD](erd-team.svg)와 [당시 기업 데이터 ERD](erd-company.svg)에 보존했다.
 

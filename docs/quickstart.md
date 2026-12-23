@@ -209,6 +209,7 @@ macOS·Linux에서 JDK 21, Python 3.9 이상, `mysql`과 `mysqld`가 PATH에 있
 |---|---|
 | Gradle 실행 실패 | 현재 폴더가 `backend`인지, `JAVA_HOME`이 JDK 21인지 확인한다. macOS·Linux에서 실행 권한 오류가 나면 `sh ./gradlew --console=plain teamStart`로 실행한다. |
 | DB 연결 오류·1045·1044 | MySQL 서비스와 `TEAM_DB_PORT`를 확인한다. 1045는 계정·암호·TCP 허용 여부, 1044는 `career_team_dev` 권한을 점검한다. |
+| Workbench에서 서비스의 스키마가 보이지 않음 | `SELECT @@port, DATABASE();`로 접속 포트와 선택한 스키마를 확인한다. `teamStart` 기본값은 3306과 `career_team_dev`다. 별도 시연 환경은 동적으로 정한 포트와 `application_preview`를 사용한다. 실행 중인 백엔드의 접속 대상과 일치하도록 새 연결을 열고 Schemas를 새로 고친다. |
 | 기존 객체·초기화 기록·체크섬 오류 | 기존 DB나 마이그레이션 이력을 지우지 않는다. 다른 용도로 만든 DB라면 별도 로컬 MySQL 인스턴스와 `TEAM_DB_PORT`를 사용한다. 적용한 SQL이 바뀌었다면 팀과 버전을 먼저 대조한다. |
 | HTTP 포트 충돌·Swagger 연결 실패 | 빈 `TEAM_HTTP_PORT`를 지정한다. 검증 직후 종료됐다면 `TEAM_SMOKE_ONLY`를 해제하고 재실행한다. |
 | 로그인 401·연장 실패 | 만료되거나 폐기된 토큰은 다시 로그인해야 한다. `teamStart`는 고정 서명 키를 설정하지 않으면 재시작 시 임시 키가 바뀐다. 비밀번호 변경 후에는 모든 기기에서 다시 로그인한다. |
@@ -222,8 +223,10 @@ macOS·Linux에서 JDK 21, Python 3.9 이상, `mysql`과 `mysqld`가 PATH에 있
 | 기업 달력 422·503·502 | 422는 법인 고유번호 누락, 503은 키 설정, 502는 외부 조회 실패를 확인한다. 실패와 정상 응답의 빈 목록을 구분한다. |
 | 가이드 생성 경로가 안 보임 | 기본 `teamStart`에서는 저장본을 조회할 수 있다. 5절처럼 `team-dev,guide-api`로 실행한 서버의 Swagger에서 생성 경로를 확인한다. |
 
-첫 실행은 [TeamDatabase](../backend/dev/team/TeamDatabase.java)가 `db/001`~`013` 순서의 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, [db/c-application-context.sql](../backend/db/c-application-context.sql), `dev/team/sample.sql`을 적용한다. 재실행할 때 `team_dev_migrations`의 완료 기록과 체크섬을 확인하므로 기존 데이터는 유지된다. 이 DB에 `db/schema.sql`을 별도로 실행하지 않는다.
+첫 실행은 [TeamDatabase](../backend/dev/team/TeamDatabase.java)가 `db/001`~`015` 순서의 SQL, `dev/integration-auth-guide.sql`, `db/b-google-identity.sql`, `db/c-application-revisions.sql`, [db/c-application-context.sql](../backend/db/c-application-context.sql), `dev/team/sample.sql`을 적용한다. 재실행할 때 `team_dev_migrations`의 완료 기록과 체크섬을 확인하므로 기존 데이터는 유지된다. 이 DB에 `db/schema.sql`을 별도로 실행하지 않는다.
 
-직접 관리하는 공시 DB에서는 이미 적용한 번호를 확인한 뒤 누락된 SQL만 번호순으로 실행한다. [010 자동 비교](../backend/db/010-disclosure-changes.sql) → [011 일별 목록](../backend/db/011-disclosure-days.sql) → [012 AI 감지](../backend/db/012-disclosure-deep-comparisons.sql) → [013 공시 분석](../backend/db/013-disclosure-briefs.sql) 순서다. [현재 ERD](63-erd.md)에서 업무 테이블 24개와 각 키를 확인할 수 있다.
+직접 관리하는 공시 DB에서는 이미 적용한 번호를 확인한 뒤 누락된 SQL만 번호순으로 실행한다. [010 자동 비교](../backend/db/010-disclosure-changes.sql) → [011 일별 목록](../backend/db/011-disclosure-days.sql) → [012 AI 감지](../backend/db/012-disclosure-deep-comparisons.sql) → [013 공시 분석](../backend/db/013-disclosure-briefs.sql) → [014 실행 이력](../backend/db/014-disclosure-batch.sql) → [015 기업 대기열](../backend/db/015-disclosure-company-queue.sql) 순서다. [현재 ERD](63-erd.md)에서 관리표 제외 테이블 34개와 외래 키 33개를 확인할 수 있다.
+
+정기 수집은 기본 비활성이다. 기존 환경 변수와 서버 프로필을 유지한 채 수집 담당 백엔드에만 `--disclosure.batch.enabled=true`를 전달한다. [예약 시각과 중단 후 복구 확인](70-disclosure-batch.md)을 참고한다.
 
 팀 실행기와 별도로 관리하는 기존 DB는 `c-application-revisions.sql` 적용을 확인한 뒤 `application_preparation_context`가 없으면 `c-application-context.sql`을 한 번 적용한다. 이전 지원 건에 참고 자료 행이 없으면 빈 목록으로 복원한다. 암호·키·토큰·PDF와 로컬 설정 파일은 저장소나 화면 캡처에 넣지 않는다.
