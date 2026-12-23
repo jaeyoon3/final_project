@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="862" viewBox="0 0 1584 862" role="img" aria-labelledby="title desc">
+<title id="title">011 · 전체 기업 일별 공시 저장 구조</title><desc id="desc">접수일 기준으로 전체 기업 공개 공시의 집계 한 건에 0개 이상의 목록 행이 연결된다. 날짜와 순번이 복합 기본 키이고 접수번호는 유일하다.</desc>
+<rect x="0" y="0" width="1584" height="862" fill="#F5F9FA" stroke="none" rx="0" />
+<text x="48" y="62" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" text-anchor="start">커리어숲   /   일별 공시 목록과 JOB초 집계</text>
+<rect x="1298" y="32" width="238" height="31" fill="#E5F5EE" stroke="none" rx="7" />
+<text x="1417" y="53" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="700" text-anchor="middle">TEAM-JJ   ·   MySQL 011</text>
+<text x="48" y="108" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="19" font-weight="400" text-anchor="start">한국 시간으로 하루가 지난 뒤 모든 페이지와 지분공시 분류를 확인한다. 검증된 마지막 목록과 건수를 접수일별로 함께 보관한다.</text>
+<rect x="48" y="156" width="666" height="401" fill="#fff" stroke="#C8D9E0" rx="14" />
+<rect x="49" y="157" width="664" height="73" fill="#E5F5EE" stroke="none" rx="13" />
+<rect x="49" y="212" width="664" height="18" fill="#E5F5EE" stroke="none" rx="0" />
+<text x="71" y="201" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="26" font-weight="700" text-anchor="start">disclosure_days</text>
+<text x="689" y="200" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" text-anchor="end">일별 집계</text>
+<text x="75" y="264" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">키</text>
+<text x="156" y="264" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">열 이름</text>
+<text x="331" y="264" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">MySQL 자료형</text>
+<text x="516" y="264" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">저장 내용</text>
+<path d="M72 282 L690 282" stroke="#C8D9E0" stroke-width="1"/>
+<text x="75" y="314" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="156" y="314" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">receipt_date</text>
+<text x="331" y="314" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">DATE</text>
+<text x="516" y="314" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">접수일 · 한국 시간</text>
+<path d="M72 329 L690 329" stroke="#DFE9EB" stroke-width="1"/>
+<text x="156" y="357" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">filing_count</text>
+<text x="331" y="357" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">INT UNSIGNED</text>
+<text x="516" y="357" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">지분공시 제외 건수</text>
+<path d="M72 372 L690 372" stroke="#DFE9EB" stroke-width="1"/>
+<text x="156" y="400" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">checked_at</text>
+<text x="331" y="400" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">DATETIME(6)</text>
+<text x="516" y="400" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">수집 시작 시각 · UTC</text>
+<path d="M72 415 L690 415" stroke="#DFE9EB" stroke-width="1"/>
+<text x="156" y="443" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">version</text>
+<text x="331" y="443" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">CHAR(36)</text>
+<text x="516" y="443" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">현재 목록 버전</text>
+<rect x="72" y="471" width="618" height="65" fill="#F2F7F9" stroke="none" rx="8" />
+<text x="88" y="498" fill="#123D42" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">한 날짜에 공개 버전 하나</text>
+<text x="88" y="522" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="400" text-anchor="start">더 늦게 끝난 이전 요청이 새 목록을 덮어쓰지 않도록 수집 시작 시각을 비교한다.</text>
+<rect x="870" y="156" width="666" height="401" fill="#fff" stroke="#C8D9E0" rx="14" />
+<rect x="871" y="157" width="664" height="73" fill="#E5F5EE" stroke="none" rx="13" />
+<rect x="871" y="212" width="664" height="18" fill="#E5F5EE" stroke="none" rx="0" />
+<text x="893" y="201" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="26" font-weight="700" text-anchor="start">disclosure_day_items</text>
+<text x="1511" y="200" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" text-anchor="end">날짜별 공시 목록</text>
+<text x="897" y="264" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">키</text>
+<text x="978" y="264" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">열 이름</text>
+<text x="1153" y="264" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">MySQL 자료형</text>
+<text x="1338" y="264" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">저장 내용</text>
+<path d="M894 282 L1512 282" stroke="#C8D9E0" stroke-width="1"/>
+<text x="897" y="314" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK/FK</text>
+<text x="978" y="314" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">receipt_date</text>
+<text x="1153" y="314" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">DATE</text>
+<text x="1338" y="314" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">집계와 같은 접수일</text>
+<path d="M894 329 L1512 329" stroke="#DFE9EB" stroke-width="1"/>
+<text x="897" y="357" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="978" y="357" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">position_no</text>
+<text x="1153" y="357" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">INT UNSIGNED</text>
+<text x="1338" y="357" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">표시 순번 · 1부터</text>
+<path d="M894 372 L1512 372" stroke="#DFE9EB" stroke-width="1"/>
+<text x="897" y="400" fill="#6944AC" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">UQ</text>
+<text x="978" y="400" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">rcept_no</text>
+<text x="1153" y="400" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">CHAR(14)</text>
+<text x="1338" y="400" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">접수번호</text>
+<path d="M894 415 L1512 415" stroke="#DFE9EB" stroke-width="1"/>
+<text x="978" y="443" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">corp_code</text>
+<text x="1153" y="443" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">CHAR(8)</text>
+<text x="1338" y="443" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">법인 고유번호</text>
+<path d="M894 458 L1512 458" stroke="#DFE9EB" stroke-width="1"/>
+<text x="978" y="486" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">company_name</text>
+<text x="1153" y="486" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">VARCHAR(300)</text>
+<text x="1338" y="486" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">공시 당시 기업명</text>
+<path d="M894 501 L1512 501" stroke="#DFE9EB" stroke-width="1"/>
+<text x="978" y="529" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">report_title</text>
+<text x="1153" y="529" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">VARCHAR(1000)</text>
+<text x="1338" y="529" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">보고서 제목</text>
+<g><title>disclosure_day_items.receipt_date → disclosure_days</title>
+<path d="M714 308 L870 308" stroke="#08775C" stroke-width="2.2"/>
+<circle cx="714" cy="308" r="3.8" fill="#08775C"/>
+<path d="M870 308 l-10 5 l0 -10Z" fill="#08775C"/>
+</g>
+<text x="730" y="291" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="21" font-weight="700" text-anchor="start">1</text>
+<text x="853" y="291" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="21" font-weight="700" text-anchor="end">0..N</text>
+<text x="792" y="344" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="middle">같은 접수일</text>
+<text x="48" y="589" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="400" text-anchor="start">PK  기본 키      FK  외래 키      UQ  고유 키      ·      목록의 복합 기본 키는 접수일과 순번이며, 집계 행을 삭제하면 해당 목록 행도 삭제된다.</text>
+<rect x="48" y="615" width="1488" height="168" fill="#123D42" stroke="none" rx="14" />
+<path d="M535 647 L535 752" stroke="#426266" stroke-width="1"/>
+<path d="M1035 647 L1035 752" stroke="#426266" stroke-width="1"/>
+<text x="79" y="669" fill="#7AE0B3" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="700" text-anchor="start">01</text>
+<text x="121" y="670" fill="#FFFFFF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="700" text-anchor="start">전체 공시 집계</text>
+<text x="79" y="710" fill="#E1EFEF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">JOB초는 날짜별 건수를 읽는다.</text>
+<text x="79" y="743" fill="#E1EFEF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">확인한 0건과 아직 수집하지 못한 날을 구분한다.</text>
+<text x="566" y="669" fill="#7AE0B3" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="700" text-anchor="start">02</text>
+<text x="608" y="670" fill="#FFFFFF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="700" text-anchor="start">목록과 페이지 이동</text>
+<text x="566" y="710" fill="#E1EFEF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">원래 순서대로 10건씩 보여 준다.</text>
+<text x="566" y="743" fill="#E1EFEF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">목록 버전이 같을 때만 미리 받은 3건을 재사용한다.</text>
+<text x="1066" y="669" fill="#7AE0B3" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="700" text-anchor="start">03</text>
+<text x="1108" y="670" fill="#FFFFFF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="700" text-anchor="start">수집 중에도 조회</text>
+<text x="1066" y="710" fill="#E1EFEF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">기존 목록은 새 자료가 검증될 때까지 유지한다.</text>
+<text x="1066" y="743" fill="#E1EFEF" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">새 건수와 목록은 한 트랜잭션으로 교체한다.</text>
+<text x="48" y="829" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="400" text-anchor="start">기업 검색 DB에 없는 법인의 공시도 보관할 수 있도록 법인 고유번호에는 기업 테이블 외래 키를 두지 않는다.</text>
+<text x="1536" y="829" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="end">2026.12.22    /    v0.30</text>
+</svg>

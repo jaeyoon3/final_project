@@ -6,17 +6,59 @@
 
 ## 지금 자료가 갱신되는 시점
 
+[5차 첫 작업과 실측](66-disclosure-archive.md) · 5차 중 날짜별 공시 보관과 누락 복구를 구현했다. 마감된 날짜의 집계와 목록은 MySQL에서 먼저 읽는다. 실행 옵션을 켠 서버에서 기동 후 한 번 수집한다. 일별 예약과 주간 정정 확인, Spring Batch 실행 이력은 후속 범위다. [v0.32의 AI 감지·분석](68-ai-disclosures.md)은 로그인한 사용자가 직접 요청할 때만 생성한다. 일별 수집에서 AI를 호출하지 않는다.
+
 [빌드 구성](../backend/build.gradle)과 서버 실행 코드를 확인했다. Spring Batch, Quartz, 주기적으로 호출하는 `@Scheduled` 작업은 없다. 초기 적재 명령은 설정 시 서버 시작 때 한 번 실행된다. 캐시 기한이 지난 뒤에는 요청이 들어와야 다시 조회한다.
 
 | 화면·기능 | 지금 하는 일 | 주의할 점 |
 | --- | --- | --- |
-| [홈·시장 전체 JOB초](../backend/src/main/java/com/ssafy/enterprise/company/MarketActivityController.java) | [최근 365일](../frontend/src/history.js)을 한 번에 최대 28일씩 요청한다. 오늘은 10분, 지난 날짜는 24시간 재사용한다. | 건수만 있어도 잔디를 그린다. 전체 원문 목록을 저장했다는 뜻은 아니다. |
-| [선택 날짜의 목록](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureDayController.java) | 원시 목록을 100건씩 받아 검증하고 지분공시를 빼서 화면에 10건씩 보낸다. 날짜별 메모리 캐시는 최대 16일분이다. | 집계와 목록의 캐시가 별도다. 목록 캐시가 비면 2페이지도 해당 날짜를 다시 수집할 수 있다. 현재 필터 전 1일 10,000건 상한에 주의한다. |
+| [홈·시장 전체 JOB초](../backend/src/main/java/com/ssafy/enterprise/company/MarketActivityController.java) | [최근 365일](../frontend/src/domain/market/history.js)을 한 번에 최대 28일씩 요청한다. 오늘은 최대 10분, 지난 날짜는 011 우선, 미보관일은 24시간 캐시한다. | 건수만 있어도 잔디를 그린다. 전체 원문 목록을 저장했다는 뜻은 아니다. |
+| [선택 날짜의 목록](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureDayController.java) | 원시 목록을 100건씩 받아 검증하고 지분공시를 빼서 화면에 10건씩 보낸다. 날짜별 메모리 캐시는 최대 16일분이다. | 과거 집계와 목록은 DB에서 함께 읽는다. 목록이 없는 날은 원격 수집 후 저장한다. 현재 필터 전 1일 10,000건 상한에 주의한다. |
 | [기업별 JOB초와 수동 확인](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureCalendarController.java) | 연간 목록을 24시간 재사용한다. 수동 확인은 이 캐시를 건너뛰고 같은 성공 결과를 60초 공유한다. 실패 후 15초간 재시도를 제한한다. | 기업 한 곳의 연간 목록을 갱신한다. 시장 전체 갱신이나 원문 일괄 저장, AI 생성은 하지 않는다. |
-| [정기보고서 갱신](../backend/src/main/java/com/ssafy/enterprise/company/CompanyRefreshService.java) | 기본 24시간 동안 최근 성공을 재사용한다. 최신 유효 정기보고서의 XML과 근거, [갱신 상태](../backend/db/003-company-refresh.sql)를 DB에 저장한다. | 기간 중 공시가 여러 건이어도 최신 한 건을 찾는 경로다. 전체 목록 수집에 그대로 쓸 수 없다. |
-| [변화 비교](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureChangeController.java) | 원문 두 건에 필요하면 한 건을 더 읽는다. 일반 비교 캐시는 24시간, 근거 부족 결과는 5분이다. | 공통 AI 해석은 [별도 DB](../backend/db/009-disclosure-interpretations.sql)에서 보고서 쌍과 근거, 모델·프롬프트 버전에 맞춰 재사용한다. |
+| [정기보고서 갱신](../backend/src/main/java/com/ssafy/enterprise/company/CompanyRefreshService.java) | 기본 24시간 동안 최근 성공을 재사용한다. 접수일이 가장 늦은 유효 정기보고서의 XML과 근거, [갱신 상태](../backend/db/003-company-refresh.sql)를 DB에 저장한다. | 기간 중 공시가 여러 건이어도 최신 한 건을 찾는 경로다. 전체 목록 수집에 그대로 쓸 수 없다. |
+| [변화 비교](../backend/src/main/java/com/ssafy/enterprise/company/DisclosureChangeController.java) | 접수 목록을 확인하고 서버 메모리와 [010 저장소](63-erd.md) 순으로 읽는다. 저장본이 없을 때 원문 2건과 필요 시 최대 2건을 더 읽는다. | 일반 비교의 메모리 캐시는 24시간, 자료 부족·부분 수집은 5분이다. 공통 AI 해석은 [009](../backend/db/009-disclosure-interpretations.sql)에서 별도로 재사용한다. |
 
-**과거 공시가 비었던 문제와의 관계**　회사 검색용 DB, 일부 정기보고서 원문, 시장 전체 공시 목록은 보관 범위가 다르다. 서버 재시작으로 집계와 목록의 메모리 캐시가 비고 외부 조회도 실패하면, 잔디에 건수가 있어도 다음 페이지를 표시하지 못할 수 있다. [개발용 복구 자료](../frontend/src/Market.vue)는 일부 날짜를 보완한다. 운영 서버에는 검증을 마친 날짜별 목록과 집계를 함께 보관해야 한다.
+**과거 공시가 비었던 문제와의 관계**　회사 검색용 DB, 일부 정기보고서 원문, 시장 전체 공시 목록은 보관 범위가 다르다. 서버 재시작으로 집계와 목록의 메모리 캐시가 비고 외부 조회도 실패하면, 잔디에 건수가 있어도 다음 페이지를 표시하지 못할 수 있다. [개발용 복구 자료](../frontend/src/components/market/Market.vue)는 일부 날짜를 보완한다. 011 적용 후에는 검증이 끝난 날짜의 목록과 건수를 DB에서 복원한다.
+
+## 국민은행에서 변화가 비어 보인 이유
+
+**v0.26에서 해결**　[보고 기간 정렬과 금융업 표 비교](62-report-periods.md) 적용 후 같은 기업에서 최신 2건과 이전 1건을 확인했다. 아래의 NO_MATCH 재현과 개선 제안은 수정 전 기록이다.
+
+2026년 12월 22일 로컬에서 국민은행(기업 ID 96680, 법인 고유번호 00386937)의 `GET /api/v1/companies/96680/disclosures/changes?year=2026`을 확인했다. 반기보고서(2026.06, 20260814004191)와 분기보고서(2026.09, 20261113001567)를 대상으로 HTTP 200과 `NO_MATCH`가 반환됐다. 수치·주요 변화·최신 주제는 각 0건이며 전전 보고서 비교와 이전 업데이트 결과도 비어 있었다. 보조 비교는 시간 초과에도 생략될 수 있어 완료 여부까지 확인되지는 않았다.
+
+- 전체 시장의 당일 10분·과거 24시간은 Spring 서버 메모리의 재사용 시간이다. 브라우저의 일별 목록은 방문한 최대 3페이지를 60초간 별도로 재사용한다.
+- 기업별 변화 비교는 기업·연도·보고서 목록을 기준으로 서버 메모리에 최대 32개 결과를 둔다. 같은 보고서의 `NO_MATCH`도 최대 24시간 재사용한다. 자동 추출 결과가 없다는 뜻이며 실제 사업 내용이 그대로인지 단정할 수 없다.
+- 전사 일괄 재요청은 실행하지 않았다. 먼저 금융업 공시의 영업 현황과 디지털 채널 등에서 비교 가능한 절이 있는지 표본으로 점검한다. 신규·정정 보고서와 추출 규칙 변경 대상을 구분하고, 비교 결과를 영구 저장할 때는 접수번호와 추출 규칙 버전을 함께 관리하는 방안을 제안한다.
+
+### 접수 6건 중 5월 분기보고서가 빠진 경위
+
+국민은행의 2026년 공시 목록에서 정기보고서 6건을 확인했다. 접수일·접수번호 내림차순으로 아래와 같다.
+
+1. 11월 13일 분기보고서(2026.09) 20261113001567
+2. 8월 14일 반기보고서(2026.06) 20260814004191
+3. 8월 14일 기재정정 사업보고서(2025.12) 20260814002787
+4. 5월 15일 분기보고서(2026.03) 20260515002912
+5. 5월 15일 기재정정 사업보고서(2025.12) 20260515002626
+6. 3월 13일 사업보고서(2025.12) 20260313001051
+
+`DisclosureChangeController.periodic()`은 기재정정도 포함해 최근 접수 3건을 고른다. 이번에는 최신·직전 비교가 11월과 8월 반기보고서이고, 보조 비교의 세 번째 후보는 8월의 전년도 사업보고서 정정본이다. `wider`에 표시할 변화가 없으면 화면은 기본 비교 제목을 유지한다. 이번 조회에서 5월 분기보고서는 후보 밖이었다.
+
+별도 검증에서 OpenDART 원문 4건을 읽고 같은 Java 추출·비교 코드에 11월과 5월 분기보고서, 11월과 8월 반기보고서, 11월과 8월 정정 사업보고서를 각각 넣었다. 모두 ‘1. 사업의 개요’의 발췌 14개씩만 추출됐고 각 쌍의 발췌 목록은 달랐다. 세 쌍 모두 수치 변화와 주요 변화가 0건이었다. 추출 범위와 비교 규칙의 한계가 함께 드러났다. GMS 호출과 업무 DB 변경 없이 확인했다.
+
+**개선 제안**　기업·보고서 유형·대상 기간별로 정정본을 묶고 기간 비교에는 해당 기간의 최종 유효본을 쓴다. 정정 전후 비교는 같은 기간의 별도 이력으로 제공한다. 금융업의 영업 현황과 디지털 채널 등도 추출 대상으로 검토한다. 후보를 늘리는 것만으로 국민은행의 빈 화면이 해소되지는 않는다.
+
+### 최근 이슈와 변화의 저장 경로 · v0.27
+
+- 최초 공유한 FINAL_GPT.sql은 `company_analysis.result_json`과 `analysis_source`로 분석 버전과 근거를 연결한다. 별도 recentIssues 열은 없다. 아래는 TEAM-JJ의 실제 스키마다.
+- **화면의 자동 비교**　`Changes.vue` → `GET /disclosures/changes` → `DisclosureChangeController`. 메모리 최대 32개와 별도로, [010](../backend/db/010-disclosure-changes.sql)의 `company_disclosure_changes.result_json`에 완료한 비교를 저장한다. 기업·선택 연도·입력 해시·규칙 버전이 일치하면 XML 다운로드를 생략한다. 자료 부족과 부분 수집은 영구 저장하지 않는다. 시장 전체의 일별 공시 목록 저장과 야간 배치는 여전히 제안 단계다.
+- **저장형 기업 비교**　기업 선택 API `POST /select`가 원문 갱신 후 `CompanyDisclosureComparisonService`를 호출한다. 첫 자료는 기준 요약으로 저장한다. `company_disclosure_comparisons.result_json`의 issues 목록과 `company_sources.summary`, `company_sources.change_summary`를 함께 기록한다. `previous_source_id`가 비교 대상을 연결한다. 현재 Vue 기업 상세는 이 선택 API를 호출하지 않는다. 정기보고서 갱신 버튼의 `POST /refresh`는 별도다.
+- **공통 AI 해석**　`company_disclosure_interpretations.result_json`에 두 접수번호, 기업, 모델, 프롬프트 버전, 근거 해시를 기준으로 저장한다.
+- **지원 준비에서 선택한 최근 이슈**　`applicationEvidence.js` → `ApplicationService.recordRevision` → `application_preparation_context.selection_json`의 `$.recentIssues`. 지원 ID와 수정 버전별로 저장한다. 지원자가 요청한 관심사를 나타내며, 공시 근거는 서버가 따로 검증한다.
+- **저장된 내 지원 가이드**　`guides.result_json`의 `$.applicationInput.preparationContext.recentIssues`는 생성 당시의 입력이다. `$.companyIssues`는 AI가 작성한 기업 이슈다.
+
+010 도입 전 로컬 MySQL 읽기 전용 조회에서 국민은행의 원문·저장 비교·공통 AI 해석은 각각 0건이었다. 다른 기업을 포함한 로컬 지원 자료에서 최근 이슈 입력과 AI 출력의 JSON 경로를 건수로 검증했다. 개인별 내용은 기록하지 않았다.
+
+[4·5차 설계 검토](65-ai-batch-review.md)에 일별 목록과 집계를 보관하는 순서, Spring Batch 재시작 기준과 인수 시험을 정리했다.
 
 ## 제안 일정
 
