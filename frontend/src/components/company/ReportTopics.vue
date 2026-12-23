@@ -3,7 +3,7 @@ import {ref, useId} from 'vue'
 import {ArrowUpRight, ChevronDown} from 'lucide-vue-next'
 import {toggleTopic} from '../../domain/company/updates.js'
 
-const props=defineProps({items:{type:Array,required:true},report:{type:Object,required:true},openFirst:Boolean})
+const props=defineProps({items:{type:Array,required:true},report:{type:Object,required:true},label:{type:String,default:'최신 보고서'},openFirst:Boolean})
 const id=useId()
 const expanded=ref(new Set(props.openFirst?[0]:[]))
 </script>
@@ -11,8 +11,8 @@ const expanded=ref(new Set(props.openFirst?[0]:[]))
 <template>
   <section class="interests" :aria-labelledby="id+'-title'">
     <div class="heading">
-      <h3 :id="id+'-title'">최신 보고서의 주요 주제</h3>
-      <span>{{report.publishedOn}} 원문</span>
+      <h3 :id="id+'-title'">{{label}}의 주요 주제</h3>
+      <span>접수 {{report.publishedOn}}</span>
     </div>
     <div class="row" v-for="(item,i) of items" :key="i">
       <h4>
@@ -32,7 +32,7 @@ const expanded=ref(new Set(props.openFirst?[0]:[]))
 <style scoped>
 .interests{min-width:0;margin-top:15px;padding:15px 18px 4px;border-radius:12px;background:var(--page);color:var(--ink)}
 .heading{display:flex;gap:5px 10px;align-items:baseline;flex-wrap:wrap;padding-bottom:11px}
-.heading h3{font-size:14px;font-weight:680}
+.heading h3{font-size:14px;font-weight:680;word-break:keep-all}
 .heading span{font-size:12px;color:var(--muted)}
 .row{border-top:1px solid var(--line)}
 .row h4{margin:0}

@@ -1,5 +1,5 @@
 import { fromApi } from './filings.js'
-import { originalLink } from '../../api/api.js'
+import { verifiedCurrent, verifiedPair, verifiedSupplement } from './reportPeriods.js'
 
 export function addedFilings(before, after) {
   if (!before || before.year !== after.year) return null
@@ -29,25 +29,9 @@ export function applicationTime(value) {
   return Number.isFinite(date.getTime()) ? seoulTime.format(date).replaceAll('-', '.') : ''
 }
 
-function verifiedPair(response, reports) {
-  const [a,b] = [response.current,response.previous]
-  if (!a || !b || a.rceptNo===b.rceptNo || !reports.length ||
-      a.rceptNo!==reports[0].id ||
-      (reports[1] ? b.rceptNo!==reports[1].id :
-        !b.publishedOn || Number(b.publishedOn.slice(0,4))!==Number(a.publishedOn?.slice(0,4))-1) ||
-      ![a,b].every(d => /^\d{14}$/.test(d.rceptNo) && originalLink({sourceUrl:d.sourceUrl})?.endsWith('='+d.rceptNo))) return false
-  return true
-}
-
 export function earlierHighlights(response, reports) {
   const pair=response?.earlier
-  if (!pair || !verifiedPair(response,reports) || pair.current?.rceptNo!==response.previous.rceptNo ||
-      !pair.previous?.publishedOn || pair.previous.publishedOn>pair.current.publishedOn) return []
-  const earlier=reports.slice(1,3)
-  if (!earlier.length) earlier.push({id:response.previous.rceptNo})
-  if (earlier.length===1 && pair.previous.publishedOn.slice(0,4)===pair.current.publishedOn.slice(0,4)
-      && reports.length===1) earlier.push({id:pair.previous.rceptNo})
-  return verifiedHighlights(pair,earlier)
+  return verifiedSupplement(pair,response,reports,response?.previous) ? validHighlights(pair.highlights) : []
 }
 
 function hasEvidence(v){
@@ -60,8 +44,12 @@ export function verifiedChanges(response, reports) {
 }
 
 export function verifiedHighlights(response, reports) {
-  if (!Array.isArray(response?.highlights) || !verifiedPair(response,reports)) return []
-  return response.highlights.filter(v=>hasEvidence(v) && typeof v.section==='string' && v.section.trim()
+  return verifiedPair(response,reports) ? validHighlights(response.highlights) : []
+}
+
+function validHighlights(rows) {
+  if (!Array.isArray(rows)) return []
+  return rows.filter(v=>hasEvidence(v) && typeof v.section==='string' && v.section.trim()
     && Array.isArray(v.tags) && v.tags.length && v.tags.every(t=>typeof t==='string' && t.trim()))
 }
 
@@ -77,15 +65,9 @@ export function reportGroups(latest,metrics,prior) {
 
 export function verifiedWider(response,reports) {
   const w=response?.wider
-  if (!w || !verifiedPair(response,reports) || w.current?.rceptNo!==response.current.rceptNo ||
-      !w.previous?.publishedOn || w.previous.publishedOn>response.previous.publishedOn ||
-      w.previous.rceptNo===response.previous.rceptNo || !/^\d{14}$/.test(w.previous.rceptNo)) return null
-  if (reports[2] ? reports[2].id!==w.previous.rceptNo :
-      Number(w.previous.publishedOn.slice(0,4))!==Number(w.current.publishedOn?.slice(0,4))-1) return null
-  const pair={...w,status:'CHANGED'}
-  const slice=[reports[0],{id:w.previous.rceptNo}]
-  const highlights=verifiedHighlights(pair,slice)
-  const issues=verifiedChanges(pair,slice)
+  if (!verifiedSupplement(w,response,reports,response?.current)) return null
+  const highlights=validHighlights(w.highlights)
+  const issues=Array.isArray(w.issues)?w.issues.filter(hasEvidence):[]
   return highlights.length || issues.length ? {...w,highlights,issues} : null
 }
 
@@ -96,9 +78,7 @@ export function toggleTopic(expanded,index) {
 }
 
 export function recentInterests(response,reports) {
-  const current=response?.current
-  if(!Array.isArray(response?.interests) || !current || reports[0]?.id!==current.rceptNo ||
-     !/^\d{14}$/.test(current.rceptNo) || !originalLink(current)?.endsWith('='+current.rceptNo))return []
+  if(!Array.isArray(response?.interests) || !verifiedCurrent(response,reports))return []
   return response.interests.filter(row=>[row?.topic,row?.section,row?.quote]
     .every(t=>typeof t==='string' && t.trim())).slice(0,3)
 }
