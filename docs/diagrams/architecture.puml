@@ -1,0 +1,54 @@
+@startuml
+' Local rendering with PlantUML 1.2025.4, UTF-8.
+' Primary component dependencies, caller to provider. Return traffic is omitted.
+skinparam backgroundColor #FFFFFF
+skinparam dpi 223
+skinparam shadowing false
+skinparam defaultFontName "Malgun Gothic"
+skinparam defaultFontSize 21
+skinparam defaultFontColor #0D493B
+skinparam componentStyle uml2
+skinparam componentFontStyle bold
+skinparam componentBorderColor #478173
+skinparam componentBackgroundColor #E6F6EF
+skinparam databaseBorderColor #537591
+skinparam databaseBackgroundColor #EEF5FC
+skinparam databaseFontStyle bold
+skinparam databaseFontColor #23476B
+skinparam storageBorderColor #537591
+skinparam storageBackgroundColor #EEF5FC
+skinparam storageFontColor #23476B
+skinparam storageFontStyle bold
+skinparam arrowColor #26685A
+skinparam arrowThickness 1.7
+skinparam arrowFontColor #285A4E
+skinparam arrowFontSize 18
+skinparam nodesep 92
+skinparam ranksep 35
+skinparam Padding 6
+component "Vue 3 + PDF.js\n웹 브라우저" as WEB
+component "Spring Boot 4.2\nREST API · JWT 인증" as API
+component "Spring AI" as AI
+component "SSAFY GMS" as GMS #FEF3DB
+component "Spring Batch\n정기 수집" as BATCH
+component "OpenDART" as DART #FEF3DB
+component "MyBatis" as ORM
+database "MySQL 8" as DB
+storage "PDF 파일 저장소" as PDF
+
+WEB -right-> API : HTTP 요청
+API -right-> AI : 개인 가이드
+AI --> GMS : 모델 호출
+API --> GMS : 공시 분석 (HTTP)
+API --> DART : 공시 조회
+API --> ORM : 조회·저장
+API --> PDF : 파일 읽기·쓰기
+BATCH -up-> DART : 수집
+BATCH -up-> ORM : 공시 저장
+ORM --> DB : SQL
+WEB -[hidden]down-> DART
+DART -[hidden]right- ORM
+ORM -[hidden]right- PDF
+PDF -[hidden]right- GMS
+BATCH -right-> DB : 실행 이력 기록
+@enduml

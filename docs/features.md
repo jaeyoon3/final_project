@@ -1,4 +1,10 @@
-# 커리어숲 기능별 화면과 검증 자료
+# JOB초투성이 기능별 화면과 검증 자료
+
+[기능별 화면과 설명 359장](74-view-catalog.md) · [결과보고서 목차](71-project-report.md)
+
+[면접 질문과 답변 방향](screens/350-guide-v5-questions.jpg) · [자기소개서와 이력서 첨삭](screens/350-guide-v5-writing.jpg) · [검증 절차](72-issue-guide.md)
+
+기능별 검증 화면은 촬영 시점의 기록입니다. 이전 버전의 화면에는 당시 이름과 디자인이 남아 있습니다. [현재 홈과 기업 탐색](../README.md#홈에서-기업-탐색-시작하기)
 
 [기업별 직무 연결 화면과 원문 오류 복구 5장](67-common-career-evidence.md#화면-검증) · 국민은행, 테라뷰, 큐러블, 아주스틸, LG씨엔에스
 
