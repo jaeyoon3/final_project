@@ -1,13 +1,24 @@
-# 커리어숲 · TEAM-JJ
+# JOB초투성이 · TEAM-JJ
 
-지원자가 올린 PDF의 경험을 지원 기업의 공시와 연결해 자기소개서 소재와 면접 질문을 찾는 취업 지원 플랫폼입니다. 예를 들어 삼성전자 보고서에서 **서버 SSD가 개발에서 양산으로 바뀐 근거**를 찾고, 지원자가 직접 개선한 API의 응답시간을 어떤 측정 조건과 함께 설명할지 준비합니다.
+**잡초투성이**라고 읽습니다. 기업 공시가 쌓일수록 공시 달력 **JOB초(草)**의 초록색이 짙어집니다.
+
+지금 지원하려는 기업에는 어떤 이슈가 있을까요? 여러 기업의 새 공시를 **JOB초** 달력에 모아 보고, 관심 있는 이슈와 내 PDF의 경험을 연결해 자기소개서와 면접을 준비할 수 있습니다. [삼성전자 모의 지원 사례](docs/72-issue-guide.md)에서는 저장공간 수요가 늘었다는 공시를 읽은 뒤, 검색 결과의 중복을 줄인 경험을 어떻게 설명할지 살펴봅니다.
 
 [**프로젝트 명세와 남은 작업**](PROJECT_SPEC.md) · [실행 안내](docs/quickstart.md) · [기능별 캡처](docs/features.md) · [테스트 결과](#테스트-결과) · [검증 재현](docs/verification.md) · [최적화](docs/optimization.md) · [이전 브랜치 기록](docs/history.md)
 
-[15분 발표 대본과 질의응답](docs/69-presentation.md) · [실제 공시 검증과 트러블슈팅](docs/68-ai-disclosures.md)
+[기업 이슈별 면접 질문과 자기소개서·이력서 첨삭](docs/72-issue-guide.md) · [정기 공시 수집과 복구](docs/70-disclosure-batch.md) · [실제 공시 검증과 트러블슈팅](docs/68-ai-disclosures.md)
+
+| 제출처 | 용도 | 자료 |
+| --- | --- | --- |
+| EduSSAFY | 현장 발표 | [발표 자료 14장](https://chatgpt.com/space/page_101776f30088819188a017e090120635) · [6분 대본과 질의응답](docs/69-presentation.md) |
+| GitLab | 프로젝트 결과보고서 | [프로젝트 결과보고서 80쪽](https://chatgpt.com/space/page_01a36b3e9f708191a6f3b705c6af99f4) · [목차와 근거](docs/71-project-report.md) · [화면 359장](docs/74-view-catalog.md) |
+
+6분 발표를 마치고 14장에서 실제 서비스 시연으로 전환합니다. [카카오뱅크 시연 입력 자료와 PDF](docs/73-kakaobank-demo.md)를 준비하고, 현장에서 분석을 실행합니다. 데모와 기능별 상세 설명은 발표 시간에서 제외합니다.
 
 | 통합 백엔드 | 검증 환경 | 최근 실행 결과 |
 | --- | --- | --- |
+| [TEAM-JJ · v0.35 기업 이슈별 개인 가이드](docs/72-issue-guide.md) · 2026-12-23 | Spring Boot · MyBatis · MySQL 8.0.37 | **434/434 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
+| [TEAM-JJ · v0.34 검증](docs/daily/2026-12-23.md) · 2026-12-23 | Spring Batch 6.1 · MySQL 8.0.37 | **415/415 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
 | [TEAM-JJ · AI 변화 감지와 공시 분석](docs/68-ai-disclosures.md) · 2026-12-22 | Spring Boot · MyBatis · MySQL | **401/401 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
 | [TEAM-JJ · 직무 연결과 원문 복구](docs/67-common-career-evidence.md) · 2026-12-22 | Spring Boot · MyBatis · MySQL | **358/358 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
 | [TEAM-JJ · 일별 저장과 공통 비교](docs/66-disclosure-archive.md) · 2026-12-22 | Spring Boot · MyBatis · MySQL | **351/351 통과** · 실패 0 · 오류 0 · 건너뜀 0 |
@@ -25,15 +36,17 @@
 
 처음 받는 경우 아래의 복제 명령부터 실행하세요. 실제 OpenDART와 GMS를 연결하려면 [서버 프로필과 키 설정](docs/quickstart.md#5-실제-데이터와-ai가-필요한-경우)을 따릅니다. 모의 PDF는 [자기소개서](frontend/public/examples/cover-letter.pdf)와 [포트폴리오](frontend/public/examples/portfolio.pdf)를 사용하세요.
 
-웹 화면 자동 테스트 144건과 수집 도구 테스트 18건이 통과했고 일반 빌드와 Pages 빌드를 확인했습니다. [실행 결과와 재현 방법](docs/verification.md)
+Vue 자동 테스트 325건과 일반 빌드, Pages 빌드가 통과했습니다. [실행 결과와 재현 방법](docs/verification.md)
 
 ## 홈에서 기업 탐색 시작하기
 
-[![최근 365일 공시와 기업 탐색하기 버튼](docs/screens/191-home.jpg)](docs/47-home.md)
+[![최근 365일 공시와 기업 탐색하기 버튼](docs/screens/job-grass-home.png)](docs/47-home.md)
 
-홈과 **기업 탐색**은 같은 전체 기업 집계를 사용합니다. 화면의 건수는 촬영 당시 값입니다. [JOB초와 공시 목록](docs/screens/192-explore.jpg) · [로그인과 마이페이지](docs/46-account.md)
+홈과 **기업 탐색**은 같은 전체 기업 집계를 사용합니다. 위 화면은 2026년 12월 21일 15시 55분에 저장한 OpenDART 집계 174,245건으로 재현했습니다. [모바일 홈](docs/screens/job-grass-home-mobile.png) · [다크 모드](docs/screens/job-grass-explore-dark.png) · [관심 기업 예시](docs/screens/job-grass-favorites.png) [JOB초와 공시 목록](docs/screens/job-grass-explore.png) · [로그인과 마이페이지](docs/46-account.md)
 
 ## 내 공시와 PDF로 지원 준비하기
+
+아래 기능별 검증 화면은 테스트 당시 촬영한 자료입니다. 일부 화면에는 이전 서비스 이름이 표시됩니다.
 
 1. Vue 화면에서 기업을 고르고 **지원 준비**를 누릅니다. 로그인하지 않았다면 로그인 창이 열리고, 인증을 마치면 같은 기업에서 작성을 이어갑니다.
 2. **참고 공시**는 기본 **3개**입니다. **5개**나 **10개**로 바꾸거나, **자세히 보기**에서 공시를 직접 고르고 키워드와 최근 이슈를 수정할 수 있습니다.
@@ -53,6 +66,8 @@
 
 ## 공시 해석과 면접 준비
 
+**v0.33 · 공시 정기 수집**　[수집 옵션과 복구 절차](docs/70-disclosure-batch.md)를 적용하면 한국 시간 매일 01시 전날 목록을 저장하고, 일요일에 최근 9일과 변경 기업을 확인합니다. 기본값은 꺼짐입니다. 야간에는 GMS를 사용하지 않습니다. [실행 이력과 기업별 대기열 ERD](backend/docs/company-data/erd-disclosure-batch.svg)
+
 **v0.32 · 기업 상세에서 AI 사용하기**　[실제 화면과 예스24 오류 복구](docs/68-ai-disclosures.md)에서 입력 범위와 테스트 결과를 확인하세요. 기업 상세에서 기존 감지 결과를, 공시 분석 주제를 고르면 해당 주제의 저장 결과를 조회합니다. 새 분석은 로그인 후 직접 요청할 때만 GMS를 사용합니다. 공시 분석에는 개인 PDF를 보내지 않습니다.
 
 | 어떤 점이 궁금한가요? | 기업 상세에서 선택할 기능 |
@@ -63,7 +78,7 @@
 
 **v0.31 · 공시와 내 경험 연결**　[화면 5장과 아주스틸 XML 복구](docs/67-common-career-evidence.md)에서 선택한 공시와 지원 자료를 연결하는 기준, 단일 보고서와 비교 미검출의 차이, AI가 실제로 읽는 범위를 확인할 수 있습니다.
 
-**v0.30 · 일별 집계와 공시 목록 복구**　[일별 공시 복구와 갱신 범위](docs/66-disclosure-archive.md)에서 오늘과 과거의 조회 경로, 누락일 수집 명령, 두 갱신 버튼과 비교 규칙을 확인할 수 있습니다. 수동 설치 DB에는 [011 SQL](backend/db/011-disclosure-days.sql)이 필요합니다. 정기 예약은 후속 작업입니다.
+**v0.30 · 일별 집계와 공시 목록 복구**　[일별 공시 복구와 갱신 범위](docs/66-disclosure-archive.md)에서 오늘과 과거의 조회 경로, 누락일 수집 명령, 두 갱신 버튼과 비교 규칙을 확인할 수 있습니다. 수동 설치 DB에는 [011 SQL](backend/db/011-disclosure-days.sql)이 필요합니다. v0.33에서 예약 실행을 추가했습니다.
 
 **v0.29 · JOB초 표시 안정화**　[관심 기업 진입과 화면 너비 10종 검증](docs/64-skeleton.md)에서 대기 전후 카드의 위치와 높이를 확인했습니다. 프론트엔드 263건과 두 빌드가 통과했습니다. [4차 AI 심층 비교와 5차 공시 배치](docs/65-ai-batch-review.md)는 당시 설계 검토 기록입니다.
 
@@ -131,6 +146,12 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 
 ## 테스트 결과
 
+**12월 23일 · v0.35**　면접 질문과 문장별 수정 이유에 기업 공시의 구절과 PDF 경험을 연결했습니다. 삼성전자 모의 지원에서 두 질문과 두 제안의 근거를 재열람했습니다. [화면과 검증 기록](docs/72-issue-guide.md)
+
+**12월 23일 · v0.34**　JOB초투성이 이름을 화면과 예시 PDF, 비밀번호 재설정, Swagger와 발표 자료에 반영했습니다. 백엔드 415건과 Vue 318건이 모두 통과했습니다. [검증 범위와 재현 조건](docs/daily/2026-12-23.md)
+
+**12월 23일 · v0.33**　백엔드 414건과 Vue 317건이 통과했습니다. [개발 일지](docs/daily/2026-12-23.md)에 강제 종료 후 복구, 중복 실행 차단과 팀 DB 재기동 검증을 기록했습니다.
+
 **12월 22일 · v0.32**　백엔드 401건, 프론트엔드 317건과 일반·Pages 빌드가 통과했습니다. [기업별 화면·DB 대조와 실제 GMS 검증](docs/68-ai-disclosures.md)을 자동 테스트와 구분해 기록했습니다.
 
 **12월 22일 · v0.31**　백엔드 358건, 프론트엔드 282건과 일반·Pages 빌드가 통과했습니다. [29개 기업·연도 조합](docs/67-common-career-evidence.md#테스트와-확인-범위)에서 비교를 완료한 25건은 저장값과 일치했고, 4건은 비교 자료 부족으로 구분했습니다.
@@ -174,6 +195,8 @@ MySQL에 암호가 있으면 [터미널에서 암호를 숨겨 입력하는 방�
 | [백엔드 개발 문서](backend/README.md) · [DB 스키마와 변경 SQL](backend/db) | 개발 환경, 상세 명령, 데이터 모델과 마이그레이션 |
 
 ## 진행 상황과 팀 작업 일지
+
+[v0.33 배치 ERD](backend/docs/company-data/erd-disclosure-batch.svg)에서 추가한 10개 테이블을 확인하세요. 015 적용 후 격리 MySQL의 팀 개발 DB에서 마이그레이션 기록을 제외하고 테이블 34개와 외래 키 33개를 확인했습니다.
 
 [v0.32 통합 ERD](backend/docs/company-data/erd-team-jj.svg)는 로컬 MySQL 실측 기준 24개 테이블, 162개 열, 기본 키 24개, 외래 키 27개, 추가 UNIQUE 10개, CHECK 23개입니다. [010 자동 비교](backend/docs/company-data/erd-disclosure-changes.svg) · [011 일별 목록](backend/docs/company-data/erd-disclosure-days.svg) · [012 AI 감지와 013 공시 분석](backend/docs/company-data/erd-disclosure-ai.svg)은 모든 사용자가 함께 읽는 자료입니다. 수동 설치 시 [SQL 적용 순서](docs/quickstart.md)를 확인하세요.
 
