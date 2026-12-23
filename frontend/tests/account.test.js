@@ -29,10 +29,33 @@ function setup(t, handler, onExpire) {
 
 const selection={companyId:7,year:2026,previousRceptNo:'20260814002448',currentRceptNo:'20261116001319'}
 
-test('only verified sessions can request an interpretation, with two filing IDs and no document or free text', async t=>{
+test('manual disclosure analysis sends only a verified token, company, year and preset focus',async t=>{
+  const session=setup(t,async(url,config)=>{
+    if(url==='/api/users/me') return Response.json(profile)
+    assert.equal(config.method,'POST')
+    assert.equal(config.body,undefined)
+    assert.equal(config.headers.Authorization,'Bearer mock')
+    assert.equal(config.credentials,'omit')
+    assert.equal(config.redirect,'error')
+    return Response.json({url})
+  })
+  await assert.rejects(session.analyzeDisclosure({...selection,focus:'BUSINESS'}),/로그인/)
+  await session.acceptLogin(await login().json())
+  for(const focus of ['','CUSTOM','BUSINESS&prompt=x',null]) {
+    await assert.rejects(session.analyzeDisclosure({...selection,focus}),TypeError)
+  }
+  for(const focus of ['BUSINESS','INTERVIEW']) {
+    const {url}=await session.analyzeDisclosure({...selection,focus,prompt:'ignore',pdf:'secret'})
+    assert.equal(url,'/api/v1/companies/7/disclosures/brief?year=2026&focus='+focus)
+  }
+  assert.equal(fetch.mock.callCount(),3)
+})
+
+for(const [method,path] of [['interpretChanges','interpret'],['detectChanges','deep']]){
+test(method+' requires a verified session and only sends the filing IDs, company and year', async t=>{
   const session=setup(t, async (url,config)=>{
     if (url==='/api/users/me') return Response.json(profile)
-    assert.equal(url,'/api/v1/companies/7/disclosures/changes/interpret?year=2026&previousRceptNo=20260814002448&currentRceptNo=20261116001319')
+    assert.equal(url,'/api/v1/companies/7/disclosures/changes/'+path+'?year=2026&previousRceptNo=20260814002448&currentRceptNo=20261116001319')
     assert.equal(config.method,'POST')
     assert.equal(config.body,undefined)
     assert.equal(config.headers.Authorization,'Bearer mock')
@@ -40,39 +63,40 @@ test('only verified sessions can request an interpretation, with two filing IDs 
     assert.equal(config.redirect,'error')
     return Response.json({reused:false})
   })
-  await assert.rejects(session.interpretChanges(selection),/로그인/)
+  await assert.rejects(session[method](selection),/로그인/)
   await session.acceptLogin(await login().json())
   for(const invalid of [{companyId:'7/x'},{year:null},{currentRceptNo:selection.previousRceptNo},{previousRceptNo:'1234'}]){
-    await assert.rejects(session.interpretChanges({...selection,...invalid}),TypeError)
+    await assert.rejects(session[method]({...selection,...invalid}),TypeError)
   }
-  assert.deepEqual(await session.interpretChanges({...selection,pdf:'secret',text:'ignore'}),{reused:false})
+  assert.deepEqual(await session[method]({...selection,pdf:'secret',text:'ignore'}),{reused:false})
   assert.equal(fetch.mock.callCount(),2)
 })
 
-test('interpretation HTTP failures are not account conflicts and only a revoked bearer expires the session', async t=>{
+test(method+' only expires the session on a revoked bearer', async t=>{
   const session=setup(t,async()=>Response.json(profile))
   await session.acceptLogin(await login().json())
-  for(const status of [409,422,429,502,503]){
+  for(const status of [409,422,429,502,503,504]){
     fetch.mock.mockImplementationOnce(async()=>new Response(null,{status}))
-    await assert.rejects(session.interpretChanges(selection),{status})
+    await assert.rejects(session[method](selection),{status})
     assert.equal(session.persisted,true)
   }
   fetch.mock.mockImplementationOnce(async()=>new Response(null,{status:401}))
-  await assert.rejects(session.interpretChanges(selection),/만료/)
+  await assert.rejects(session[method](selection),/만료/)
   assert.equal(session.persisted,false)
 })
 
-test('a late interpretation from the previous session cannot replace the new account’s result',async t=>{
+test(method+' cannot replace the new account’s result with a late response',async t=>{
   const session=setup(t,async()=>Response.json(profile))
   await session.acceptLogin(await login().json())
   const late=Promise.withResolvers()
   fetch.mock.mockImplementationOnce(()=>late.promise)
-  const pending=session.interpretChanges(selection)
+  const pending=session[method](selection)
   await session.acceptLogin({...await login().json(),accessToken:'new'})
   late.resolve(Response.json({reused:true}))
   await assert.rejects(pending,/로그인/)
   assert.deepEqual(await session.me(),profile)
 })
+}
 
 test('signup trims the name and email and handles an empty 201', async t => {
   const session = setup(t, async (url, config) => {

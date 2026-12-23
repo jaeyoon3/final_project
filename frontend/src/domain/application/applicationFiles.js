@@ -1,3 +1,12 @@
+export function downloadPdf(blob, fileName) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 // Only compare files with a matching name. A changed PDF can legitimately keep its old name.
 export async function findExistingPdf(file, rows, library, signal) {
   let source

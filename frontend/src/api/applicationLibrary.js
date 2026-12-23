@@ -92,8 +92,14 @@ export function applicationLibrary(withSession) {
     readApplication(applicationId,signal){
       return request('v1/applications/'+id(applicationId),signal)
     },
+    deleteApplication(applicationId,signal){
+      return request('v1/applications/'+id(applicationId),signal,{method:'DELETE',status:204})
+    },
     readGuide(guideId,signal){
       return request('v1/guides/'+id(guideId),signal)
+    },
+    deleteGuide(guideId,signal){
+      return request('v1/guides/'+id(guideId),signal,{method:'DELETE',status:204})
     },
     analyzeApplication(application,documentId,signal,forceRegenerate=false){
       return request('v1/applications/'+id(application.applicationId)+'/guides/from-saved',signal,{

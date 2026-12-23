@@ -1,8 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { ChevronDown, Download, FileText, FolderOpen, Upload, X } from 'lucide-vue-next'
-import { extractPages } from '../../domain/documents/portfolio.js'
-import { findExistingPdf, loadStoredPdfs } from '../../domain/application/applicationFiles.js'
+import { useApplicationFiles } from '../../composables/useApplicationFiles.js'
 import DocumentPicker from '../documents/DocumentPicker.vue'
 
 const props = defineProps({ library:Object, disabled:Boolean })
@@ -12,57 +11,15 @@ const canChoose = computed(() => props.library && selected.value.length > 1)
 const emit = defineEmits(['busy'])
 const picker = ref(null), opener = ref(null), choosing = ref(false)
 const hintId = useId()
-const showExamples = ref(false)
-const status = ref(''), notice = ref(''), warning = ref('')
-const dragging = ref(false)
+const showExamples = ref(false), dragging = ref(false)
+const { status, notice, warning, key, reset, restore, append } = useApplicationFiles(props, selected, emit)
 const blocked = computed(() => props.disabled || Boolean(status.value) || choosing.value)
 const full = computed(() => selected.value.length >= 3)
-const key = doc => doc.documentId ?? doc.fileName
-let operation
 
 watch(() => props.library, () => {
-  operation?.abort()
-  operation = null
   choosing.value = dragging.value = false
-  status.value = notice.value = warning.value = ''
-  selected.value = []
-  emit('busy', false)
+  reset()
 }, { flush:'sync' })
-onBeforeUnmount(() => operation?.abort())
-
-async function run(message, work, propagate = false) {
-  if (operation) {
-    if (propagate) throw new Error('문서 처리가 끝난 다음 다시 시도해 주세요.')
-    return
-  }
-  const task = operation = new AbortController()
-  status.value = message
-  notice.value = warning.value = ''
-  emit('busy', true)
-  try {
-    const docs = await work(task.signal)
-    task.signal.throwIfAborted()
-    selected.value = docs
-    return docs
-  } catch (error) {
-    if (!task.signal.aborted) {
-      warning.value = error.status === 404 ? '이 PDF를 찾지 못했어요. 보관함을 새로고침해 주세요.'
-        : error.name === 'TypeError' ? 'PDF를 불러오지 못했어요. 연결 상태를 확인해 주세요.' : error.message
-    }
-    if (propagate) throw error
-  } finally {
-    if (operation === task) {
-      operation = null
-      status.value = ''
-      emit('busy', false)
-    }
-  }
-}
-
-function restore(rows) {
-  return run('지원 문서를 불러오고 있어요…', signal =>
-    loadStoredPdfs(rows, props.library, signal, extractPages), true)
-}
 
 function select(docs) {
   selected.value = docs
@@ -78,30 +35,7 @@ function add(files) {
       : '한 번에 PDF 한 개씩 추가해 주세요.'
     return
   }
-  const file = files[0]
-  run('PDF를 읽고 있어요…', async signal => {
-    const pages = await extractPages(file)
-    signal.throwIfAborted()
-    let row = { documentId:null, fileName:file.name }
-    if (props.library) {
-      const library = props.library
-      const stored = await library.listDocuments(signal)
-      signal.throwIfAborted()
-      const existing = await findExistingPdf(file, stored, library, signal)
-      signal.throwIfAborted()
-      if (existing) {
-        row = existing
-        notice.value = '이미 저장된 같은 PDF를 선택했어요.'
-        if (selected.value.some(doc => key(doc) === key(row))) return selected.value
-      } else {
-        status.value = '내 보관함에 저장하고 있어요…'
-        row = await library.uploadDocument(file, signal)
-        signal.throwIfAborted()
-        notice.value = '내 보관함에 저장했어요.'
-      }
-    }
-    return [...selected.value.filter(doc => key(doc) !== key(row)), { ...row, pages }]
-  })
+  append(files[0])
 }
 
 function focus() {
@@ -115,8 +49,6 @@ defineExpose({ restore, focus })
     @dragleave="dragging = false" @drop.prevent="add($event.dataTransfer.files)">
     <legend>
       <span class="heading">자기소개서·포트폴리오 <span class="count">{{ selected.length }} / 3개</span>
-        <button type="button" class="examples" :aria-expanded="showExamples" :aria-controls="hintId+'-examples'"
-          @click="showExamples=!showExamples">예시 PDF <ChevronDown :size="14" aria-hidden="true"/></button>
       </span>
     </legend>
     <ul v-if="selected.length">
@@ -149,17 +81,24 @@ defineExpose({ restore, focus })
           @change="add($event.target.files); $event.target.value = ''" />
       </label>
       <small class="limit" :id="hintId+'-limit'">최대 10MB<span>20쪽</span></small>
+      <button type="button" class="examples" :aria-expanded="showExamples" :aria-controls="hintId+'-examples'"
+        @click="showExamples=!showExamples">예시 PDF <ChevronDown :size="14" aria-hidden="true"/>
+      </button>
     </div>
-    <p :id="hintId" class="hint">
-      텍스트 PDF를 하나씩 선택하거나 끌어 놓으세요.
-      <span>{{ library ? '올린 PDF는 선택을 해제해도 보관함에 남아요.' : 'PDF는 브라우저에서만 읽고 저장하지 않아요.' }}</span>
-    </p>
+    <div class="flex-row">
+      <p :id="hintId" class="hint">
+        <span class="full-hint">텍스트 PDF를 하나씩 선택하거나 끌어 놓으세요.<br>
+          {{ library ? '올린 PDF는 선택을 해제해도 보관함에 남아요.' : 'PDF는 브라우저에서만 읽고 저장하지 않아요.' }}</span>
+        <span class="short-hint">텍스트 PDF 한 번에 1개<br>
+          {{ library ? '해제해도 보관함에 남아요.' : '브라우저에서만 읽어요.' }}</span>
+      </p>
+      <div v-show="showExamples" class="downloads rightPadding" :id="hintId+'-examples'">
+        <a href="./examples/cover-letter.pdf" download="커리어숲_모의자기소개서.pdf"><Download :size="14"/>자기소개서</a>
+        <a href="./examples/portfolio.pdf" download="커리어숲_모의포트폴리오.pdf"><Download :size="14"/>포트폴리오</a>
+      </div>
+    </div>
     <p v-if="status || notice" role="status">{{ status || notice }}</p>
     <p v-if="warning" role="alert">{{ warning }}</p>
-    <div v-show="showExamples" class="downloads" :id="hintId+'-examples'">
-      <a href="./examples/cover-letter.pdf" download="커리어숲_모의자기소개서.pdf"><Download :size="14"/>자기소개서</a>
-      <a href="./examples/portfolio.pdf" download="커리어숲_모의포트폴리오.pdf"><Download :size="14"/>포트폴리오</a>
-    </div>
     <DocumentPicker v-if="choosing && library" :library="library" :selected="selected"
       @close="choosing=false" @apply="select"/>
   </fieldset>
@@ -170,6 +109,7 @@ defineExpose({ restore, focus })
 legend{padding:0;width:100%;font-weight:650}
 .count{font-size:13px;color:var(--accent);font-weight:600;white-space:nowrap}
 .tools,li,.heading,.examples,.downloads,.downloads a{display:flex;align-items:center;gap:8px}
+.rightPadding{padding-right:10px}
 .tools,ul{margin-top:7px}
 .tools .btn{height:38px}
 .open,li>svg,.examples,.downloads a,[role=status]{color:var(--accent);font-weight:600}
@@ -186,7 +126,13 @@ svg,.icon{flex:none}
 p,small{font-size:13px;color:var(--muted)}
 .limit{white-space:nowrap;margin-left:3px}
 .limit span::before{content:" · "}
-.hint span{display:block}
+.flex-row{position:relative;display:flex;align-items:center;margin-top:6px;container-type:inline-size}
+.hint{margin:0}
+.short-hint{display:none}
+@container (max-width:305px){
+  .full-hint{display:none}
+  .short-hint{display:inline}
+}
 .drop{position:relative;cursor:pointer}
 .drop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .drop:has(:disabled){opacity:.5}
@@ -195,16 +141,24 @@ p,small{font-size:13px;color:var(--muted)}
 .drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 [role=alert]{color:light-dark(#a52330,#ffbac0)}
 p{margin-top:6px}
-.examples{margin-left:auto;font-size:13px;gap:3px;min-height:26px}
+.examples{flex:none;white-space:nowrap;margin-left:auto;font-size:13px;gap:3px;min-height:26px}
 .examples[aria-expanded=true] svg{transform:rotate(180deg)}
-.downloads a{gap:3px}
-.downloads{margin-top:6px;flex-wrap:wrap;gap:3px 16px}
-.downloads a{text-decoration:none}
+.downloads{position:absolute;right:0;inset-block:0;gap:16px}
+.downloads a{gap:4px;min-height:32px;font-size:13px;text-decoration:none;white-space:nowrap}
 .downloads a:hover{text-decoration:underline}
+@container (max-width:425px){
+  .hint{min-height:44px;display:flex;align-items:center}
+  .downloads{flex-direction:column;align-items:flex-end;justify-content:center;gap:0}
+  .downloads a{min-height:22px;font-size:12px}
+}
 @media(max-width:540px){
   .tools .btn{padding-inline:7px;gap:5px;font-size:13px}
   .hint,.examples,.limit{font-size:12px}
   .limit{margin-left:0}
+}
+@media(max-width:480px){
+  .pdfs{position:relative}
+  .examples{position:absolute;right:0;bottom:100%}
 }
 @media(max-width:425px){
   .tools .btn svg{display:none}

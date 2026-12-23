@@ -1,6 +1,7 @@
 import { applicationLibrary } from './applicationLibrary.js'
 import { demo, onPages } from '../config/deployment.js'
 import { interpretationPath } from '../domain/company/interpretation.js'
+import { briefPath } from '../domain/company/disclosureBrief.js'
 
 export function canAuthenticate() {
   return !demo && !onPages() && ['http:', 'https:'].includes(globalThis.location?.protocol)
@@ -240,12 +241,17 @@ export function createAccountSession(onExpire = () => {}) {
     }
   }
 
-  function interpretChanges(selection, signal) {
-    return authorized(token => request(interpretationPath(selection), 200, {
+  function analyzeReports(operation, selection, signal) {
+    const path = () => operation === 'brief' ? briefPath(selection) : interpretationPath(selection, operation)
+    return authorized(token => request(path(), 200, {
       token, signal,
-      onError: status => Object.assign(new Error('공시 해석 요청에 실패했습니다.'), {status}),
+      onError: status => Object.assign(new Error('공시 분석 요청에 실패했습니다.'), {status}),
     }), signal)
   }
+
+  const interpretChanges = (selection, signal) => analyzeReports('interpret', selection, signal)
+  const detectChanges = (selection, signal) => analyzeReports('deep', selection, signal)
+  const analyzeDisclosure = (selection, signal) => analyzeReports('brief', selection, signal)
 
   async function edit(path, body, signal, apply) {
     const session = activeSession()
@@ -368,7 +374,7 @@ export function createAccountSession(onExpire = () => {}) {
 
   const library = applicationLibrary(authorized)
 
-  return { library, signup, login, acceptLogin, linkGoogle, restore, me, interpretChanges, logout, clear, dispose,
+  return { library, signup, login, acceptLogin, linkGoogle, restore, me, interpretChanges, detectChanges, analyzeDisclosure, logout, clear, dispose,
     extend, changeName, changePassword,
     get expiresAt() { return verified && current?.expiresAt > Date.now() ? current.expiresAt : null },
     get persisted() { return persisted } }

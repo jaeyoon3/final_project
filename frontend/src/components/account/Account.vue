@@ -1,60 +1,27 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { CircleUserRound, X } from 'lucide-vue-next'
-import { AccountError, canAuthenticate, createAccountSession } from '../../api/account.js'
+import { useAccountActions } from '../../composables/useAccountActions.js'
+import { useAccountForm } from '../../composables/useAccountForm.js'
+import { useAccountSession } from '../../composables/useAccountSession.js'
 import GoogleAccess from './GoogleAccess.vue'
 
-const emit = defineEmits(['identity','profile'])
-const loginHint=ref('')
-let afterLogin
-const available = canAuthenticate()
-const dialog = ref(null)
-const opened = ref(false)
-const googleActive = ref(false)
-const passwordInput = ref(null)
-const email = ref('')
-const name = ref('')
-const user = ref(null)
-const expiresAt=ref(null), remaining=ref(0), feedback=ref('')
-let countdown, dismiss
-function updateClock() {
-  clearTimeout(countdown)
-  const ms=Math.max(0,(expiresAt.value || 0)-Date.now())
-  remaining.value=Math.ceil(ms/60000)
-  if(ms>0)countdown=setTimeout(updateClock,ms%60000||60000)
-}
-function flash(message){
-  feedback.value=message
-  clearTimeout(dismiss)
-  dismiss=setTimeout(()=>{feedback.value=''},4200)
-}
-watch(expiresAt,updateClock)
-watch(user,value=>{
-  expiresAt.value=value?session.expiresAt:null
-  if(!value) feedback.value=''
-},{flush:'sync'})
-watch(() => user.value?.userId, () => { googleActive.value = false }, { flush: 'sync' })
-watch(() => user.value?.userId ?? null, id => emit('identity', id), { flush: 'sync' })
-const signup = ref(false)
-const busy = ref(false)
-const restoring = ref(false)
-const retryRestore = ref(false)
-const error = ref('')
-const notice = ref('')
-const title = computed(() => user.value ? 'Google 계정 연결' : restoring.value || retryRestore.value ? '로그인 확인' : signup.value ? '회원가입' : '로그인')
-const session = createAccountSession(() => {
-  user.value = null
-  retryRestore.value = false
-  if(!dialog.value?.open)flash('로그인이 만료됐어요. 다시 로그인해 주세요.')
+const emit = defineEmits(['identity', 'profile'])
+const form = useAccountForm()
+const { dialog, opened, googleActive, signup, email, name, passwordInput, loginHint, notice, error, switchForm, toggleGoogle } = form
+const account = useAccountSession(() => {
+  if (!dialog.value?.open) account.flash('로그인이 만료됐어요. 다시 로그인해 주세요.')
   error.value = '로그인이 만료됐습니다. 다시 로그인해 주세요.'
 })
-let controller
+const { available, session, user, retryRestore, expiresAt, remaining, feedback, updateName } = account
+const { busy, restoring, run, cancelDialogAction, signedIn } = useAccountActions(account, form)
+const title = computed(() => user.value ? 'Google 계정 연결'
+  : restoring.value || retryRestore.value ? '로그인 확인' : signup.value ? '회원가입' : '로그인')
 
-function switchForm(register) {
-  signup.value = register
-  name.value = notice.value = error.value = ''
-  if (passwordInput.value) passwordInput.value.value = ''
-}
+watch(() => user.value?.userId ?? null, id => {
+  googleActive.value = false
+  emit('identity', id)
+}, { flush: 'sync' })
 
 function open() {
   dialog.value.showModal()
@@ -62,54 +29,19 @@ function open() {
   if (user.value) run('me')
 }
 
-function showProfile(){
+function close() {
+  cancelDialogAction()
+  form.close()
+}
+
+function showProfile() {
   emit('profile')
   run('me')
 }
 
-function requestLogin(message, resume){
-  loginHint.value=message
-  afterLogin=resume
+function requestLogin(message, resume) {
+  form.setIntent(message, resume)
   open()
-}
-
-function clearIntent(){
-  loginHint.value=''
-  afterLogin=undefined
-}
-
-async function updateName(name,signal) {
-  const profile=await session.changeName(name,signal)
-  user.value=profile
-  return profile
-}
-async function changePassword(currentPassword,newPassword,signal) {
-  await session.changePassword(currentPassword,newPassword,signal)
-  user.value=null
-  switchForm(false)
-  await nextTick()
-  notice.value='비밀번호가 변경됐어요. 새 비밀번호로 로그인해 주세요.'
-  open()
-}
-defineExpose({open, requestLogin, user, expiresAt, remaining, feedback, busy, updateName, changePassword,
-  extend:()=>run('extend'), logout:()=>run('logout'), library:session.library, interpretChanges:session.interpretChanges})
-
-function toggleGoogle(active) {
-  googleActive.value = active
-  if (active) switchForm(false)
-}
-
-function signedIn(profile) {
-  clearTimeout(dismiss)
-  feedback.value=''
-  user.value = profile
-  if (!session.persisted) flash('브라우저에서 저장을 차단해 새로고침하면 다시 로그인해야 해요.')
-  const resume=afterLogin
-  close()
-  // Wait until the parent has restored this member's favorites before applying the action.
-  if(resume)nextTick(()=>{
-    if(user.value?.userId===profile.userId)resume()
-  })
 }
 
 function linked() {
@@ -118,87 +50,20 @@ function linked() {
   notice.value = 'Google 계정을 연결했습니다. 다음부터 Google로 로그인할 수 있어요.'
 }
 
-function close() {
-  // Restoring the tab and explicit logout run independently of this dialog.
-  if (!['logout','restore','extend'].includes(controller?.action)) controller?.abort()
-  clearIntent()
-  opened.value = googleActive.value = false
-  dialog.value.close()
+async function changePassword(currentPassword, newPassword, signal) {
+  await session.changePassword(currentPassword, newPassword, signal)
+  user.value = null
   switchForm(false)
-  email.value = ''
+  await nextTick()
+  notice.value = '비밀번호가 변경됐어요. 새 비밀번호로 로그인해 주세요.'
+  open()
 }
 
-async function run(action) {
-  if (!available || busy.value) return
-  busy.value = true
-  restoring.value = action === 'restore'
-  error.value = notice.value = ''
-  const request = new AbortController()
-  controller = { action, abort: () => request.abort() }
-  const signal = request.signal
-  const timer = setTimeout(() => request.abort(), 12000)
-  try {
-    if (action === 'restore') {
-      user.value = await session.restore(signal)
-      if(afterLogin && user.value && dialog.value?.open)signedIn(user.value)
-      retryRestore.value = false
-    } else if (action === 'extend') {
-      expiresAt.value=await session.extend(signal)
-      flash(session.persisted ? '로그인 시간을 연장했어요.' : '연장했지만 브라우저에서 저장을 차단해 새로고침하면 다시 로그인해야 해요.')
-    } else if (action === 'logout') {
-      clearIntent()
-      user.value = null
-      retryRestore.value = false
-      await session.logout(signal)
-      if (!dialog.value?.open) { flash('로그아웃했어요.');return }
-      notice.value = '로그아웃했습니다.'
-    } else if (action === 'me') {
-      user.value = await session.me(signal)
-    } else if (signup.value) {
-      await session.signup(email.value, passwordInput.value.value, name.value, signal)
-      signal.throwIfAborted()
-      switchForm(false)
-      notice.value = '가입을 마쳤습니다. 비밀번호를 다시 입력해 로그인해 주세요.'
-    } else {
-      signedIn(await session.login(email.value, passwordInput.value.value, signal))
-    }
-  } catch (err) {
-    if (action === 'restore') {
-      retryRestore.value = session.persisted
-      if (retryRestore.value) return
-    }
-    if (!dialog.value?.open) {
-      if(action==='extend' && user.value){
-        flash('로그인을 연장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.')
-        // A timeout can occur after the server has already revoked the old token.
-        nextTick(()=>{if(user.value)run('me')})
-      }
-      if(action==='logout')flash('기기에서 로그아웃했어요. 서버 연결을 확인해 주세요.')
-      return
-    }
-    error.value = action === 'logout'
-      ? '이 탭에서는 로그아웃했지만 계정 연결 상태를 확인하지 못했습니다.'
-      : err instanceof AccountError ? err.message : '계정 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.'
-  } finally {
-    clearTimeout(timer)
-    controller = null
-    busy.value = false
-    restoring.value = false
-    await nextTick()
-    if (passwordInput.value) {
-      passwordInput.value.value = ''
-      if (dialog.value.open && email.value) passwordInput.value.focus()
-    }
-  }
-}
-
-onMounted(() => {document.addEventListener('visibilitychange',updateClock);run('restore')})
-onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange',updateClock)
-  clearTimeout(countdown)
-  clearTimeout(dismiss)
-  controller?.abort()
-  session.dispose()
+defineExpose({
+  open, requestLogin, user, expiresAt, remaining, feedback, busy, updateName, changePassword,
+  extend: () => run('extend'), logout: () => run('logout'),
+  library: session.library, interpretChanges: session.interpretChanges, detectChanges: session.detectChanges,
+  analyzeDisclosure: session.analyzeDisclosure,
 })
 </script>
 

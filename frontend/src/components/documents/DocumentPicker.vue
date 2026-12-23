@@ -1,6 +1,10 @@
 <script setup>
+import BaseButton from '../common/BaseButton.vue'
+import SearchField from '../common/SearchField.vue'
+import { useDocumentSelection } from '../../composables/useDocumentSelection.js'
+import { useDocumentSearch } from '../../composables/useDocumentSearch.js'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import { FileText, FolderOpen, RefreshCw, Search, X } from 'lucide-vue-next'
+import { FileText, FolderOpen, RefreshCw, X } from 'lucide-vue-next'
 import { loadStoredPdfs } from '../../domain/application/applicationFiles.js'
 import { extractPages } from '../../domain/documents/portfolio.js'
 import { applicationTime } from '../../domain/company/updates.js'
@@ -13,17 +17,11 @@ const emit = defineEmits(['close', 'apply'])
 const titleId = useId()
 const dialog = ref(null), list = ref(null)
 const rows = shallowRef(null)
-const query = ref(''), limit = ref(30)
+const { search: query, filtered: matches } = useDocumentSearch(rows)
+const limit = ref(30)
 const status = ref(''), error = ref('')
 const busy = computed(() => Boolean(status.value))
-const ids = ref(props.selected.map(doc => doc.documentId))
-const index = computed(() => new Map(rows.value?.map(doc => [doc.documentId, doc])))
-const draft = computed(() => ids.value.map(id => index.value.get(id) || { documentId:id, fileName:'목록에 없는 문서' }))
-const missing = computed(() => rows.value && ids.value.some(id => !index.value.has(id)))
-const matches = computed(() => {
-  const q = query.value.trim().normalize('NFC').toLowerCase()
-  return q ? rows.value?.filter(doc => doc.fileName.normalize('NFC').toLowerCase().includes(q)) ?? [] : rows.value ?? []
-})
+const { ids, index, draft, missing, remove } = useDocumentSelection(rows, props.selected)
 watch(query, () => {
   limit.value = 30
   if (list.value) list.value.scrollTop = 0
@@ -50,11 +48,6 @@ async function refresh() {
   } finally {
     status.value = ''
   }
-}
-
-function remove(id) {
-  ids.value = ids.value.filter(value => value !== id)
-  error.value = ''
 }
 
 async function apply() {
@@ -88,11 +81,7 @@ async function apply() {
             :disabled="busy" @click="refresh"><RefreshCw :size="16"/></button>
           <button type="button" class="icon" aria-label="보관함 닫기" @click="emit('close')"><X :size="20"/></button>
         </div>
-        <label class="search">
-          <Search :size="17" aria-hidden="true"/>
-          <input v-model="query" type="search" autofocus autocomplete="off" aria-label="PDF 이름 검색"
-            placeholder="PDF 이름으로 검색"/>
-        </label>
+        <SearchField v-model="query" label="PDF 이름 검색" placeholder="PDF 이름으로 검색" autofocus/>
         <div class="summary" aria-live="polite">
           <span>{{ query.trim() ? '검색 결과' : '저장한 PDF' }} {{ matches.length }}개</span>
           <strong>{{ ids.length }} / 3개 선택</strong>
@@ -100,13 +89,13 @@ async function apply() {
         <div v-if="rows && draft.length" class="chosen">
           <button v-for="doc in draft" :key="doc.documentId" type="button" :title="doc.fileName"
             :class="{ stale:!index.has(doc.documentId) }" :disabled="busy"
-            :aria-label="doc.fileName + ' 선택 해제'" @click="remove(doc.documentId)">
+            :aria-label="doc.fileName + ' 선택 해제'" @click="remove(doc.documentId);error=''">
             <span>{{ doc.fileName }}</span><X :size="14"/>
           </button>
         </div>
         <div ref="list" class="list" :aria-busy="busy">
           <p v-if="!rows && !busy" class="empty">
-            <button type="button" class="btn" @click="refresh">다시 시도</button>
+            <BaseButton @click="refresh">다시 시도</BaseButton>
           </p>
           <p v-else-if="rows && !rows.length" class="empty">저장한 PDF가 없어요.<br>지원 준비에서 새 PDF를 추가해 주세요.</p>
           <p v-else-if="rows && !matches.length" class="empty">일치하는 문서가 없어요.
@@ -128,9 +117,9 @@ async function apply() {
         <p v-if="status" role="status">{{ status }}</p>
         <p v-else-if="error || missing" role="alert">{{ error || '보관함에서 사라진 문서가 있어요. 해당 파일을 선택 해제해 주세요.' }}</p>
         <div class="buttons">
-          <button type="button" class="btn" @click="emit('close')">취소</button>
-          <button type="button" class="btn primary" :disabled="busy || !rows || missing || (!ids.length && !selected.length)"
-            @click="apply">선택 완료</button>
+          <BaseButton @click="emit('close')">취소</BaseButton>
+          <BaseButton primary :disabled="busy || !rows || missing || (!ids.length && !selected.length)"
+            @click="apply">선택 완료</BaseButton>
         </div>
       </div>
     </dialog>
@@ -145,13 +134,11 @@ dialog {
 }
 dialog::backdrop { background:rgb(15 30 24 / 38%); backdrop-filter:blur(3px); }
 .picker { display:flex; flex-direction:column; height:min(580px,calc(100dvh - 36px)); overflow:auto; padding:18px 20px; gap:12px; }
-.head,.search,.choice,.chosen,.chosen button,.buttons,.summary { display:flex; align-items:center; gap:8px; }
+.head,.choice,.chosen,.chosen button,.buttons,.summary { display:flex; align-items:center; gap:8px; }
 .head h2 { flex:1; font-size:18px; }
 .head > svg,.summary strong,.more,.empty button,[role=status] { color:var(--accent); }
-.search { padding:0 12px; background:var(--page); border:1px solid var(--line); border-radius:9px; }
-.search input { flex:1; min-width:0; height:40px; border:0; outline:none; background:none; color:var(--ink); }
-.search:focus-within { border-color:var(--accent); }
-.search,.choice svg,small,.summary,.empty { color:var(--muted); }
+.search-field { flex:none; }
+.choice svg,small,.summary,.empty { color:var(--muted); }
 .summary { justify-content:space-between; font-size:13px; }
 .chosen { gap:5px; }
 .chosen button { min-width:0; color:var(--accent); background:var(--tint); padding:5px 8px; border-radius:7px; font-size:13px; font-weight:600; gap:4px; }
@@ -176,7 +163,6 @@ svg,.choice input { flex:none; }
 @media (max-width:540px) {
   .picker { padding:14px; }
   .head .icon { width:36px; height:36px; }
-  .search input { font-size:16px; }
   .buttons .btn { flex:1; }
   .choice svg { display:none; }
 }

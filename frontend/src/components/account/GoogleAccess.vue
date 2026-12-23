@@ -1,119 +1,43 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { AccountError, canAuthenticate } from '../../api/account.js'
+import { nextTick, ref } from 'vue'
+import { googleRequest } from '../../api/google.js'
+import { useGoogleProvider } from '../../composables/useGoogleProvider.js'
 
 const props = defineProps({ session: { type: Object, required: true }, linking: Boolean })
 const emit = defineEmits(['active', 'signed-in', 'linked'])
-const state = ref('hidden')
-const button = ref(null)
 const password = ref(null)
-const error = ref('')
 const signupEmail = ref(''), signupName = ref(''), nameInput = ref(null)
-let clientId, credential, signupToken, request, timeout
+let credential, signupToken
 
-function stop() {
-  clearTimeout(timeout)
-  request?.abort()
-  request = null
+const provider = useGoogleProvider(props, emit, { clearFields, onCredential })
+const { state, button, error, start, cancel } = provider
+
+function clearFields() {
   credential = signupToken = null
   signupName.value = signupEmail.value = ''
   if (password.value) password.value.value = ''
 }
 
-function cancel() {
-  stop()
-  state.value = 'idle'
-  emit('active', false)
+function onCredential(proof) {
+  credential = proof
+  if (!props.linking) return submit()
+  state.value = 'confirm'
+  nextTick(() => password.value?.focus())
 }
 
-function failed(err) {
-  stop()
-  state.value = 'error'
-  error.value = err instanceof AccountError ? err.message : 'Google 인증을 마치지 못했습니다. 다시 시도해 주세요.'
-}
-
-function begin() {
-  stop()
-  request = new AbortController()
-  timeout = setTimeout(() => failed(new AccountError('응답이 지연됩니다. 다시 시도해 주세요.')), 15000)
-  return request.signal
-}
-
-async function api(path, signal, body) {
-  if (!canAuthenticate()) throw new AccountError('웹 서버에서 이용해 주세요.')
-  const headers = { Accept: 'application/json' }
-  if (path !== '/config') headers['X-Career-Google'] = '1'
-  if (body) headers['Content-Type'] = 'application/json'
-  const response = await fetch('/api/auth/google' + path, {
-    method: path === '/config' ? 'GET' : 'POST', headers, signal,
-    credentials: 'same-origin', redirect: 'error', mode: 'same-origin', cache: 'no-store',
-    body: body && JSON.stringify(body),
-  })
-  if (!path && response.status === 202) return { signup: await response.json() }
-  if (response.status === 409) throw new AccountError('이미 가입한 계정이에요. 이메일로 로그인한 뒤 마이페이지에서 Google 계정을 연결해 주세요.')
-  if (response.status !== 200) throw new AccountError('Google 인증을 다시 진행해 주세요.')
-  return response.json()
-}
-
-// No third-party script is requested until the user explicitly chooses Google.
-function loadGoogle(signal) {
-  if (window.google?.accounts?.id) return Promise.resolve(window.google.accounts.id)
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = 'https://accounts.google.com/gsi/client'
-    script.async = true
-    script.referrerPolicy = window.location?.protocol === 'http:' ? 'no-referrer-when-downgrade' : 'strict-origin-when-cross-origin'
-    const abort = () => { script.remove(); reject(new Error()) }
-    signal.addEventListener('abort', abort, { once: true })
-    script.onload = () => {
-      signal.removeEventListener('abort', abort)
-      if (window.google?.accounts?.id) resolve(window.google.accounts.id)
-      else abort()
-    }
-    script.onerror = abort
-    document.head.appendChild(script)
-  })
-}
-
-async function start() {
-  if (!canAuthenticate() || !clientId) return
-  const signal = begin()
-  state.value = 'loading'
-  emit('active', true)
-  try {
-    const id = await loadGoogle(signal)
-    signal.throwIfAborted()
-    const { nonce } = await api('/challenge', signal)
-    signal.throwIfAborted()
-    if (typeof nonce !== 'string' || !nonce) throw new Error()
-    clearTimeout(timeout)
-    timeout = setTimeout(() => failed(new AccountError('인증 시간이 지났습니다. 다시 시도해 주세요.')), 175000)
-    state.value = 'select'
-    await nextTick()
-    signal.throwIfAborted()
-    id.initialize({
-      client_id: clientId, nonce, auto_select: false, ux_mode: 'popup',
-      callback: result => {
-        if (signal.aborted || state.value !== 'select') return
-        if (typeof result?.credential !== 'string' || !result.credential) return failed()
-        credential = result.credential
-        if (props.linking) {
-          state.value = 'confirm'
-          nextTick(() => password.value?.focus())
-        } else submit()
-      },
-    })
-    id.renderButton(button.value, {
-      theme: 'outline', type: 'standard', text: props.linking ? 'continue_with' : 'signin_with',
-      size: 'large', locale: 'ko', width: Math.min(340, button.value.clientWidth),
-    })
-  } catch (err) {
-    if (!signal.aborted) failed(err)
-  }
+function confirmSignup(offer) {
+  if (typeof offer.signupToken !== 'string' || !offer.signupToken ||
+      typeof offer.email !== 'string' || !offer.email.trim()) throw new Error()
+  signupToken = offer.signupToken
+  signupEmail.value = offer.email
+  signupName.value = typeof offer.name === 'string' ? offer.name : ''
+  provider.transition('signup')
+  nextTick(() => nameInput.value?.focus())
 }
 
 async function submit() {
-  if (!request || state.value === 'sending') return
+  const { signal } = provider
+  if (!signal || state.value === 'sending') return
   const registering = state.value === 'signup'
   if (registering ? !signupToken || !signupName.value.trim() : !credential) return
   const confirmation = registering ? { signupToken, name: signupName.value.trim() } : null
@@ -122,59 +46,28 @@ async function submit() {
   if (props.linking && !secret) return
   if (password.value) password.value.value = ''
   credential = signupToken = null
-  const signal = request.signal
-  clearTimeout(timeout)
-  timeout = setTimeout(() => failed(new AccountError('인증 시간이 지났습니다. 다시 시도해 주세요.')), 15000)
-  state.value = 'sending'
+  provider.transition('sending')
   try {
     if (props.linking) {
       await props.session.linkGoogle(proof, secret, signal)
       signal.throwIfAborted()
       cancel()
       emit('linked')
-    } else {
-      const response = registering
-        ? await api('/signup', signal, confirmation)
-        : await api('', signal, { credential: proof })
-      signal.throwIfAborted()
-      if (!registering && response?.signup) {
-        const offer = response.signup
-        if (typeof offer.signupToken !== 'string' || !offer.signupToken ||
-            typeof offer.email !== 'string' || !offer.email.trim()) throw new Error()
-        signupToken = offer.signupToken
-        signupEmail.value = offer.email
-        signupName.value = typeof offer.name === 'string' ? offer.name : ''
-        clearTimeout(timeout)
-        timeout = setTimeout(() => failed(new AccountError('가입 확인 시간이 지났어요. Google 인증을 다시 해 주세요.')), 175000)
-        state.value = 'signup'
-        await nextTick()
-        nameInput.value?.focus()
-        return
-      }
-      const profile = await props.session.acceptLogin(response, signal)
-      signal.throwIfAborted()
-      clearTimeout(timeout)
-      emit('signed-in', profile)
+      return
     }
+    const response = registering
+      ? await googleRequest('/signup', signal, confirmation)
+      : await googleRequest('', signal, { credential: proof })
+    signal.throwIfAborted()
+    if (!registering && response?.signup) return confirmSignup(response.signup)
+    const profile = await props.session.acceptLogin(response, signal)
+    signal.throwIfAborted()
+    provider.finish()
+    emit('signed-in', profile)
   } catch (err) {
-    if (!signal.aborted) failed(err)
+    if (!signal.aborted) provider.failed(err)
   }
 }
-
-onMounted(async () => {
-  if (!canAuthenticate()) return
-  request = new AbortController()
-  const signal = request.signal
-  timeout = setTimeout(stop, 5000)
-  try {
-    const config = await api('/config', signal)
-    if (signal.aborted || typeof config?.clientId !== 'string' || !config.clientId.trim()) return
-    clientId = config.clientId
-    state.value = 'idle'
-  } catch { /* Local login remains available when Google is not configured. */ }
-  finally { if (!signal.aborted) clearTimeout(timeout) }
-})
-onBeforeUnmount(stop)
 </script>
 
 <template>
