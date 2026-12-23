@@ -1,3 +1,5 @@
+import { periodicReports } from '../company/reportPeriods.js'
+
 export const maxFilings = 20
 export const limits = {
   keywords: {label:'키워드', length:50, count:12},
@@ -24,8 +26,9 @@ export const filingPresets = [3, 5, 10]
 export function suggestedIds(rows, initial, comparison, count = filingPresets[0]) {
   const available = new Set(rows.map(r=>r.id))
   const pair = [comparison?.current?.rceptNo,comparison?.previous?.rceptNo]
-  const periodic = rows.filter(r=>r.type==='정기보고서').slice(0,2)
-  const ranked = [initial?.id,...pair,...periodic.map(r=>r.id),...rows.map(r=>r.id)]
+  const periodic = rows.some(row=>/^\d{14}$/.test(row.id))
+    ? periodicReports(rows) : rows.filter(row=>row.type==='정기보고서')
+  const ranked = [initial?.id,...pair,...periodic.slice(0,2).map(r=>r.id),...rows.map(r=>r.id)]
   return [...new Set(ranked.filter(id=>available.has(id)))].slice(0,count)
 }
 
@@ -39,8 +42,19 @@ export function addFilings(ids, rows) {
   return [...new Set([...ids,...rows.map(row=>row.id)])].slice(0,maxFilings)
 }
 
-// Keep product and technology names intact before extracting individual English terms.
-const terms = /Programmable Money|Agentic AI|Physical AI|[A-Za-z][A-Za-z0-9+#-]{2,}|AI 가속기|사이버 보안|프로젝트 관리 자동화|파운데이션 모델|반도체|스토리지|자율주행|클라우드|로보틱스|데이터센터|데이터 센터|신규 시설투자|공급계약|AI 에이전트/gi
+// Prefer the reported subject. Preserve named phrases without a list of industries or occupations.
+function subjectKeywords(topic, excerpt) {
+  const labels = clean(topic).split(/\s+·\s+/).map(label => label.replace(/\s+체결$/, ''))
+  const text = clean(excerpt)
+  const names = text.match(/(?<![a-zA-Z0-9])[A-Z][A-Za-z0-9+#-]+(?: [A-Z][A-Za-z0-9+#-]+){0,3}/g) ?? []
+  const opening = text.match(/^([가-힣]{2,10} [가-힣]{2,8})(?=\s|$)/)?.[1]
+  const sentencePart = /(?:당사|회사|이번|당기|현재|관련|위한|통해|에서|으로|합니다|습니다|있는|하는|또한|특히|이에|따라|다양한|아울러|최근|그리고|해당|등의|대한|주요|기존)(?:\s|$)|[은는을를의과와에](?:\s|$)/
+  if (opening && !sentencePart.test(opening) && !labels.some(label=>label.includes(opening))) names.push(opening)
+  return unique([...labels, ...names])
+    .filter(term => term.length >= 2 && term.length <= limits.keywords.length)
+    .filter((term, i, all) => !all.some((other, j) => i !== j && other.startsWith(term+' ')))
+    .slice(0, 2)
+}
 
 function reportTopic(row) {
   const title = clean(row.title)
@@ -51,32 +65,29 @@ function reportTopic(row) {
 // A saved interpretation can prioritize verified passages, never provide company facts itself.
 export function suggestText(selected, comparison, interpretations=[]) {
   const keywords = [], recentIssues = []
-  function include(topic, issue, tags=[]) {
+  function include(topic, issue, excerpt='') {
     if(!topic || !issue || recentIssues.length>=3 || recentIssues.includes(issue)) return
     const body = clean(issue)
     recentIssues.push(body.length<=450 ? body : body.slice(0,449).replace(/[\uD800-\uDBFF]$/,'')+'…')
-    const matches = (topic+' '+body).match(terms) ?? []
-    const choices = unique([...matches,...topic.split(' · '),...tags])
-      .filter(t=>t.length<=50 && !['연구개발','백엔드','인프라','플랫폼','AI 연구 활동'].includes(t))
-    const distinct = choices.filter((term,i)=>!choices.slice(0,i).some(other=>term.startsWith(other+' ')))
-    keywords.push(...distinct.slice(0,2))
+    keywords.push(...subjectKeywords(topic, excerpt))
   }
   const ids = new Set(selected.map(row=>row.id))
   const current = comparison?.current?.rceptNo
   const previous = comparison?.previous?.rceptNo
   if(ids.has(current) && ids.has(previous) && current!==previous){
-    const changes = (comparison.highlights || []).filter(h=>h.kind!=='REMOVED' && h.description)
+    const changes = [...(comparison.highlights || []), ...(comparison.issues || [])]
+      .filter(h=>h.kind!=='REMOVED' && h.description)
     const ranked = (interpretations||[]).map(i=>changes.find(h=>h.topic===i.topic && h.kind===i.kind &&
       h.currentQuote===i.currentQuote && h.previousQuote===i.previousQuote)).filter(Boolean)
     for(const h of [...ranked,...changes]){
       const label = h.kind==='ADDED' ? ' 문구 추가' : ''
-      include(h.topic,h.topic+label+' · '+h.description,h.tags)
+      include(h.topic,h.topic+label+' · '+h.description,h.currentQuote)
     }
   }
   if(ids.has(current)){
     for(const item of comparison.interests || []){
       if(!recentIssues.some(issue=>issue.startsWith(item.topic+' · ')))
-        include(item.topic,item.topic+' · '+item.quote)
+        include(item.topic,item.topic+' · '+item.quote,item.quote)
     }
   }
   if(!recentIssues.length){

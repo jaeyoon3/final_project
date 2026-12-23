@@ -1,168 +1,65 @@
 <script setup>
-import {computed,nextTick,ref,shallowRef,toRaw,useId,watch} from 'vue'
-import {ArrowUpRight,ChevronDown,Plus,Search,X} from 'lucide-vue-next'
-import {
-  addFilings,editEntry,emptyRemovals,filingOptions,filingPresets,limits,markRemoved,matchingFilings,maxFilings,
-  refreshText,restoredRemovals,suggestedIds,suggestText,
-} from '../../domain/application/applicationEvidence.js'
+import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
+import { ArrowUpRight, ChevronDown, Plus, Search, X } from 'lucide-vue-next'
+import { addFilings, filingPresets, limits, matchingFilings, maxFilings } from '../../domain/application/applicationEvidence.js'
+import { useApplicationEvidence } from '../../composables/useApplicationEvidence.js'
+import { isPastReportYear } from '../../domain/company/reportPeriods.js'
 
-const props=defineProps({
+const props = defineProps({
   modelValue:Object, rows:{type:Array,default:()=>[]}, initial:Object, comparison:Object,
-  savedInterpretation:{type:Array,default:()=>[]}, year:Number,loading:Boolean,
+  savedInterpretation:{type:Array,default:()=>[]}, year:Number, loading:Boolean,
 })
-const emit=defineEmits(['update:modelValue'])
-const uid=useId()
-const options=computed(()=>filingOptions(props.rows))
-const available=computed(()=>new Map(options.value.map(row=>[row.id,row])))
-const selected=computed(()=>value.value.ids.map(id=>available.value.get(id)).filter(Boolean))
-const value=shallowRef(props.modelValue || {ids:[],keywords:[],recentIssues:[]})
-// A restored or hand-picked list must not be replaced by a late calendar response.
-const preset=ref(props.modelValue ? null : filingPresets[0])
-const header=ref(null), expanded=ref(false), query=ref(''), limit=ref(30), list=ref(null)
-const selectedSet=computed(()=>new Set(value.value.ids))
-const activePreset=computed(()=>{
-  if(preset.value!==null)return preset.value
-  const count=selectedSet.value.size
-  if(!filingPresets.includes(count))return null
-  const ranked=suggestedIds(options.value,props.initial,props.comparison,count)
-  return ranked.length===count && ranked.every(id=>selectedSet.value.has(id)) ? count : null
-})
+const emit = defineEmits(['update:modelValue'])
+const uid = useId()
+const past = computed(() => isPastReportYear(props.year))
+const { options, rowsFor, selection:value, selectedSet, selected, preset, activePreset, expanded,
+  editor:entryEditor, applyPreset, select, freeze } = useApplicationEvidence(props, emit)
+const { editor, draft, editing, field, error, start, cancel, remove, commitDraft, editorKey } = entryEditor
+const header = ref(null), query = ref(''), limit = ref(30), list = ref(null)
+
 // Pin at open/preset time only. A checkbox should not jump away from the pointer.
-const pinned=shallowRef([])
-const ordered=computed(()=>{
-  const ids=new Set(pinned.value)
-  return [...pinned.value.map(id=>available.value.get(id)).filter(Boolean),...options.value.filter(r=>!ids.has(r.id))]
+const pinned = shallowRef([])
+watch(() => value.value.ids, ids => {
+  if (expanded.value && preset.value !== null) pinned.value = ids
 })
-const matches=computed(()=>matchingFilings(ordered.value,query.value))
-const additional=computed(()=>matches.value.filter(row=>!selectedSet.value.has(row.id))
-  .slice(0,Math.max(0,maxFilings-value.value.ids.length)))
-const editor=ref(null), draft=ref(''), editing=ref(null), field=ref(''), error=ref('')
-let restored=!!props.modelValue, frozen=false
-let previous=suggestions(value.value.ids)
-let removed=restored?restoredRemovals(value.value,previous):emptyRemovals()
+const ordered = computed(() => {
+  const ids = new Set(pinned.value)
+  return [...rowsFor(pinned.value), ...options.value.filter(row => !ids.has(row.id))]
+})
+const matches = computed(() => matchingFilings(ordered.value, query.value))
+const additional = computed(() => matches.value.filter(row => !selectedSet.value.has(row.id))
+  .slice(0, Math.max(0, maxFilings - value.value.ids.length)))
 
-function suggestions(ids) {
-  return suggestText(ids.map(id=>available.value.get(id)).filter(Boolean),props.comparison,props.savedInterpretation)
+function resetList() {
+  limit.value = 30
+  if (list.value) list.value.scrollTop = 0
 }
-function publish(next) {
-  // Parent renders may recreate the rows/interpretation array without changing the selection.
-  if(props.modelValue && ['ids','keywords','recentIssues'].every(name=>
-    next[name].length===value.value[name].length && next[name].every((v,i)=>v===value.value[name][i]))) return
-  value.value=next
-  emit('update:modelValue',next)
-}
-function update(ids) {
-  const next=suggestions(ids)
-  const text=refreshText(value.value,previous,next,removed)
-  previous=next
-  publish({ids,...text})
-}
-function refreshSelection(){
-  const ids=preset.value===null ? value.value.ids
-    : suggestedIds(options.value,props.initial,props.comparison,preset.value)
-  update(ids)
-  if(expanded.value && preset.value!==null) pinned.value=ids
-}
-function usePreset(count){
-  if(!commitDraft())return
-  restored=frozen=false
-  preset.value=count
-  query.value=''
+watch(query, resetList)
+
+function usePreset(count) {
+  if (!commitDraft()) return
+  query.value = ''
   resetList()
-  refreshSelection()
+  applyPreset(count)
+  if (expanded.value) pinned.value = value.value.ids
 }
-function select(ids) {
-  if(!commitDraft())return
-  preset.value=null
-  restored=false
-  update(ids)
-}
-function resetList(){
-  limit.value=30
-  if(list.value)list.value.scrollTop=0
-}
-function toggleDetails(){
-  if(expanded.value && !commitDraft())return
-  expanded.value=!expanded.value
-  query.value=''
+function toggleDetails() {
+  if (expanded.value && !commitDraft()) return
+  expanded.value = !expanded.value
+  query.value = ''
   resetList()
-  if(expanded.value)pinned.value=value.value.ids
-  else nextTick(()=>header.value?.scrollIntoView({block:'nearest'}))
+  if (expanded.value) pinned.value = value.value.ids
+  else nextTick(() => header.value?.scrollIntoView({ block:'nearest' }))
 }
-// Saving and showing the guide must use the same evidence, even if a late response arrives.
-function freeze() {
-  frozen=true
-}
-function toggle(id,event) {
+function toggle(id, event) {
   // Invalid edits keep the selection and the checkbox unchanged.
-  event.target.checked=selectedSet.value.has(id)
-  const ids=value.value.ids
-  if(selectedSet.value.has(id)) select(ids.filter(v=>v!==id))
-  else if(ids.length<maxFilings) select([...ids,id])
+  event.target.checked = selectedSet.value.has(id)
+  const ids = value.value.ids
+  if (selectedSet.value.has(id)) select(ids.filter(v => v !== id))
+  else if (ids.length < maxFilings) select([...ids, id])
 }
-watch(()=>props.modelValue,next=>{
-  if(toRaw(next)===toRaw(value.value))return
-  frozen=false
-  cancel()
-  expanded.value=false
-  preset.value=next ? null : filingPresets[0]
-  if(!next){
-    restored=false
-    value.value={ids:[],keywords:[],recentIssues:[]}
-    removed=emptyRemovals()
-    refreshSelection()
-    return
-  }
-  value.value=next
-  restored=true
-  previous=suggestions(next.ids)
-  removed=restoredRemovals(next,previous)
-})
-watch([options,()=>props.initial,()=>props.savedInterpretation,()=>props.comparison],()=>{
-  if(restored) {
-    previous=suggestions(value.value.ids)
-    removed=restoredRemovals(value.value,previous)
-  }else if(!frozen) refreshSelection()
-},{immediate:true})
-watch(query,resetList)
 
-function start(name,item=null) {
-  if(field.value && !commitDraft()) return
-  field.value=name
-  editing.value=item
-  draft.value=item||''
-  nextTick(()=>editor.value?.focus())
-}
-function cancel() {
-  draft.value=error.value=field.value=''
-  editing.value=null
-}
-function remove(name,item) {
-  if(editing.value===item && field.value===name) cancel()
-  markRemoved(removed,name,item)
-  publish({...value.value,[name]:value.value[name].filter(s=>s!==item)})
-}
-function commitDraft() {
-  const name=field.value
-  if(!name || (!draft.value.trim() && !editing.value)) { cancel(); return true }
-  try{
-    const list=editEntry(value.value[name],name,draft.value,editing.value)
-    if(editing.value && !list.includes(editing.value)) markRemoved(removed,name,editing.value)
-    publish({...value.value,[name]:list})
-    cancel()
-    return true
-  }catch(e){
-    error.value=e.message
-    nextTick(()=>editor.value?.focus())
-    return false
-  }
-}
-function editorKey(event) {
-  if(event.isComposing||event.keyCode===229) return
-  if(event.key==='Enter' && !event.shiftKey){ event.preventDefault();commitDraft() }
-  if(event.key==='Escape'){ event.preventDefault();cancel() }
-}
-defineExpose({commitDraft,freeze})
+defineExpose({ commitDraft, freeze })
 </script>
 
 <template>
@@ -179,6 +76,7 @@ defineExpose({commitDraft,freeze})
         {{expanded?'접기':'자세히 보기'}} <ChevronDown :size="16" aria-hidden="true"/>
       </button>
     </div>
+    <small class="summary-note" v-if="past">{{year}}년 공시 기준</small>
     <small class="summary-note" role="status" v-if="loading">공시 목록을 확인하고 있어요.</small>
     <small class="summary-note" role="status" v-else-if="!options.length">선택 가능한 공시가 없어요.</small>
     <small class="summary-note" role="status" v-else-if="activePreset===null && !expanded">{{selected.length}}건 선택됨</small>
@@ -194,7 +92,7 @@ defineExpose({commitDraft,freeze})
             placeholder="공시명, 접수일 또는 접수번호 검색" @keydown.enter.prevent>
         </label>
         <div class="bulk">
-          <small aria-live="polite">{{year?year+'년 · ':''}}{{value.ids.length}} / {{maxFilings}}건 선택</small>
+          <small aria-live="polite">{{year&&!past?year+'년 · ':''}}{{value.ids.length}} / {{maxFilings}}건 선택</small>
           <button v-if="query.trim() && additional.length" type="button"
             @click="select(addFilings(value.ids,additional))">검색 결과 {{additional.length}}건 추가</button>
           <button type="button" :disabled="!selected.length" @click="select([])">전체 해제</button>

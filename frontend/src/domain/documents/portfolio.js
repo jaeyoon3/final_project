@@ -78,30 +78,25 @@ const stopWords = new Set([
   '경험', '개발', '개발자', '직무', '업무', '지원', '필수', '우대', '관련', '활용', '담당',
   '기반', '채용', '서비스', '기술', '요구', '프로젝트', '작업', '필요', '가능', '보유', '역량',
   '문제', '다양한', '통해', '대한', '있는', '하는', '하고', '및', '합니다', '있는분', '포트폴리오',
-  'and', 'the', 'with', 'engineer', 'developer',
+  '회사', '기업', '공시', '보고서', '주요', '대표', '사업', '개요', '설명', '있으며', '있습니다',
+  '내용', '당사', '자료', '본문', '참고사항', '기타', '항목', '위한', '통한', '또는',
+  'and', 'the', 'with', 'for', 'from', 'of', 'on', 'to', 'in', 'is', 'are', 'as', 'engineer', 'developer',
 ])
 
-// A broad job title alone may not literally appear on a project page.
-const skillsByRole = [
-  [/백엔드|서버|back[ -]?end/i, 'API Spring 스프링 Java 서버 Django Node Express MySQL SQL 인덱스 커서 페이지네이션 쿼리 p95'],
-  [/프론트|front[ -]?end/i, 'React Vue JavaScript TypeScript CSS 웹접근성'],
-  [/데이터|데이터베이스|\b(DBA|data)\b/i, 'SQL MySQL 인덱스 쿼리 분석 통계 Python'],
-  [/인프라|클라우드|devops/i, 'AWS Docker Kubernetes 배포 모니터링'],
-  [/디자인|디자이너|UX|UI/i, 'Figma 피그마 프로토타입 사용자 리서치'],
-]
-
-function terms(text) {
+// Keep the original spelling for display. Only match words supplied by the
+// applicant or the source documents, without inferring skills from job titles.
+export function terms(text = '') {
   const words = text.normalize('NFKC').match(/[가-힣]+|[A-Za-z][A-Za-z0-9+#]*/g) ?? []
   const result = new Map()
   for (const word of words) {
-    const token = word.replace(/^([가-힣]{2,}?)(으로|에서|까지|을|를|이|가|와|과|의|에|로|은|는)$/, '$1')
+    const token = word.replace(/^([가-힣]{2,}?)(으로|에서|까지|을|를|이|가|와|과|의|에|로|은|는|했습니다|합니다|하며|하여|하고|하는)$/, '$1')
     const key = token.toLowerCase()
     if (key.length > 1 && !stopWords.has(key)) result.set(key, token)
   }
   return result
 }
 
-function matches(text, keywords) {
+export function matches(text, keywords) {
   const lower = text.normalize('NFKC').toLowerCase()
   const latin = new Set(lower.match(/[a-z][a-z0-9+#]*/g))
   return [...keywords].filter(([key]) => /[가-힣]/.test(key) ? lower.includes(key) : latin.has(key))
@@ -140,39 +135,35 @@ function* sentences(text) {
 // Compare distinct words, not keyword repetitions. A posting match has priority
 // over any tie-breaker. A company topic by itself is not evidence of job fit.
 export function recommend(pages, role = '', posting = '', issue = '', emphasis = '') {
-  const skills = skillsByRole.filter(([pattern]) => pattern.test(role)).map(([, words]) => words).join(' ')
-  const groups = [posting, role, skills, issue, emphasis].map(terms)
+  const groups = [posting, role, issue, emphasis].map(terms)
   let best
   for (const [index, text] of pages.entries()) {
     for (const quote of excerpts(text)) {
       // A list of skills alone is not project evidence.
       if (!/다[.!?]|구현|개선|단축|해결|구축|설계|개발(?!자)|분석|기획|제작|운영|적용|검증|테스트|수행|달성|관리|자동화|[a-z]ed\b/i.test(quote)) continue
-      const [job, title, related, topic, angle] = groups.map(group => matches(quote, group))
-      if (!job.length && !title.length && !related.length) continue
-      const score = [job.length, angle.length, title.length, related.length, topic.length, Number(/다\.$/.test(quote)), -quote.length]
+      const [job, title, topic, angle] = groups.map(group => matches(quote, group))
+      if (!job.length && !title.length) continue
+      const score = [job.length, title.length, angle.length, topic.length, Number(/다\.$/.test(quote)), -quote.length]
       const diff = best && score.findIndex((value, i) => value !== best.score[i])
       if (!best || (diff >= 0 && score[diff] > best.score[diff])) {
-        best = { page: index + 1, quote, score, job, title, related, topic }
+        best = { page: index + 1, quote, score, job, title, topic }
       }
     }
   }
   if (!best) return null
-  const { page, quote, job, title, related, topic } = best
+  const { page, quote, job, title, topic } = best
   const direct = job.length ? job : title
-  const focus = (direct.length ? direct : related).slice(0, 3).join(' · ')
-  const basis = job.length ? '채용 공고' : title.length ? '지원 직무명' : '직무별 기술 목록'
+  const focus = direct.slice(0, 3).join(' · ')
+  const basis = job.length ? '채용 공고' : '지원 직무명'
   const shared = topic.find(term => direct.includes(term)) ?? topic[0]
   const overlap = shared ? ' 공시에서도 ‘' + shared + '’ 표현을 확인할 수 있습니다.' : ''
   const reason = 'PDF ' + page + '쪽에서 ' + basis + '의 키워드 ‘' + focus + '’ 관련 경험을 찾았습니다.' + overlap
-  let first = '이 경험에서 본인이 직접 해결한 문제와 담당 범위는 무엇이었나요?'
-  if (/결제|승인|멱등/.test(quote)) first = '결제 요청이 반복될 때 중복 승인 여부를 어떻게 확인할 수 있나요?'
-  else if (/검색|커서|페이지네이션|인덱스/.test(quote)) first = '검색 결과의 정확성과 응답 속도를 각각 어떻게 검증할 수 있나요?'
   return {
     page, quote, reason,
-    essay: '‘' + focus + '’ 관련 문제를 한 문장으로 소개하세요. 본인이 선택한 방법과 그 이유를 적고, 문서에서 확인할 수 있는 결과로 마무리하세요.',
+    essay: '‘' + focus + '’ 관련 경험에서 맡은 일을 먼저 설명하세요. 본인이 선택한 방법과 그 이유를 적고, 문서에서 확인할 수 있는 결과로 마무리하세요.',
     questions: [
-      first,
-      '‘' + focus + '’ 관련 작업에서 검토한 다른 방법과 최종 선택의 기준은 무엇이었나요?',
+      '‘' + focus + '’ 관련 경험에서 본인이 맡은 일과 직접 내린 결정은 무엇이었나요?',
+      '그때 검토한 다른 방법과 최종 선택의 기준은 무엇이었나요?',
       '같은 조건에서 결과를 다시 확인하려면 어떤 기록을 남겨야 할까요?',
     ],
   }

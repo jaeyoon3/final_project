@@ -104,6 +104,20 @@ test('multiword technology names remain a single keyword',()=>{
   assert.ok(!keywords.includes('Programmable') && !keywords.includes('Money'))
 })
 
+test('sentence transitions and suffixes of measurements are not subjects',()=>{
+  const topics={current:comparison.current,interests:[
+    {topic:'임베디드 금융',quote:'또한 임베디드 금융을 제공합니다.'},
+    {topic:'통신',quote:'특히, 100GHz 이상의 대역을 사용합니다.'}
+  ]}
+  assert.deepEqual(suggestText([current],topics).keywords,['임베디드 금융','통신'])
+})
+
+test('nontechnical keywords come from subjects and quotes, never unrelated role tags',()=>{
+  const row={...first,topic:'조리 관리',description:'검수 범위 확대',currentQuote:'식자재 검수 절차를 추가했습니다.',tags:['개발자','백엔드']}
+  const evidence=suggestText([current,previous],{...comparison,highlights:[row],interests:[]})
+  assert.deepEqual(evidence.keywords,['조리 관리','식자재 검수'])
+})
+
 test('late comparison after restoring a record lets deselection clear only the generated entries',()=>{
   const suggestions=suggestText([current,previous],comparison)
   const restored={keywords:['개인 관심사',suggestions.keywords[0]],recentIssues:[suggestions.recentIssues[0]]}
