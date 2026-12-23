@@ -30,7 +30,8 @@ MIGRATIONS = (("001-company-directory", ("companies", "company_sources")),
               ("007-company-disclosure-comparisons", ("company_disclosure_comparisons",)),
               ("008-company-guide-report", ()),
               ("009-disclosure-interpretations", ("company_disclosure_interpretations",)),
-              ("010-disclosure-changes", ("company_disclosure_changes",)))
+              ("010-disclosure-changes", ("company_disclosure_changes",)),
+              ("011-disclosure-days", ("disclosure_days", "disclosure_day_items")))
 PORT = 33317
 DB = "career_dev"
 APP_USER = "career_app"

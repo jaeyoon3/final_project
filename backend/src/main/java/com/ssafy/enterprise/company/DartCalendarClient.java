@@ -26,6 +26,7 @@ class DartCalendarClient {
     public record Disclosure(String rceptNo, String title, LocalDate publishedOn, String sourceUrl) {}
     public record Filing(String corpCode, String companyName, String title, String rceptNo, String sourceUrl) {}
     public record MarketDay(LocalDate date, int count, List<Filing> filings) {}
+    static final class QuotaExceeded extends IOException {}
 
     static final int MAX_PAGES = 50;
     private static final int PAGE_SIZE = 100;
@@ -106,6 +107,7 @@ class DartCalendarClient {
     MarketDay parseMarketDay(LocalDate date, byte[] bytes, int page, int size) throws IOException {
         var data = json.readTree(bytes);
         String status = data.path("status").asString("");
+        if ("020".equals(status)) throw new QuotaExceeded();
         if (page == 1 && "013".equals(status)) return new MarketDay(date, 0, List.of());
         var list = data.path("list");
         int total = data.path("total_count").asInt(-1);
@@ -149,6 +151,7 @@ class DartCalendarClient {
                 .timeout(Duration.ofSeconds(8)).GET().build();
         var response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
         try (var body = response.body()) {
+            if (response.statusCode() == 429) throw new QuotaExceeded();
             if (response.statusCode() != 200) throw new IOException();
             var bytes = body.readNBytes(MAX_BYTES + 1);
             if (bytes.length > MAX_BYTES) throw new IOException();
@@ -172,6 +175,7 @@ class DartCalendarClient {
         for (int page = 1; page <= pages; page++) {
             var data = json.readTree(reader.read(page));
             var status = data.path("status").asString("");
+            if ("020".equals(status)) throw new QuotaExceeded();
             if (page == 1 && "013".equals(status)) return List.of();
             int count = data.path("total_count").asInt(-1);
             int reportedPages = data.path("total_page").asInt(-1);
