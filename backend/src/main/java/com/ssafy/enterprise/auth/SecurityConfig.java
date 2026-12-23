@@ -41,13 +41,15 @@ class SecurityConfig {
         return http.securityMatcher("/api/auth/**", "/api/users/me", "/api/users/me/**", "/api/documents", "/api/documents/**",
                         "/api/v1/applications", "/api/v1/applications/**", "/api/v1/guides/*",
                         "/api/v1/companies/*/disclosures/changes/interpret",
-                        "/api/v1/companies/*/disclosures/changes/deep")
+                        "/api/v1/companies/*/disclosures/changes/deep",
+                        "/api/v1/companies/*/disclosures/brief")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/auth/google/config",
                                 "/api/v1/companies/*/disclosures/changes/interpret",
-                                "/api/v1/companies/*/disclosures/changes/deep").permitAll()
+                                "/api/v1/companies/*/disclosures/changes/deep",
+                                "/api/v1/companies/*/disclosures/brief").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/google/challenge", "/api/auth/google",
                                 "/api/auth/google/signup").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login",

@@ -89,7 +89,11 @@ class CompanyAnalysisGms {
     private JsonNode requestJson(HttpRequest request) throws IOException, InterruptedException {
         var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
         try (var stream = response.body()) {
-            if (response.statusCode() != 200) throw CompanyAnalysisFailure.unavailable();
+            if (response.statusCode() != 200) {
+                System.getLogger(CompanyAnalysisGms.class.getName()).log(System.Logger.Level.WARNING,
+                        "GMS 공시 분석 요청 실패 (HTTP {0})", response.statusCode());
+                throw CompanyAnalysisFailure.unavailable();
+            }
             int maxBytes = 262144;
             var bytes = stream.readNBytes(maxBytes + 1);
             if (bytes.length > maxBytes) throw CompanyAnalysisFailure.invalidResult();

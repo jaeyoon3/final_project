@@ -178,6 +178,13 @@ public class DartReportClient {
         return primary(supplierKey(), receipt, true).comparisonPassages();
     }
 
+    byte[] noticeXml(String receipt) throws IOException {
+        if (!receipt.matches("[0-9]{14}")) throw new IOException("공시 접수번호 형식 오류");
+        String key = supplierKey();
+        return withinDeadline(() -> DartReportXml.noticeXml(
+                fetch("document.xml", key, "&rcept_no=" + receipt, ZIP_LIMIT), receipt));
+    }
+
     private DartReportXml.Primary primary(String key, String receipt, boolean includeTechnology) throws IOException {
         if (!receipt.matches("[0-9]{14}")) throw new IOException("공시 접수번호 형식 오류");
         return DartReportXml.read(fetch("document.xml", key, "&rcept_no=" + receipt, ZIP_LIMIT), receipt, includeTechnology);
