@@ -84,7 +84,7 @@ async function submit() {
         <div ref="button" class="provider"></div>
       </template>
       <form v-else-if="state === 'signup'" @submit.prevent="submit">
-        <strong>커리어숲에 처음 오셨네요.</strong>
+        <strong>JOB초투성이에 처음 오셨네요.</strong>
         <p>아래 Google 계정으로 새 회원을 만들까요?</p>
         <span class="email">{{ signupEmail }}</span>
         <label>표시 이름
@@ -93,7 +93,7 @@ async function submit() {
         <button class="confirm" type="submit" :disabled="!signupName.trim()">가입하고 시작하기</button>
       </form>
       <form v-else-if="state === 'confirm'" @submit.prevent="submit">
-        <label>커리어숲 비밀번호
+        <label>JOB초투성이 비밀번호
           <input ref="password" type="password" autocomplete="current-password" required maxlength="72" />
         </label>
         <p>연결하면 선택한 Google 계정으로도 로그인할 수 있습니다.</p>

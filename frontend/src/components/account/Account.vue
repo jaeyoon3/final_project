@@ -85,7 +85,7 @@ defineExpose({
           <button class="dismiss" aria-label="닫기" @click="close"><X :size="20" /></button>
         </div>
         <p v-if="!available" class="hint">
-          미리보기에서는 로그인할 수 없어요. 커리어숲 웹사이트에서 이용해 주세요.
+          미리보기에서는 로그인할 수 없어요. JOB초투성이 웹사이트에서 이용해 주세요.
         </p>
         <template v-else>
           <p v-if="loginHint && !user" class="hint">{{loginHint}}</p>

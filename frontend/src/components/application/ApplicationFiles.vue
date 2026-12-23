@@ -93,8 +93,8 @@ defineExpose({ restore, focus })
           {{ library ? '해제해도 보관함에 남아요.' : '브라우저에서만 읽어요.' }}</span>
       </p>
       <div v-show="showExamples" class="downloads rightPadding" :id="hintId+'-examples'">
-        <a href="./examples/cover-letter.pdf" download="커리어숲_모의자기소개서.pdf"><Download :size="14"/>자기소개서</a>
-        <a href="./examples/portfolio.pdf" download="커리어숲_모의포트폴리오.pdf"><Download :size="14"/>포트폴리오</a>
+        <a href="./examples/cover-letter.pdf" download="JOB초투성이_모의자기소개서.pdf"><Download :size="14"/>자기소개서</a>
+        <a href="./examples/portfolio.pdf" download="JOB초투성이_모의포트폴리오.pdf"><Download :size="14"/>포트폴리오</a>
       </div>
     </div>
     <p v-if="status || notice" role="status">{{ status || notice }}</p>
