@@ -1,12 +1,14 @@
+import { weekdayGrid } from '../calendar/weekdayGrid.js'
+
 const dayMs = 86400000
 
 // A day with several receipts counts only once, including days above the darkest level.
 export function activitySummary(grids) {
   let receipts = 0, activeDays = 0
   for (const grid of grids) {
-    for (const cell of grid.days) {
-      if (!cell?.count) continue
-      receipts += cell.count
+    for (const count of Object.values(grid.counts)) {
+      if (!count) continue
+      receipts += count
       activeDays++
     }
   }
@@ -28,20 +30,11 @@ export function periodLabel(period) {
 export function calendar(year, rows, firstMonth = 0, lastMonth = 12) {
   const start = Date.UTC(year, firstMonth, 1)
   const end = Date.UTC(year, lastMonth, 1)
-  const offset = (new Date(start).getUTCDay() + 6) % 7
-  const columns = Math.ceil(((end - start) / dayMs + offset) / 7)
-  const counts = new Map()
-  for (const {date} of rows) counts.set(date, (counts.get(date) || 0) + 1)
-  const months = []
-  const days = Array.from({length: columns * 7}, (_, i) => {
-    const time = start + (i - offset) * dayMs
-    if (time < start || time >= end) return null
-    const date = new Date(time).toISOString().slice(0, 10)
-    if (date.endsWith('-01')) months.push({key:date.slice(0,7),column:Math.floor(i/7)+1})
-    const count = counts.get(date) || 0
-    return { date, count, level: Math.min(count,4) }
-  })
-  return {months,days,columns}
+  const dates = Array.from({length: (end - start) / dayMs}, (_, index) =>
+    new Date(start + index * dayMs).toISOString().slice(0, 10))
+  const counts = Object.fromEntries(dates.map(date => [date, 0]))
+  for (const {date} of rows) if (Object.hasOwn(counts, date)) counts[date]++
+  return { ...weekdayGrid(dates), counts }
 }
 
 export function monthTotals(year, rows) {
