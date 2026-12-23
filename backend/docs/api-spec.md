@@ -42,21 +42,27 @@ PDF는 B의 업로드 API에 먼저 등록한다. 지원 건과 문서의 소유
 
 ## 생성 결과와 근거
 
+모델 출력은 `guide-result-v5`, 화면 응답은 `guide-response-v4`다. 아래 규칙은 새로 생성한 결과에 적용한다. 과거 분석은 저장한 내용 그대로 열리며 새 필드가 없을 수 있다. [생성 및 검증 상세 계약](guide-contract.md)
+
 ### 직무 관련 회사 이슈
 
-`companyIssues[]`는 최대 3개다. 각 항목에 `id`, `title`, `summary`, `roleRelevance`, `companyCitationIds[]`, `evidence[]`가 있다. 제공된 회사 요약·변경 요약에 적힌 내용과 지원 직무에 대한 해석을 구분한다. 원본 보고서를 직접 읽거나 비교했다고 표현하지 않는다.
+`companyIssues[]`는 최대 3개다. 각 항목에는 `id`, `title`, `summary`, `roleRelevance`, `sourcePhrase`, `companyCitationIds[]`, `evidence[]`가 있다. `sourcePhrase`는 참조한 자료에서 연속해서 인용한 구절이다. 선택 공시에는 접수 목록을 제외한 보고서 발췌만 허용한다. 확인된 이슈가 없으면 `warnings[]`에 사유를 적고 질문과 첨삭의 `companyIssueRef`를 빈 문자열로 둔다.
 
-요약 근거는 `C1_SUMMARY`, 변경 요약 근거는 `C1_CHANGE_SUMMARY`다. `evidence[]`에는 `id`, `type=COMPANY`, `sourceTable=company_sources`, `sourceField`, `quote`, `validationStatus=INPUT_MATCHED`가 담긴다. `sourceField`는 `summary` 또는 `change_summary`이고, `quote`는 받은 텍스트 그대로다. 원본 보고서의 직접 인용이나 상위 모듈의 비교 정확성을 검증했다는 뜻은 아니다.
+요약 근거는 `C1_SUMMARY`, 변경 요약 근거는 `C1_CHANGE_SUMMARY`다. 기업 근거에는 `type=COMPANY`, `sourceField`, 원래 입력 텍스트인 `quote`, `validationStatus=INPUT_MATCHED`가 있다. 저장 지원에서 선택 공시를 썼다면 `source=OpenDART`, 일반 요약은 `sourceTable=company_sources`를 사용한다. 서버가 가이드 생성 중 보고서 전체를 다시 비교하지는 않는다.
 
 ### 추천 경험과 근거 원문
 
 `recommendedExperiences[]`는 성공 결과에서 1~3개다. 각 항목에 `id`, `title`, `reason`, `companyIssueIds[]`, `documentCitationIds[]`, `postingCitationIds[]`, `evidence[]`가 있다. 추천한 경험마다 PDF 근거를 최소 하나 연결한다. `POSTING`이면 공고 근거 `P1`을 연결하고, `ROLE_ONLY`이면 `postingCitationIds=[]`다.
 
-문서 근거에는 `id`, `type=DOCUMENT`, `fileRef`, `documentId`, `fileName`, `page`, `quote`, `validationStatus=MODEL_REPORTED`가 담긴다. 인용 페이지가 실제 PDF 범위 안인지 확인하지만, 인용문 자체의 원문 일치는 자동 대조하지 않는다. 공고 근거에는 `id=P1`, `type=POSTING`, `applicationId`, `quote`, `validationStatus=INPUT_MATCHED`가 담긴다. 응답에 로컬 파일 경로나 API 키를 넣지 않는다.
+문서 근거에는 `id`, `type=DOCUMENT`, `fileRef`, `documentId`, `fileName`, `page`, `quote`가 있다. 서버가 해당 PDF 페이지에서 대조한 인용은 `PDF_TEXT_MATCHED`, 나머지는 `MODEL_REPORTED`다. 공고 근거에는 `id=P1`, `type=POSTING`, `applicationId`, `quote`, `validationStatus=INPUT_MATCHED`가 담긴다. 응답에 로컬 파일 경로나 API 키를 넣지 않는다.
 
 ### 면접 질문
 
-`interviewQuestions[]`는 성공 결과에서 1~5개다. 각 항목은 `id`, `experienceRef`, `question`, `intent`, `answerCitationIds[]`, `evidence[]`를 갖는다. `experienceRef`는 실제 추천 경험을 가리키고, `answerCitationIds[]`는 그 경험의 문서 근거만 참조한다. 문서에서 확인되지 않은 역할·기술·성과를 실제 경험으로 추가하지 않는다.
+`interviewQuestions[]`는 1~3개다. 각 항목에 `id`, `experienceRef`, `companyIssueRef`, `question`, `intent`, `answerGuide`, `answerCitationIds[]`, `evidence[]`가 있다. 이슈가 있으면 질문에 해당 경험과 연결된 기업 인용 구절을 포함한다. 답변에서 쓸 근거 ID는 그 경험의 문서 인용만 참조한다.
+
+### 자기소개서와 이력서
+
+`writingSuggestions[]`는 문서 종류 `kind`, `experienceRef`, `documentCitationId`, `companyIssueRef`, 강조할 점 `focus`, 수정 이유 `reason`, 보완할 점 `nextStep`과 추천 문장 `suggestion`을 담는다. 이슈가 있다면 수정 이유에 연결된 이슈의 인용 구절이 필요하다. PDF 대조를 통과하지 못한 문장은 제외한다.
 
 ### 생성 시각과 실행 정보
 
@@ -80,7 +86,7 @@ PDF는 B의 업로드 API에 먼저 등록한다. 지원 건과 문서의 소유
 
 ### 처리 시간과 미구현 항목
 
-guide-api와 로컬 가이드 실행의 AI 요청 제한은 60초, 출력 예산은 6,000토큰이다. 이는 전체 HTTP 요청이 60초 안에 완료된다는 보장은 아니다. 일반 `gms` 프로필의 기본 AI 제한은 20초이고, `guide-api`·`gms-guide-demo`·`gms-guide-save`에서 모델별 60초 설정을 사용한다.
+가이드의 모델 응답 대기 기본값은 `GUIDE_RESPONSE_TIMEOUT=120s`다. `guide-api`, `gms-guide-demo`와 이를 포함하는 `gms-guide-save`에 적용한다. 출력은 최대 6,000토큰이며 자동 재시도는 0회다. 공통 `gms`의 기본 제한은 20초다. 전체 HTTP 요청에는 자료 조회와 저장 시간도 들어간다.
 
 인증 정보가 없거나 유효하지 않으면 401이다. 본인에게 속하지 않은 지원 건이나 가이드, 지원 건에 연결되지 않은 문서는 `404 ERR_NOT_FOUND`로 응답한다. 같은 입력으로 POST를 반복하면 가이드가 새로 생성될 수 있다. 기존 결과를 다시 보려면 반환받은 ID로 GET을 호출한다.
 

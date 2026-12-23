@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "guide-result-v4",
+  "schemaVersion": "guide-result-v5",
   "companyIssues": [
     {
       "id": "I1",
@@ -9,7 +9,8 @@
       "companyCitationIds": [
         "C1_SUMMARY",
         "C1_CHANGE_SUMMARY"
-      ]
+      ],
+      "sourcePhrase": "데이터 연계"
     }
   ],
   "recommendedExperiences": [
@@ -32,11 +33,13 @@
     {
       "id": "Q1",
       "experienceRef": "E1",
-      "question": "결제 API의 시간 초과 후 재시도에서 중복 승인을 어떻게 방지했나요?",
-      "intent": "외부 API 연동 시 정합성과 예외 처리에 대한 설계 이해를 확인합니다.",
+      "question": "보고서에 나온 데이터 연계 과제를 가정해 봅시다. 외부 결제는 성공했지만 내부 저장이 늦어졌다면 중복 승인을 막았던 경험을 어떻게 응용해 두 기록을 맞추겠습니까?",
+      "intent": "내부와 외부의 처리 결과가 다를 때 중복 처리 위험을 줄이는 판단을 확인합니다.",
       "answerCitationIds": [
         "D1"
-      ]
+      ],
+      "companyIssueRef": "I1",
+      "answerGuide": "실제로 구현한 재시도 방지 로직을 설명하고, 두 처리 기록을 어떤 기준으로 대조할지 제안하세요."
     }
   ],
   "warnings": [
@@ -50,5 +53,6 @@
       "page": 3,
       "quote": "결제 API의 시간 초과 후 재시도 시 중복 승인을 방지하는 로직을 구현했습니다."
     }
-  ]
+  ],
+  "writingSuggestions": []
 }
