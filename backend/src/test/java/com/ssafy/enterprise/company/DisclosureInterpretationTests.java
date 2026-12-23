@@ -178,13 +178,28 @@ class DisclosureInterpretationTests {
     }
 
     @Test
-    void noUsefulAnswerIsNotCachedAndRequiresAnExplicitRetry() {
+    void explicitEmptySelectionIsSharedWithoutSavingAFakeInterpretation() {
         when(changes.changes(1, 2026)).thenReturn(pair(CURRENT));
-        when(gms.structured(anyString(), anyString())).thenReturn(
-                json.readTree("{\"items\":[]}"), json.readTree(VALID));
-        status(422, () -> interpret(FIRST));
+        when(gms.structured(anyString(), anyString())).thenReturn(json.readTree("{\"items\":[]}"));
+        var result = interpret(FIRST);
+        assertEquals("NO_MATERIAL_CHANGE", result.status());
+        assertTrue(result.items().isEmpty());
+        assertFalse(result.reused());
+        var cached = api.read(1, 2026, PREVIOUS.rceptNo(), CURRENT.rceptNo()).getBody();
+        assertNotNull(cached);
+        assertEquals(result.status(), cached.status());
+        assertTrue(cached.reused());
+        assertTrue(interpret(SECOND).reused());
         verify(gms).structured(anyString(), anyString());
-        assertFalse(interpret(FIRST).reused());
+        verify(store, never()).save(anyLong(), anyString(), anyString(), anyString(), anyString(), anyList(), anyList());
+    }
+
+    @Test
+    void missingItemsIsAProviderErrorAndDoesNotBlockAFollowUpRequest() {
+        when(changes.changes(1, 2026)).thenReturn(pair(CURRENT));
+        when(gms.structured(anyString(), anyString())).thenReturn(json.readTree("{}"), json.readTree(VALID));
+        status(502, () -> interpret(FIRST));
+        assertEquals("INTERPRETED", interpret(FIRST).status());
         verify(gms, times(2)).structured(anyString(), anyString());
     }
 

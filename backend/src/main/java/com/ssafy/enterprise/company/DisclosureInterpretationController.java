@@ -32,7 +32,8 @@ public class DisclosureInterpretationController {
     public record Item(String topic, String kind, String section, String previousQuote, String currentQuote,
                        String interpretation, String question) {}
     @Schema(name = "DisclosureInterpretationResult")
-    public record Result(String previousRceptNo, String currentRceptNo, String model, boolean reused, List<Item> items) {}
+    public record Result(String previousRceptNo, String currentRceptNo, String model, boolean reused,
+                         List<Item> items, String status) {}
     private record Key(long companyId, String previous, String current, String model, String version,
                        List<Highlight> evidence) {}
     private record Cached(Instant until, List<Item> items) {}
@@ -56,7 +57,8 @@ public class DisclosureInterpretationController {
     @PostMapping("/api/v1/companies/{companyId}/disclosures/changes/interpret")
     @Operation(summary = "로그인 후 선택한 정기보고서 두 건의 주요 변화 해석",
             description = "GET changes에 나온 최신 또는 전전 비교의 접수번호 쌍이 필요합니다. 신규 요청만 GMS를 호출합니다. "
-                    + "409는 비교 대상 변경, 422는 근거 부족, 429는 호출 제한, 502는 근거 검증 실패, 503은 모델 이용 불가입니다.")
+                    + "검토한 발췌에서 의미 있는 변화를 고르지 않은 경우 200과 NO_MATERIAL_CHANGE를 반환합니다. "
+                    + "409는 비교 대상 변경, 422는 비교 근거 부족 또는 입력 한도 초과, 429는 호출 제한, 502는 근거 검증 실패, 503은 모델 이용 불가입니다.")
     public Result interpret(@AuthenticationPrincipal Jwt jwt, @PathVariable long companyId, @RequestParam int year,
                             @RequestParam String previousRceptNo, @RequestParam String currentRceptNo) {
         if (jwt == null || jwt.getSubject() == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -66,7 +68,8 @@ public class DisclosureInterpretationController {
     }
 
     @GetMapping("/api/v1/companies/{companyId}/disclosures/changes/interpret")
-    @Operation(summary = "공통 해석 조회", description = "GMS를 호출하지 않습니다. 저장한 해석이 없으면 204를 반환합니다.")
+    @Operation(summary = "공통 해석 조회", description = "GMS를 호출하지 않습니다. 검토 결과가 없으면 204를 반환합니다. "
+            + "NO_MATERIAL_CHANGE는 같은 근거·모델·버전에 대해 메모리에서 최대 30분 동안 재사용합니다.")
     public ResponseEntity<Result> read(@PathVariable long companyId, @RequestParam int year,
                                        @RequestParam String previousRceptNo, @RequestParam String currentRceptNo) {
         var saved = lookup(selection(companyId, year, previousRceptNo, currentRceptNo));
@@ -113,7 +116,8 @@ public class DisclosureInterpretationController {
 
     private void remember(Key key, List<Item> items) {
         synchronized (pending) {
-            cache.put(key, new Cached(Instant.now().plusSeconds(86400), items));
+            // An explicit empty selection is valid for this sample of excerpts only.
+            cache.put(key, new Cached(Instant.now().plusSeconds(items.isEmpty() ? 1800 : 86400), items));
             if (cache.size() > 128) cache.pollFirstEntry();
         }
     }
@@ -161,10 +165,12 @@ public class DisclosureInterpretationController {
         if (!owner) return result(key, await(job), true);
         try {
             List<Item> items = interpreter.interpret(key.evidence());
-            try {
-                store.save(key.companyId(), key.previous(), key.current(), key.model(), key.version(), key.evidence(), items);
-            } catch (RuntimeException failure) {
-                LOG.log(System.Logger.Level.WARNING, "공시 해석 DB 저장 실패. 검증된 결과를 임시 보관합니다.");
+            if (!items.isEmpty()) {
+                try {
+                    store.save(key.companyId(), key.previous(), key.current(), key.model(), key.version(), key.evidence(), items);
+                } catch (RuntimeException failure) {
+                    LOG.log(System.Logger.Level.WARNING, "공시 해석 DB 저장 실패. 검증된 결과를 임시 보관합니다.");
+                }
             }
             remember(key, items);
             job.complete(items);
@@ -192,6 +198,7 @@ public class DisclosureInterpretationController {
     }
 
     private static Result result(Key key, List<Item> items, boolean reused) {
-        return new Result(key.previous(), key.current(), key.model(), reused, items);
+        return new Result(key.previous(), key.current(), key.model(), reused, items,
+                items.isEmpty() ? "NO_MATERIAL_CHANGE" : "INTERPRETED");
     }
 }

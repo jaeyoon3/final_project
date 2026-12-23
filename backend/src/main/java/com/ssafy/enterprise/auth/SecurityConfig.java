@@ -40,12 +40,14 @@ class SecurityConfig {
         // 클라이언트는 세션 쿠키 대신 Authorization 헤더로 JWT를 전달하고, 서버는 세션을 만들지 않는다.
         return http.securityMatcher("/api/auth/**", "/api/users/me", "/api/users/me/**", "/api/documents", "/api/documents/**",
                         "/api/v1/applications", "/api/v1/applications/**", "/api/v1/guides/*",
-                        "/api/v1/companies/*/disclosures/changes/interpret")
+                        "/api/v1/companies/*/disclosures/changes/interpret",
+                        "/api/v1/companies/*/disclosures/changes/deep")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/auth/google/config",
-                                "/api/v1/companies/*/disclosures/changes/interpret").permitAll()
+                                "/api/v1/companies/*/disclosures/changes/interpret",
+                                "/api/v1/companies/*/disclosures/changes/deep").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/google/challenge", "/api/auth/google",
                                 "/api/auth/google/signup").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login",
