@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1510" height="836" viewBox="0 0 1510 836" role="img" aria-labelledby="title desc">
+<title id="title">3차 구현  ·  정기보고서 비교 결과를 버전별로 저장</title><desc id="desc">기업 ID로 연결한 세 저장소의 역할과 기본 키를 비교한다.</desc>
+<rect x="0" y="0" width="1510" height="836" fill="#F5F9FA" stroke="none" rx="0" />
+<text x="46" y="54" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" text-anchor="start">정기보고서 자동 비교   /   3차 저장 구조</text>
+<rect x="1240" y="26" width="224" height="31" fill="#FFF0DC" stroke="none" rx="7" />
+<text x="1352.0" y="47" fill="#9E5712" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="700" text-anchor="middle">MySQL    ·    010 적용</text>
+<text x="46" y="93" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="19" font-weight="400" text-anchor="start">최신 두 보고서부터 비교하고 필요할 때만 이전 기간을 확인한다. 입력과 규칙이 같으면 최종 결과를 재사용하고 달라지면 새 버전으로 남긴다.</text>
+<path d="M46 117 L1464 117" stroke="#C6D8DC" stroke-width="1"/>
+<rect x="558" y="146" width="394" height="86" fill="#123D42" stroke="none" rx="14" />
+<text x="755" y="181" fill="#FFFFFF" font-family="Consolas, Menlo, monospace" font-size="24" font-weight="700" text-anchor="middle">companies</text>
+<text x="755" y="211" fill="#D8F6ED" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="middle">PK    company_id</text>
+<rect x="46" y="313" width="430" height="330" fill="white" stroke="#BFD6DC" rx="14" />
+<rect x="65" y="332" width="235" height="31" fill="#E5F5EE" stroke="none" rx="7" />
+<text x="182.5" y="353" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="700" text-anchor="middle">현행 007    기업 선택과 요약</text>
+<text x="67" y="401" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">company_disclosure_comparisons</text>
+<path d="M67 419 L455 419" stroke="#C6D8DC" stroke-width="1"/>
+<text x="67" y="450" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK</text>
+<text x="151" y="450" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">comparison_id</text>
+<text x="67" y="478" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">FK</text>
+<text x="151" y="478" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">company_id</text>
+<text x="67" y="506" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">FK</text>
+<text x="151" y="506" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">current_source_id</text>
+<text x="67" y="534" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">FK</text>
+<text x="151" y="534" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">previous_source_id?</text>
+<text x="67" y="562" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">UQ</text>
+<text x="151" y="562" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">company_id, current_source_id</text>
+<text x="67" y="590" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">·</text>
+<text x="151" y="590" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">result_json?</text>
+<rect x="512" y="313" width="486" height="330" fill="white" stroke="#9E5712" rx="14" stroke-width="2"/>
+<rect x="531" y="332" width="235" height="31" fill="#FFF0DC" stroke="none" rx="7" />
+<text x="648.5" y="353" fill="#9E5712" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="700" text-anchor="middle">현행 010    규칙 기반 자동 비교</text>
+<text x="533" y="401" fill="#9E5712" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">company_disclosure_changes</text>
+<path d="M533 419 L977 419" stroke="#C6D8DC" stroke-width="1"/>
+<text x="533" y="450" fill="#9E5712" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK/FK</text>
+<text x="617" y="450" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">company_id         BIGINT</text>
+<text x="533" y="478" fill="#9E5712" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK</text>
+<text x="617" y="478" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">calendar_year      SMALLINT</text>
+<text x="533" y="506" fill="#9E5712" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK</text>
+<text x="617" y="506" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">input_hash         CHAR(64)</text>
+<text x="533" y="534" fill="#9E5712" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK</text>
+<text x="617" y="534" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">algorithm_version  VARCHAR(64)</text>
+<text x="533" y="562" fill="#9E5712" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">·</text>
+<text x="617" y="562" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">result_json        JSON</text>
+<text x="533" y="590" fill="#9E5712" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">·</text>
+<text x="617" y="590" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">checked_at         DATETIME(6)</text>
+<rect x="1034" y="313" width="430" height="330" fill="white" stroke="#BFD6DC" rx="14" />
+<rect x="1053" y="332" width="235" height="31" fill="#E5F5EE" stroke="none" rx="7" />
+<text x="1170.5" y="353" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="700" text-anchor="middle">현행 009    공통 AI 해석</text>
+<text x="1055" y="401" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">company_disclosure_interpretations</text>
+<path d="M1055 419 L1443 419" stroke="#C6D8DC" stroke-width="1"/>
+<text x="1055" y="450" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK/FK</text>
+<text x="1139" y="450" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">company_id</text>
+<text x="1055" y="478" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK</text>
+<text x="1139" y="478" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">current_rcept_no</text>
+<text x="1055" y="506" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK</text>
+<text x="1139" y="506" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">previous_rcept_no</text>
+<text x="1055" y="534" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK</text>
+<text x="1139" y="534" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">model, prompt_version</text>
+<text x="1055" y="562" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">PK</text>
+<text x="1139" y="562" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">evidence_hash</text>
+<text x="1055" y="590" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" text-anchor="start">·</text>
+<text x="1139" y="590" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="16.4" font-weight="400" text-anchor="start">result_json, created_at</text>
+<path d="M558 190 L261 190 L261 313" stroke="#08775C" stroke-width="2.2" stroke-linejoin="round" fill="none"/>
+<circle cx="558" cy="190" r="3.8" fill="#08775C"/>
+<path d="M261 313 l-5.0 -10.0 l10.0 -0.0Z" fill="#08775C"/>
+<circle cx="261.0" cy="293.0" r="8.5" fill="#F5F9FA"/>
+<text x="261.0" y="297.5" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="14" font-weight="700" text-anchor="middle">N</text>
+<path d="M755 232 L755 313" stroke="#9E5712" stroke-width="2.2" stroke-linejoin="round" fill="none"/>
+<circle cx="755" cy="232" r="3.8" fill="#9E5712"/>
+<path d="M755 313 l-5.0 -10.0 l10.0 -0.0Z" fill="#9E5712"/>
+<circle cx="755.0" cy="293.0" r="8.5" fill="#F5F9FA"/>
+<text x="755.0" y="297.5" fill="#9E5712" font-family="Consolas, Menlo, monospace" font-size="14" font-weight="700" text-anchor="middle">N</text>
+<path d="M952 190 L1249 190 L1249 313" stroke="#08775C" stroke-width="2.2" stroke-linejoin="round" fill="none"/>
+<circle cx="952" cy="190" r="3.8" fill="#08775C"/>
+<path d="M1249 313 l-5.0 -10.0 l10.0 -0.0Z" fill="#08775C"/>
+<circle cx="1249.0" cy="293.0" r="8.5" fill="#F5F9FA"/>
+<text x="1249.0" y="297.5" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="14" font-weight="700" text-anchor="middle">N</text>
+<text x="46" y="684" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="19" font-weight="700" text-anchor="start">현재 원문당 한 건</text>
+<text x="46" y="716" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="400" text-anchor="start">기존 요약과 가이드 연동을 유지한다.</text>
+<text x="512" y="684" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="19" font-weight="700" text-anchor="start">기업 · 연도 · 입력 · 규칙 버전당 한 건</text>
+<text x="512" y="716" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="400" text-anchor="start">최종 결과와 출처를 보관해 지난 비교를 재현한다.</text>
+<text x="1034" y="684" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="19" font-weight="700" text-anchor="start">모델 · 프롬프트 · 근거별 한 건</text>
+<text x="1034" y="716" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="400" text-anchor="start">생성한 공개 해석만 보관한다.</text>
+<path d="M46 750 L1464 750" stroke="#C6D8DC" stroke-width="1"/>
+<text x="46" y="788" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">화살표는 기업과의 외래 키만 표시한다. 007의 원문 참조 두 개는 현행 ERD에서 볼 수 있다. 010은 공시 근거와 비교 결과만 보관한다.</text>
+<text x="1464" y="788" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="end">TEAM-JJ    /    v0.27</text>
+</svg>
