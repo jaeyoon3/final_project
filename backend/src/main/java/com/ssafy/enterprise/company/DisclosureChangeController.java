@@ -4,6 +4,7 @@ import com.ssafy.enterprise.company.DartCalendarClient.Disclosure;
 import com.ssafy.enterprise.company.DartReportXml.EvidencePassage;
 import io.swagger.v3.oas.annotations.Operation;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
@@ -17,6 +18,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -130,9 +132,32 @@ public class DisclosureChangeController {
         }
     }
 
+    // Use the same period selection, extraction and versioned store as interactive requests.
+    // The worker uses closed days only and cannot treat a partial response as a completed job.
+    String compareForBatch(long companyId, int year, List<Disclosure> rows, Supplier<List<Disclosure>> prior)
+            throws IOException {
+        var latest = ReportPeriod.forYear(rows, year);
+        calendars.invalidate(companyId, year);
+        if (latest.isEmpty()) return "INSUFFICIENT";
+        var key = new Key(companyId, year, latest);
+        var history = new History(key, prior);
+        history.ensure(2);
+        Changes result = history.restore().orElse(null);
+        if (result == null) {
+            result = load(history);
+            history.persist(result);
+        }
+        if (history.partial) throw new IOException("Incomplete comparison");
+        synchronized (pending) {
+            cache.remove(key);
+        }
+        return result.status();
+    }
+
     // One owner per cache key. Never call the previous-year calendar more than once per comparison.
     private final class History {
         private final Key key;
+        private final Supplier<List<Disclosure>> archivedPrior;
         private final List<Disclosure> checked = new ArrayList<>(3);
         private final Map<Disclosure, List<EvidencePassage>> extensions = new LinkedHashMap<>();
         private List<ReportPeriod> periods;
@@ -143,7 +168,12 @@ public class DisclosureChangeController {
         private boolean partial;
 
         History(Key key) {
+            this(key, null);
+        }
+
+        History(Key key, Supplier<List<Disclosure>> archivedPrior) {
             this.key = key;
+            this.archivedPrior = archivedPrior;
             periods = key.reports();
         }
 
@@ -156,7 +186,9 @@ public class DisclosureChangeController {
         private DisclosureCalendarController.Calendar prior() {
             if (!fetchedPrior) {
                 fetchedPrior = true;
-                priorCalendar = optional(() -> calendars.calendar(key.companyId(), key.year() - 1));
+                priorCalendar = archivedPrior == null
+                        ? optional(() -> calendars.calendar(key.companyId(), key.year() - 1))
+                        : new DisclosureCalendarController.Calendar(key.year() - 1, OffsetDateTime.now(), archivedPrior.get());
             }
             return priorCalendar;
         }
@@ -195,6 +227,7 @@ public class DisclosureChangeController {
                 if (restored.isPresent()) priorCheckedAt = prior.checkedAt();
                 return restored;
             } catch (RuntimeException failure) {
+                if (archivedPrior != null) throw failure;
                 logFailure("read", failure);
                 return Optional.empty();
             }
@@ -217,6 +250,13 @@ public class DisclosureChangeController {
         }
 
         List<EvidencePassage> passages(Disclosure report) {
+            if (archivedPrior != null) {
+                try {
+                    return reports.batchPassages(report.rceptNo());
+                } catch (IOException failure) {
+                    throw new UncheckedIOException(failure);
+                }
+            }
             var text = optional(() -> reports.earlierPassages(report.rceptNo()));
             if (text == null) partial = true;
             return text;

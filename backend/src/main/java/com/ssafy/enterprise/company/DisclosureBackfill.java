@@ -37,8 +37,12 @@ final class DisclosureBackfill {
     }
 
     Result run(Plan plan, String key, Seed seed) {
-        var last = LocalDate.now(clock).minusDays(1);
-        if (plan.from().isAfter(last)) throw new IllegalArgumentException();
+        return run(plan, key, seed, LocalDate.now(clock).minusDays(1));
+    }
+
+    // Scheduled work uses the same validation and atomic save for one closed day at a time.
+    Result run(Plan plan, String key, Seed seed, LocalDate last) {
+        if (plan.from().isAfter(last) || !last.isBefore(LocalDate.now(clock))) throw new IllegalArgumentException();
         Map<LocalDate, DisclosureDayArchive.Header> existing;
         try {
             existing = plan.refresh() ? Map.of() : archive.headers(plan.from(), last);

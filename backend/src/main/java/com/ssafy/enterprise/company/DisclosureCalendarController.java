@@ -71,6 +71,13 @@ public class DisclosureCalendarController {
         return year < LocalDate.now(clock).getYear() - 2;
     }
 
+    // A delayed or amended filing may be absent from a cached company calendar.
+    void invalidate(long companyId, int year) {
+        synchronized (pending) {
+            cache.keySet().removeIf(key -> key.companyId() == companyId && key.year() == year);
+        }
+    }
+
     // A prior year's manual refresh may change comparison candidates even if this year's list is identical.
     boolean hasNewerRawCalendar(long companyId, int year, OffsetDateTime checkedAt) {
         synchronized (pending) {

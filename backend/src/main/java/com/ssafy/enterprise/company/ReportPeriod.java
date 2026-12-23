@@ -17,7 +17,7 @@ record ReportPeriod(Disclosure filing, YearMonth month, String type) {
     private static final Comparator<ReportPeriod> RECEIVED = Comparator
             .comparing((ReportPeriod r) -> r.filing.publishedOn()).thenComparing(r -> r.filing.rceptNo());
 
-    private static ReportPeriod from(Disclosure filing) {
+    static ReportPeriod from(Disclosure filing) {
         String title = SPACES.matcher(filing.title()).replaceAll("");
         var match = TITLE.matcher(title);
         var filed = YearMonth.from(filing.publishedOn());

@@ -33,7 +33,12 @@ MIGRATIONS = (("001-company-directory", ("companies", "company_sources")),
               ("010-disclosure-changes", ("company_disclosure_changes",)),
               ("011-disclosure-days", ("disclosure_days", "disclosure_day_items")),
               ("012-disclosure-deep-comparisons", ("company_disclosure_deep_comparisons",)),
-              ("013-disclosure-briefs", ("company_disclosure_briefs",)))
+              ("013-disclosure-briefs", ("company_disclosure_briefs",)),
+              ("014-disclosure-batch", ("BATCH_JOB_INSTANCE", "BATCH_JOB_EXECUTION", "BATCH_JOB_EXECUTION_PARAMS",
+                                        "BATCH_STEP_EXECUTION", "BATCH_STEP_EXECUTION_CONTEXT",
+                                        "BATCH_JOB_EXECUTION_CONTEXT", "BATCH_STEP_EXECUTION_SEQ",
+                                        "BATCH_JOB_EXECUTION_SEQ", "BATCH_JOB_INSTANCE_SEQ")),
+              ("015-disclosure-company-queue", ("disclosure_company_queue",)))
 PORT = 33317
 DB = "career_dev"
 APP_USER = "career_app"
@@ -163,6 +168,9 @@ def apply_create_tables(ddl, database, names, prerequisites):
                 raise RuntimeError(f"Table {name} differs from the initial schema. Review a migration before restarting")
         for statement in missing:
             client(statement, database)
+        # SHOW CREATE TABLE does not restore the initial sequence rows after interrupted DDL.
+        for insert in re.findall(r"^INSERT INTO BATCH_\w+_SEQ [^;]+;", ddl, re.MULTILINE):
+            client(insert, database)
     finally:
         client(f"DROP DATABASE `{reference}`")
 
