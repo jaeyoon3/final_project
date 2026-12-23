@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="1048" viewBox="0 0 1584 1048" role="img" aria-labelledby="title desc"><title id="title">012 · 013 공시 AI 분석 결과 저장 구조</title>
+<desc id="desc">기업 한 곳마다 원문 심층 비교 결과와 공시 분석 결과를 각각 0개 이상 저장할 수 있다. 두 테이블은 기업을 참조하고 서로 독립적이다.</desc>
+<rect x="0" y="0" width="1584" height="1048" fill="#F5F9FA" stroke="none" rx="0" />
+<text x="48" y="62" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" text-anchor="start">커리어숲   /   공개 공시의 AI 분석 결과</text>
+<rect x="1260" y="32" width="276" height="31" fill="#E5F5EE" stroke="none" rx="7" />
+<text x="1398" y="53" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="700" text-anchor="middle">TEAM-JJ   ·   MySQL 012 / 013</text>
+<text x="48" y="108" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="19" font-weight="400" text-anchor="start">원문 두 건의 변화와 개별 공시의 주요 내용을 따로 저장한다. 같은 기업과 분석 조건을 선택한 사용자는 저장된 결과를 함께 볼 수 있다.</text>
+<rect x="547" y="145" width="490" height="82" fill="#fff" stroke="#C8D9E0" rx="13" />
+<text x="570" y="179" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="24" font-weight="700" text-anchor="start">companies</text>
+<text x="1014" y="178" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="700" text-anchor="end">기업</text>
+<text x="570" y="209" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="643" y="209" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">company_id</text>
+<text x="1014" y="209" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="end">BIGINT</text>
+<g><title>company_disclosure_deep_comparisons.company_id → companies.company_id</title>
+<path d="M547 186 L410 186 L410 284" stroke="#08775C" stroke-width="2.2" stroke-linejoin="round" fill="none" />
+<circle cx="547" cy="186" r="3.8" fill="#08775C" />
+<path d="M410 284 l-6 -12 l12 0Z" fill="#08775C" />
+<text x="531" y="175" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="middle">1</text>
+<text x="424" y="266" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">0..N</text>
+</g>
+<g><title>company_disclosure_briefs.company_id → companies.company_id</title>
+<path d="M1037 186 L1174 186 L1174 284" stroke="#08775C" stroke-width="2.2" stroke-linejoin="round" fill="none" />
+<circle cx="1037" cy="186" r="3.8" fill="#08775C" />
+<path d="M1174 284 l-6 -12 l12 0Z" fill="#08775C" />
+<text x="1053" y="175" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="middle">1</text>
+<text x="1188" y="266" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">0..N</text>
+</g>
+<rect x="48" y="284" width="724" height="469" fill="#fff" stroke="#C8D9E0" rx="14" />
+<rect x="49" y="285" width="722" height="73" fill="#E5F5EE" stroke="none" rx="13" />
+<rect x="49" y="340" width="722" height="18" fill="#E5F5EE" stroke="none" rx="0" />
+<text x="71" y="329" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="24" font-weight="700" text-anchor="start">company_disclosure_deep_comparisons</text>
+<text x="748" y="328" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="700" text-anchor="end">012   원문 심층 비교</text>
+<text x="72" y="392" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">키</text>
+<text x="159" y="392" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">열 이름</text>
+<text x="384" y="392" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">MySQL 자료형</text>
+<text x="563" y="392" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">저장 내용</text>
+<path d="M72 410 L748 410" stroke="#C8D9E0" stroke-width="1" />
+<text x="72" y="442" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK/FK</text>
+<text x="159" y="442" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">company_id</text>
+<text x="384" y="442" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">BIGINT</text>
+<text x="563" y="442" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">기업 식별자</text>
+<path d="M72 456 L748 456" stroke="#DFE9EB" stroke-width="1" />
+<text x="72" y="483" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="159" y="483" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">previous_rcept_no</text>
+<text x="384" y="483" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">CHAR(14)</text>
+<text x="563" y="483" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">이전 보고서 접수번호</text>
+<path d="M72 497 L748 497" stroke="#DFE9EB" stroke-width="1" />
+<text x="72" y="524" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="159" y="524" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">current_rcept_no</text>
+<text x="384" y="524" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">CHAR(14)</text>
+<text x="563" y="524" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">기준 보고서 접수번호</text>
+<path d="M72 538 L748 538" stroke="#DFE9EB" stroke-width="1" />
+<text x="72" y="565" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="159" y="565" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">model</text>
+<text x="384" y="565" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">VARCHAR(128)</text>
+<text x="563" y="565" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">모델명</text>
+<path d="M72 579 L748 579" stroke="#DFE9EB" stroke-width="1" />
+<text x="72" y="606" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="159" y="606" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">prompt_version</text>
+<text x="384" y="606" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">VARCHAR(64)</text>
+<text x="563" y="606" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">프롬프트 버전</text>
+<path d="M72 620 L748 620" stroke="#DFE9EB" stroke-width="1" />
+<text x="72" y="647" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="159" y="647" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">evidence_hash</text>
+<text x="384" y="647" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">CHAR(64)</text>
+<text x="563" y="647" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">비교 근거 해시</text>
+<path d="M72 661 L748 661" stroke="#DFE9EB" stroke-width="1" />
+<text x="159" y="688" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">result_json</text>
+<text x="384" y="688" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">JSON</text>
+<text x="563" y="688" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">근거별 해석과 질문</text>
+<path d="M72 702 L748 702" stroke="#DFE9EB" stroke-width="1" />
+<text x="159" y="729" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">created_at</text>
+<text x="384" y="729" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">DATETIME(6)</text>
+<text x="563" y="729" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">생성 시각</text>
+<rect x="48" y="776" width="724" height="134" fill="#ECF5F3" stroke="none" rx="13" />
+<text x="72" y="810" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" text-anchor="start">두 보고서의 근거가 일치할 때 재사용</text>
+<text x="72" y="844" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">서로 다른 두 접수번호와 비교 근거의 해시를 확인한다.</text>
+<text x="72" y="878" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">저장한 해석과 질문을 양쪽 원문 발췌에 연결한다.</text>
+<rect x="812" y="284" width="724" height="469" fill="#fff" stroke="#C8D9E0" rx="14" />
+<rect x="813" y="285" width="722" height="73" fill="#E5F5EE" stroke="none" rx="13" />
+<rect x="813" y="340" width="722" height="18" fill="#E5F5EE" stroke="none" rx="0" />
+<text x="835" y="329" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="24" font-weight="700" text-anchor="start">company_disclosure_briefs</text>
+<text x="1512" y="328" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="700" text-anchor="end">013   공시 분석</text>
+<text x="836" y="392" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">키</text>
+<text x="923" y="392" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">열 이름</text>
+<text x="1148" y="392" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">MySQL 자료형</text>
+<text x="1327" y="392" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="start">저장 내용</text>
+<path d="M836 410 L1512 410" stroke="#C8D9E0" stroke-width="1" />
+<text x="836" y="442" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK/FK</text>
+<text x="923" y="442" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">company_id</text>
+<text x="1148" y="442" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">BIGINT</text>
+<text x="1327" y="442" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">기업 식별자</text>
+<path d="M836 453 L1512 453" stroke="#DFE9EB" stroke-width="1" />
+<text x="836" y="478" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="923" y="478" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">calendar_year</text>
+<text x="1148" y="478" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">SMALLINT</text>
+<text x="1327" y="478" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">조회 연도</text>
+<path d="M836 489 L1512 489" stroke="#DFE9EB" stroke-width="1" />
+<text x="836" y="514" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="923" y="514" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">focus</text>
+<text x="1148" y="514" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">VARCHAR(16)</text>
+<text x="1327" y="514" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">분석 관점</text>
+<path d="M836 525 L1512 525" stroke="#DFE9EB" stroke-width="1" />
+<text x="836" y="550" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="923" y="550" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">model</text>
+<text x="1148" y="550" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">VARCHAR(128)</text>
+<text x="1327" y="550" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">모델명</text>
+<path d="M836 561 L1512 561" stroke="#DFE9EB" stroke-width="1" />
+<text x="836" y="586" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="923" y="586" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">prompt_version</text>
+<text x="1148" y="586" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">VARCHAR(64)</text>
+<text x="1327" y="586" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">프롬프트 버전</text>
+<path d="M836 597 L1512 597" stroke="#DFE9EB" stroke-width="1" />
+<text x="836" y="622" fill="#08775C" font-family="Consolas, Menlo, monospace" font-size="17" font-weight="700" text-anchor="start">PK</text>
+<text x="923" y="622" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" text-anchor="start">source_hash</text>
+<text x="1148" y="622" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">CHAR(64)</text>
+<text x="1327" y="622" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">선택 공시 목록 해시</text>
+<path d="M836 633 L1512 633" stroke="#DFE9EB" stroke-width="1" />
+<text x="923" y="658" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">reviewed_receipts</text>
+<text x="1148" y="658" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">JSON</text>
+<text x="1327" y="658" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">검토한 접수번호 1~4개</text>
+<path d="M836 669 L1512 669" stroke="#DFE9EB" stroke-width="1" />
+<text x="923" y="694" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">result_json</text>
+<text x="1148" y="694" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">JSON</text>
+<text x="1327" y="694" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">출처·발췌·요약·질문</text>
+<path d="M836 705 L1512 705" stroke="#DFE9EB" stroke-width="1" />
+<text x="923" y="730" fill="#132D39" font-family="Consolas, Menlo, monospace" font-size="19" font-weight="400" text-anchor="start">created_at</text>
+<text x="1148" y="730" fill="#42616F" font-family="Consolas, Menlo, monospace" font-size="18" font-weight="400" text-anchor="start">DATETIME(6)</text>
+<text x="1327" y="730" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">생성 시각</text>
+<rect x="812" y="776" width="724" height="134" fill="#ECF5F3" stroke="none" rx="13" />
+<text x="836" y="810" fill="#08775C" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" text-anchor="start">선택한 공시와 분석 관점이 일치할 때 재사용</text>
+<text x="836" y="844" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">사업 내용(BUSINESS)과 면접 준비(INTERVIEW)를 구분한다.</text>
+<text x="836" y="878" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="400" text-anchor="start">분석 결과가 비어 있어도 실제 검토한 공시의 접수번호를 남긴다.</text>
+<text x="48" y="953" fill="#132D39" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="700" text-anchor="start">두 표 모두 여섯 열이 하나의 복합 기본 키를 이룬다. 모든 열은 필수이며 결과는 0~3개 항목의 JSON 배열로 저장한다.</text>
+<path d="M48 978 L1536 978" stroke="#C8D9E0" stroke-width="1" />
+<text x="48" y="1014" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="400" text-anchor="start">빈 배열은 검토를 마쳤지만 채택한 항목이 없다는 뜻이다. 행이 없으면 이 조건으로 저장된 결과가 없다.</text>
+<text x="1536" y="1014" fill="#42616F" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="700" text-anchor="end">2026.12.22    /    v0.32</text>
+</svg>

@@ -23,7 +23,7 @@ Java 21과 로컬 MySQL 8을 준비한다. `backend`에서 Windows는 `.\gradlew
 
 `teamStart`는 [연결 테이블](db/b-google-identity.sql)을 준비한다. 인증 요청은 3분간 단일 서버 메모리에 보관하며 한 번만 사용한다.
 
-## Job초(草)와 보고서 변화
+## JOB초(草)와 보고서 변화
 
 실공시 조회는 서버 환경 변수 `OPENDART_API_KEY`를 사용한다. 팀 기본 실행은 외부 법인 목록을 자동 수집하지 않는다. 실제 기업은 별도 DB에서 `company.import-source=dart` 또는 `file`로 적재한다. 기업명 부분 검색과 8자리 고유번호 일치 검색을 지원한다.
 
@@ -33,9 +33,23 @@ Java 21과 로컬 MySQL 8을 준비한다. `backend`에서 Windows는 `.\gradlew
 | `GET /api/v1/disclosures/day?date=YYYY-MM-DD&page=1` | 선택일 전체 시장의 공시 목록을 10건씩 조회. 원천 5,000건 초과 시 불완전한 목록 대신 502 반환 |
 | `GET /api/v1/disclosures/market` | 기존 28일과 일별 최신 10건 계약 유지. 지분 제외는 `excludeEquity=true` |
 | `GET /api/v1/companies/{id}/disclosures/calendar` | `year` 필수. `excludeEquity=true` 지원. 수동 확인은 같은 파라미터로 `POST .../calendar/check` |
-| `GET /api/v1/companies/{id}/disclosures/changes?year=YYYY` | 같은 절에서 바뀐 내용, 새 언급, 빠진 표현과 양쪽 인용을 반환한다. 주요 변화가 3건 미만이면 한 단계 이전 비교를 `earlier`로 구분한다. 빠진 표현은 사업 종료를 뜻하지 않는다. |
+| `GET /api/v1/companies/{id}/disclosures/changes?year=YYYY` | 기간별 최종 접수본을 대조해 문구·수치와 양쪽 인용을 반환한다. 확대 비교는 `wider`, 직전까지의 변화는 `earlier`로 구분한다. 빠진 표현은 사업 종료를 뜻하지 않는다. |
 
-시장 활동과 일별 목록은 [OpenDART 분류](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS001&apiId=2019001) D 및 I004의 접수번호 합집합을 제외한다. 오늘은 10분, 지난 날짜는 24시간 캐시한다. 기업별 달력은 24시간, 수동 재확인은 60초다. 만료 후 다음 요청이 자료를 갱신한다. 예약 배치는 없다. 전체 활동 최초 조회는 범위를 나눠 최신 구간을 먼저 표시한다. 제공처 오류가 나면 확인하지 못한 날짜를 0건으로 처리하지 않는다.
+### v0.32 · 사용자가 요청하는 공시 AI
+
+[AI 변화 감지와 공시 분석](../docs/68-ai-disclosures.md)은 공개 GET으로 저장본을 읽고, 로그인한 사용자의 POST로 새 결과를 만든다. [012 AI 감지](db/012-disclosure-deep-comparisons.sql)와 [013 공시 분석](db/013-disclosure-briefs.sql)은 검토를 마친 0건도 저장한다. 정기보고서 두 건을 대조하기 어렵다면 투자·계약·자산양도 등의 공시 원문을 선별해 분석한다. 두 경로에서 개인 PDF는 보내지 않는다. [요청 형식](docs/company-data/README.md#api-목록) · [공개 결과 ERD](docs/company-data/erd-disclosure-ai.svg)
+
+### v0.27 · 자동 비교 저장
+
+`teamStart`는 [010 자동 비교](db/010-disclosure-changes.sql)를 포함한 번호별 SQL을 순서대로 적용한다. [011 일별 보관](db/011-disclosure-days.sql)은 `disclosure_days`와 `disclosure_day_items`를 추가한다. 수동 설치 DB는 [010부터 013까지의 적용 순서](../docs/quickstart.md)를 확인한다. [수집 시작 옵션과 검증 기록](../docs/66-disclosure-archive.md) · [일별 ERD](docs/company-data/erd-disclosure-days.svg)
+
+ [통합 ERD](docs/company-data/erd-team-jj.svg) · [비교 저장 구조](../docs/63-erd.md)
+
+- 기업·접수 연도·정기보고서 후보의 입력 해시·알고리즘 버전을 키로 사용한다. 서버 메모리에 없으면 MySQL에서 결과와 근거를 검증해 읽는다. 정정본이나 규칙이 달라지면 기존 행을 보존하고 새 행을 쓴다.
+- 완료한 `CHANGED`와 `NO_MATCH`만 저장한다. 자료 부족과 부분 수집은 5분만 메모리에 둔다. DB 읽기가 실패하면 원문을 비교하며, 쓰기가 실패해도 계산한 결과를 반환한다. 자동 비교 자체는 GMS를 호출하지 않는다.
+- [MySQL 통합 시험](src/test/java/com/ssafy/enterprise/company/DisclosureChangesMySqlTests.java)은 빈 전용 스키마 `career_disclosure_test`를 가리키는 `DISCLOSURE_MYSQL_TEST_URL`과 시험용 `GUIDE_MYSQL_TEST_USERNAME`, `GUIDE_MYSQL_TEST_PASSWORD`를 사용한다. `backend`에서 `./gradlew integrationTest --tests '*DisclosureChangesMySqlTests'`로 실행한다. 시험이 001과 010을 적용하고 생성한 테이블을 정리한다.
+
+시장 활동과 일별 목록은 [OpenDART 분류](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS001&apiId=2019001) D 및 I004의 접수번호 합집합을 제외한다. 오늘 접수 중인 시장 자료는 서버 메모리에서 최대 10분간 사용하고 한국 시간 자정을 넘겨 재사용하지 않는다. 과거 일별 자료는 011 DB를 먼저 읽고, 미보관·장애 시 메모리와 OpenDART를 이용한다. 과거 메모리 보관 시간은 24시간이다. 개별 기업 연간 공시의 일반 조회는 24시간이다. 수동 재확인은 60초다. 5차 중 날짜별 공시 보관과 누락 복구를 구현했다. 마감된 날짜의 집계와 목록은 MySQL에서 먼저 읽는다. 실행 옵션을 켠 서버에서 기동 후 한 번 수집한다. 일별 예약과 주간 정정 확인, Spring Batch 실행 이력은 후속 범위다. 전체 활동 최초 조회는 범위를 나눠 최신 구간을 먼저 표시한다. 제공처 오류가 나면 확인하지 못한 날짜를 0건으로 처리하지 않는다.
 
 [팀 공유 요약본](docs/integration/guide-http-summary.md)에서 생성·조회 화면과 사용 순서를 볼 수 있다. [팀 공유 상세본](docs/integration/guide-http.md)에는 요청 JSON, 권한 검사, DB 대조 및 재현 절차가 있다.
 

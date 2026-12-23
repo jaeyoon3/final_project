@@ -61,7 +61,30 @@ SERVER_PORT=8187 ./dev/run java -jar build/libs/enterprise-0.0.1-SNAPSHOT.jar
 
 `POST /{id}/select`에서 비교에 성공하면 결과와 두 요약을 한 번에 저장한다. 공시 원문만 갱신하는 `POST /{id}/refresh` 다음에는 기업 선택 단계를 거쳐야 새 공시의 요약이 생긴다. `summary`는 현재 보고서 요약이고 `change_summary`는 검증된 이슈 설명을 순서대로 한 줄씩 이은 값이다. 기준 공시(`BASELINE`)와 검증된 변화가 없는 공시(`NO_VERIFIED_CHANGE`)는 `change_summary=NULL`이다. 새 비교가 실패한 경우 이전 성공본에서 읽는다. 성공본을 찾을 수 없으면 D 입력에서 `company_report`를 비운다. 마지막 성공본 조회 SQL은 [Workbench 예제](../../queries/기업과%20공시%20조회.sql)에 있다.
 
-[팀 공통 ERD](erd-team.svg) · [기업 데이터 ERD](erd-company.svg)
+### 기업 상세의 AI 감지와 공시 분석
+
+기업 상세의 [자동 비교](../../db/010-disclosure-changes.sql)는 모델을 호출하지 않는다. 사용자가 직접 요청하는 다음 두 기능은 신규 분석 시 `AI_MODEL`과 GMS 설정을 사용한다. 비로그인 GET도 공개 결과를 읽는다. 생성은 JWT 인증을 거친 POST만 허용한다. 같은 조건이면 0건을 포함한 기존 검토 결과를 반환한다.
+
+- [012 AI 변화 감지](../../db/012-disclosure-deep-comparisons.sql)는 직전과 기준 정기보고서의 같은 절에서 최대 6쌍의 발췌를 대조한다. 자동 비교의 기존 문구를 제외한다. 비교할 추가 문구가 없으면 422다.
+- [013 공시 분석](../../db/013-disclosure-briefs.sql)은 같은 기업·연도의 최신 정기보고서 최대 1건과 투자·계약·자산양도 등 주요 공시 최대 3건에서 검증한 발췌를 사용한다. 정기보고서가 없어도 분석할 수 있다. 대상이 없으면 `NO_SOURCE`다.
+
+[실제 화면과 예스24 복구 기록](../../../docs/68-ai-disclosures.md) · [012·013 공개 결과 ERD](erd-disclosure-ai.svg)
+
+### 시장 공시 저장과 비교 범위
+
+[011 일별 집계·목록](../../db/011-disclosure-days.sql) · [실행 옵션과 API 검증](../../../docs/66-disclosure-archive.md) · [통합 ERD](erd-team-jj.svg)
+
+오늘 접수 중인 시장 자료는 서버 메모리에서 최대 10분간 사용하고 한국 시간 자정을 넘겨 재사용하지 않는다. 과거 일별 자료는 011 DB를 먼저 읽고, 미보관·장애 시 메모리와 OpenDART를 이용한다. 과거 메모리 보관 시간은 24시간이다. 개별 기업 연간 공시의 일반 조회는 24시간이다. 기업 단위의 수동 갱신은 날짜 전체의 저장 여부에 영향을 주지 않는다.
+
+기본·확대에서 뚜렷한 변화가 없으면 같은 절·법인·하위 제목의 문장과 두 열 표 항목을 기업명에 관계없이 대조한다. 날짜·분기 표기나 장식 문자만 바뀐 경우와 대응 관계가 모호한 경우를 제외한다. 자동 비교 규칙은 period-changes-v8이다. 업종명이 붙은 절 제목도 인식하고, ‘판매 진행중’과 ‘판매중’ 같은 표현 정리는 제외한다. checkedAgainst는 기준 보고서와 실제 대조를 마친 상대 문서만 담는다. 두 건 이상이면 원문과 접수일을 펼쳐 볼 수 있다. 미검출 시에는 기본으로 펼친다. 이전 업데이트용으로만 읽은 문서와 실패한 조회는 제외한다.
+
+Vue 기업 상세에서는 `GET /{id}/disclosures/changes?year=2026`을 사용한다. 접수 목록에서 비교할 보고 기간을 정한 뒤 [010 저장소](../../db/010-disclosure-changes.sql)의 완료 결과를 재사용한다. 실제 참조한 보고서 후보와 이전 연도 사용 여부가 입력 해시에 들어간다. 기업 ID·선택 연도·입력 해시·규칙 버전이 같으면 첫 성공본을 유지한다. 직전 비교와 확대 비교, 이전 업데이트, 최신 주제가 한 응답에 함께 남는다.
+
+지원자가 공시를 골랐다면 가이드 생성 시 기업의 접수 목록과 대조한다. 두 접수번호가 모두 선택·검증된 비교만 변화 근거로 전달한다. 기업 선택의 요약 이력은 007, 사용자가 요청한 공통 AI 해석은 009, 자동 비교는 010에 각각 보관한다.
+
+[현행 TEAM-JJ ERD](erd-team-jj.svg) · [자동 비교 상세 ERD](erd-disclosure-changes.svg) · [저장 구조와 검증](../../../docs/63-erd.md)
+
+이전 설계 자료는 [당시 팀 공통 ERD](erd-team.svg)와 [당시 기업 데이터 ERD](erd-company.svg)에 보존했다.
 
 ## API 목록
 
@@ -70,6 +93,11 @@ SERVER_PORT=8187 ./dev/run java -jar build/libs/enterprise-0.0.1-SNAPSHOT.jar
 | 용도 | 경로 |
 |---|---|
 | 기업 목록·상세 (2) | `GET /api/v1/companies`, `GET /{id}` |
+| 연도별 공시 목록·수동 갱신 (2) | `GET /{id}/disclosures/calendar`, `POST /{id}/disclosures/calendar/check`. 선택 연도를 `year`로 보낸다. |
+| 자동 비교 (1) | `GET /{id}/disclosures/changes?year=YYYY`. 저장한 결과가 유효하면 원문 XML을 다시 요청하지 않는다. |
+| 공통 AI 해석 (2) | `GET /{id}/disclosures/changes/interpret`로 저장본을 읽고 로그인 후 `POST`로 생성을 요청한다. |
+| AI 변화 감지 (2) | `GET`·`POST /{id}/disclosures/changes/deep`. `year`와 기본 비교의 두 접수번호(`previousRceptNo`, `currentRceptNo`)를 보낸다. |
+| AI 공시 분석 (2) | `GET`·`POST /{id}/disclosures/brief`. `year`와 `focus`를 보낸다. 사업 내용은 `BUSINESS`, 면접 준비는 `INTERVIEW`를 쓴다. |
 | 선택·원문 수집 (2) | `POST /{id}/select`, `POST /{id}/refresh`. select는 기업 선택 때마다 목록을 확인한다. refresh는 기본 24시간 캐시를 쓰는 별도 공시 갱신이다. |
 | 공시 비교 이력·고정본 (2) | `GET /{id}/disclosure-comparisons`, `GET /{id}/disclosure-comparisons/{comparisonId}` |
 | 저장 원문 (1) | `GET /{id}/disclosures/{sourceId}/original` |
