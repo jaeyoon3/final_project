@@ -1,19 +1,20 @@
 import { demo } from '../../config/deployment.js'
 
-export function interpretationPath({companyId, year, previousRceptNo, currentRceptNo}) {
-  if (!Number.isSafeInteger(companyId) || companyId < 1 || !Number.isInteger(year) ||
+export function interpretationPath({companyId, year, previousRceptNo, currentRceptNo}, operation = 'interpret') {
+  if (!['interpret','deep'].includes(operation) ||
+      !Number.isSafeInteger(companyId) || companyId < 1 || !Number.isInteger(year) ||
       year < 1900 || year > 9999 || previousRceptNo === currentRceptNo ||
       ![previousRceptNo, currentRceptNo].every(n => typeof n === 'string' && /^\d{14}$/.test(n))) {
     throw new TypeError('비교할 보고서를 다시 확인해 주세요.')
   }
   const params = new URLSearchParams({year, previousRceptNo, currentRceptNo})
-  return `v1/companies/${companyId}/disclosures/changes/interpret?${params}`
+  return `v1/companies/${companyId}/disclosures/changes/${operation}?${params}`
 }
 
 // A cache miss is normal. This request never starts generation or sends credentials.
-export async function publicInterpretation(selection, signal) {
+export async function publicInterpretation(selection, signal, operation) {
   if (demo || globalThis.location?.protocol === 'file:') return null
-  const response = await fetch('/api/' + interpretationPath(selection), {
+  const response = await fetch('/api/' + interpretationPath(selection, operation), {
     method:'GET', headers:{Accept:'application/json'}, mode:'same-origin',
     credentials:'omit', redirect:'error', cache:'no-store', signal,
   })
@@ -33,9 +34,15 @@ export function interpretationPair(view, highlights, issues, wider, active) {
 // Show the quotes and links already checked against the local calendar. A valid
 // receipt alone does not prove that the AI's explanation cites one of our rows.
 export function verifyInterpretation(result, pair) {
-  if (result?.previousRceptNo !== pair.previous.rceptNo || result?.currentRceptNo !== pair.current.rceptNo ||
+  if (!pair?.evidence?.length || result?.previousRceptNo !== pair.previous.rceptNo ||
+      result?.currentRceptNo !== pair.current.rceptNo ||
       !nonempty(result.model) || typeof result.reused !== 'boolean' ||
-      !Array.isArray(result.items) || !result.items.length || result.items.length > pair.evidence.length) return null
+      !Array.isArray(result.items) || result.items.length > Math.min(pair.evidence.length, 3)) return null
+  // Older responses contained verified items without a status. An empty array
+  // is a successful review only when the server explicitly marks it as such.
+  const { status = 'INTERPRETED', model, reused } = result
+  if (status === 'NO_MATERIAL_CHANGE') return result.items.length ? null : {status, model, reused, items:[]}
+  if (status !== 'INTERPRETED' || !result.items.length) return null
   const items = []
   const seen = new Set()
   for (const item of result.items) {
@@ -48,7 +55,7 @@ export function verifyInterpretation(result, pair) {
     seen.add(row)
     items.push({...row, interpretation:item.interpretation, question:item.question})
   }
-  return {model:result.model, reused:result.reused, items}
+  return {status, model, reused, items}
 }
 
 function nonempty(value) {

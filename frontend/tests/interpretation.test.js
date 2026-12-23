@@ -27,11 +27,27 @@ test('period selection keeps primary, wider and older update evidence apart',()=
 })
 
 test('both public and generated explanations require exact receipt, topic, kind, section and original quote pairs',()=>{
-  assert.equal(verifyInterpretation(shared,pair).items[0].question,item.question)
+  const legacy=verifyInterpretation(shared,pair)
+  assert.equal(legacy.items[0].question,item.question)
+  assert.deepEqual(verifyInterpretation({...shared,status:'INTERPRETED'},pair),legacy)
   for(const bad of [
     null, {...shared,previousRceptNo:'20260515001191'}, {...shared,currentRceptNo:shared.previousRceptNo},
     {...shared,items:[]}, {...shared,items:[item,item]},
     ...Object.keys(item).map(k=>({...shared,items:[{...item,[k]:' '}]})),
+  ]) assert.equal(verifyInterpretation(bad,pair),null)
+})
+
+test('only an explicit no-material-change status accepts empty items for the selected evidence pair',()=>{
+  const reviewed={...shared,status:'NO_MATERIAL_CHANGE',items:[]}
+  assert.deepEqual(verifyInterpretation(reviewed,pair),{
+    status:'NO_MATERIAL_CHANGE',model:'test',reused:true,items:[],
+  })
+  assert.equal(verifyInterpretation(reviewed,{...pair,evidence:[]}),null)
+  for(const bad of [
+    {...reviewed,previousRceptNo:'20260515001191'}, {...reviewed,currentRceptNo:shared.previousRceptNo},
+    {...reviewed,reused:'true'}, {...reviewed,model:''}, {...reviewed,items:null},
+    {...reviewed,items:[item]}, {...reviewed,status:'INTERPRETED'}, {...reviewed,status:'INSUFFICIENT'},
+    {...shared,status:'UNKNOWN'}, {...shared,status:null},
   ]) assert.equal(verifyInterpretation(bad,pair),null)
 })
 
