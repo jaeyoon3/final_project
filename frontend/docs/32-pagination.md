@@ -37,4 +37,4 @@ OpenDART는 공시 분류를 사용한다. 공개 웹 목록에서는 같은 분
 
 **회귀 확인**　1~18페이지를 직접 넘겨 접수번호 175개가 중복 없이 표시되는지 확인했다. 첫 10건만 확보한 다른 날짜에는 미리보기와 다시 확인 동작만 제공한다. 다른 날짜를 선택하면 이전 날짜의 행을 재사용하지 않는다.
 
-**재현 도구**　프론트 개발본의 `frontend/tools/save_dart_day.py`는 같은 날짜의 공개 목록 HTML을 페이지순으로 받아 누락·중복과 건수를 검사한다. 로컬 사본은 저장소와 배포본에서 제외한다. 날짜별 목록 선택과 실패 처리는 `frontend/src/dayList.js`, 회귀 검증은 `frontend/tests/day-list.test.js`에 있다.
+**재현 도구**　프론트 개발본의 `frontend/tools/save_dart_day.py`는 같은 날짜의 공개 목록 HTML을 페이지순으로 받아 누락·중복과 건수를 검사한다. 로컬 사본은 저장소와 배포본에서 제외한다. 날짜별 목록 선택과 실패 처리는 `frontend/src/domain/market/dayList.js`, 회귀 검증은 `frontend/tests/day-list.test.js`에 있다.

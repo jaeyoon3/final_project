@@ -6,6 +6,18 @@
 
 사용자 이름을 누르면 [마이페이지](../docs/46-account.md)가 열립니다. 같은 탭에서 로그인 상태를 복원하고 기본 1시간의 남은 시간과 지원 이력을 보여 줍니다. **내 지원 가이드**는 로그인한 사용자에게만 보입니다.
 
+## 기업 상세에서 AI를 확인할 때
+
+[AI 감지와 공시 분석](../docs/68-ai-disclosures.md)은 서버 연동 화면에서 확인합니다. **AI로 변화 해석**은 자동 비교에 있는 근거를 설명하고, **AI로 변화 감지**는 같은 절에서 추가 문단을 대조합니다. 정기보고서가 부족하면 **AI로 공시 분석**에서 사업 내용 또는 면접 준비를 선택합니다. 새 생성은 로그인 후 직접 실행합니다. 저장 결과 조회에는 GMS를 호출하지 않습니다.
+
+[비교 요청과 공개 조회](src/composables/useInterpretation.js) · [공시 분석](src/composables/useDisclosureBrief.js) · [갱신 알림](src/composables/useDisclosureFeedback.js)
+
+## 화면을 수정할 때
+
+[페이지](src/pages)와 [기능별 컴포넌트](src/components)를 먼저 찾습니다. 제목·버튼·카드·검색창과 JOB초는 [공통 컴포넌트](src/components/common), 여백과 글자 크기는 [공통 스타일](src/styles/style.css)에서 바꿉니다. [상태와 화면 동작](src/composables)은 [날짜 배치 등 계산](src/domain)과 분리했습니다.
+
+[프론트엔드 구조와 여섯 화면 검증](../docs/61-frontend-structure.md) · [평일 달력](src/domain/calendar/weekdayGrid.js)
+
 ## 실행 방식 고르기
 
 | 확인할 기능 | 프론트 명령 | 필요한 서버와 데이터 |

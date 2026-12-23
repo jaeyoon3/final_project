@@ -43,6 +43,6 @@
 
 **저장 범위**　같은 브라우저의 회원별 `localStorage`에 저장한다. 다른 기기로 동기화되지 않는다. 로그인 유도는 화면 동작이며 회원별 관심 기업 API는 없다. 브라우저의 데이터는 해당 PC 사용자에게 보일 수 있다.
 
-[로그인 창](../frontend/src/Account.vue) · [목록·별표](../frontend/src/App.vue) · [JOB초](../frontend/src/Market.vue) · [JWT 및 마이페이지](46-account.md)
+[로그인 창](../frontend/src/components/account/Account.vue) · [목록·별표](../frontend/src/App.vue) · [JOB초](../frontend/src/components/market/Market.vue) · [JWT 및 마이페이지](46-account.md)
 
 프론트엔드 테스트 144건과 일반·Pages 빌드가 통과했다. 위 클릭 흐름은 모의 계정으로 브라우저에서 별도 점검했다. 테스트용으로 등록한 삼성전자는 점검을 마친 뒤 삭제했다.

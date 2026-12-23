@@ -1,5 +1,7 @@
 # 09. 지원 건에 다른 회원의 PDF가 연결될 수 있을까?
 
+**현행 v0.30**　[TEAM-JJ 물리 ERD](../../backend/docs/company-data/erd-team-jj.svg)의 로컬 MySQL 실측치는 테이블 22개, 열 145개, 기본 키 22개, 외래 키 25개, UNIQUE 10개, CHECK 13개다. [011 일별 공시](../../backend/docs/company-data/erd-disclosure-days.svg)는 날짜별 집계와 목록을 함께 저장한다. [010 자동 비교 저장소](../../backend/docs/company-data/erd-disclosure-changes.svg)는 기업 ID로만 기업과 연결한다. 공시의 비교 결과는 공통으로 읽고 개인 PDF·지원서·직무는 이 테이블에 저장하지 않는다. [상세 명세와 검증](../../docs/63-erd.md)
+
 **후속 변경**　[40번 공통 해석 저장소](40-shared-interpretation.md)에 009의 물리 ERD를 추가했다. 아래 수치와 기존 통합본은 당시 008까지를 대상으로 한 검증 기록이다. 009는 기업에 연결된 공통 해석 테이블, 복합 기본 키, 외래 키 각 하나와 CHECK 두 개를 추가한다.
 
 **두 스키마 모두 DB에서 직접 연결하면 허용한다.** 회원 1의 지원 건에 회원 2의 문서를 연결했을 때 외래 키 검사를 켠 상태에서도 저장에 성공했다. 두 ID가 각각 존재하기 때문이다. 실제 가이드 생성 경로는 [문서 연결 조회](../../backend/src/main/java/com/ssafy/enterprise/guide/persistence/GuideDocumentLinkMapper.java)에서 두 소유자까지 대조한다. 이번 검증이 보여 주는 범위는 DB 제약이다. 실제 회원 정보가 섞였다거나 API를 통해 타인 문서를 열 수 있다는 의미는 아니다.

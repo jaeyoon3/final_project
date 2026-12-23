@@ -20,7 +20,7 @@
 
 **새 공시의 기준은 접수번호다.** 화면은 수동 확인 직전과 직후의 같은 연도 목록을 대조한다. 제목이 같아도 접수번호가 바뀐 정정은 새 항목으로 잡는다. 처음 불러온 목록에는 비교 대상이 없으므로 전부 새 공시로 표시하지 않는다. 이 결과는 현재 화면의 비교 결과이며 회원별 읽음 기록이나 알림으로 저장하지 않는다.
 
-[메인 요청](../src/Market.vue) · [기업 화면](../src/App.vue) · [접수번호 대조](../src/updates.js) · [보고서 비교 요청](../src/Changes.vue)
+[메인 요청](../src/components/market/Market.vue) · [기업 화면](../src/App.vue) · [접수번호 대조](../src/domain/company/updates.js) · [보고서 비교 요청](../src/components/company/Changes.vue)
 
 ## 시각으로 따라가는 예시
 

@@ -42,7 +42,7 @@
 
 [서버 연결 모드](../frontend/README.md)에서 실제 기업과 공시를 사용한다. 정적 Pages 및 가상 기업 실습은 연습용 흐름을 유지한다. Pages 빌드 확인은 배포 여부와 구분한다.
 
-[화면](../frontend/src/Landing.vue) · [집계 전달](../frontend/src/Market.vue) · [집계 조건 테스트](../frontend/tests/market.test.js) · [회원 및 이전 지원](46-account.md)
+[화면](../frontend/src/pages/Landing.vue) · [집계 전달](../frontend/src/components/market/Market.vue) · [집계 조건 테스트](../frontend/tests/market.test.js) · [회원 및 이전 지원](46-account.md)
 
 ## 면접 질문
 
