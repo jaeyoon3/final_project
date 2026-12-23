@@ -46,6 +46,12 @@ class GoogleIdentityVerifier {
     }
 
     String subject(String credential, String nonce) {
+        return verify(credential, nonce).subject();
+    }
+
+    record Identity(String subject, String email, String name) {}
+
+    Identity verify(String credential, String nonce) {
         requireEnabled();
         if (credential == null || credential.isBlank() || credential.length() > 8192 || nonce == null) throw denied();
         try {
@@ -64,7 +70,8 @@ class GoogleIdentityVerifier {
                     && nonce.equals(claims.get("nonce"))
                     && Boolean.TRUE.equals(claims.get("email_verified"))
                     && claims.get("sub") instanceof String subject && subject.matches("[!-~]{1,255}")) {
-                return subject;
+                return new Identity(subject, claims.get("email") instanceof String email ? email : null,
+                        claims.get("name") instanceof String name ? name : null);
             }
         } catch (RuntimeException invalid) {
             // Parsing and verifier exceptions can contain provider data or the original input.

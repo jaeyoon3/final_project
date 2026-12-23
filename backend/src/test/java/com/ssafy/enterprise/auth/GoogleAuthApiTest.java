@@ -75,6 +75,21 @@ class GoogleAuthApiTest {
     }
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    void firstGoogleExchangeCreatesAccountAndNextExchangeReusesIt() throws Exception {
+        var first = mvc.perform(exchange("", null)).andExpect(status().isOk()).andReturn().getResponse();
+        var bearer = "Bearer " + json.readTree(first.getContentAsByteArray()).get("accessToken").asString();
+        var me = mvc.perform(get("/api/users/me").header("Authorization", bearer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value("google-first@example.com"))
+                .andReturn().getResponse();
+        var second = mvc.perform(exchange("", null)).andExpect(status().isOk()).andReturn().getResponse();
+        var again = "Bearer " + json.readTree(second.getContentAsByteArray()).get("accessToken").asString();
+        mvc.perform(get("/api/users/me").header("Authorization", again))
+                .andExpect(status().isOk()).andExpect(content().bytes(me.getContentAsByteArray()));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
     void sameEmailDoesNotLinkWithoutPasswordAndBearerAndGoogleCannotChangeOwner() throws Exception {
         var first = signup("google-first@example.com");
         var other = signup("google-second@example.com");

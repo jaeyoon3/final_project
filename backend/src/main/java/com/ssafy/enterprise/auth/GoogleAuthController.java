@@ -2,6 +2,8 @@ package com.ssafy.enterprise.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.UUID;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
@@ -24,9 +26,11 @@ class GoogleAuthController {
     private final UserMapper users;
     private final PasswordEncoder passwords;
     private final JwtEncoder tokens;
+    private final TransactionTemplate transactions;
 
     GoogleAuthController(GoogleIdentityVerifier google, GoogleChallenges challenges, GoogleIdentityMapper identities,
-                         UserMapper users, PasswordEncoder passwords, JwtEncoder tokens) {
+                         UserMapper users, PasswordEncoder passwords, JwtEncoder tokens, TransactionTemplate transactions) {
+        this.transactions = transactions;
         this.google = google;
         this.challenges = challenges;
         this.identities = identities;
@@ -69,12 +73,36 @@ class GoogleAuthController {
                                        @CookieValue(value = COOKIE, required = false) String browser,
                                        @RequestBody Credentials body) {
         checkRequest(header);
-        String subject = google.subject(body.credential(), challenges.consume(browser));
-        Long owner = identities.owner(subject);
-        if (owner == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "기존 계정에서 Google 계정을 먼저 연결해 주세요.");
+        var identity = google.verify(body.credential(), challenges.consume(browser));
+        Long owner = identities.owner(identity.subject());
+        if (owner == null) owner = register(identity);
         var user = users.findById(owner);
         if (user == null) throw GoogleIdentityVerifier.denied();
         return AuthController.issueLogin(tokens, user);
+    }
+
+    private Long register(GoogleIdentityVerifier.Identity identity) {
+        if (identity.email() == null) throw GoogleIdentityVerifier.denied();
+        String email = AuthInput.normalizeEmail(identity.email());
+        if (email.length() > 255 || !email.matches("[^@\\s]+@[^@\\s]+")) throw GoogleIdentityVerifier.denied();
+        String name = identity.name() == null ? "" : identity.name().strip();
+        String displayName = name.isBlank() || name.length() > 50 ? "Google 회원" : name;
+        // No shared default password. Only a password reset can establish a local credential.
+        String hash = passwords.encode(UUID.randomUUID().toString());
+        try {
+            return transactions.execute(status -> {
+                users.insert(email, hash, displayName);
+                var user = users.findByEmail(email);
+                if (user == null || identities.link(identity.subject(), user.userId(), user.tokenVersion()) != 1)
+                    throw GoogleIdentityVerifier.denied();
+                return user.userId();
+            });
+        } catch (DuplicateKeyException duplicate) {
+            // A concurrent signup may have won. Never authenticate by email alone.
+            Long owner = identities.owner(identity.subject());
+            if (owner != null) return owner;
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "기존 계정에서 Google 계정을 먼저 연결해 주세요.");
+        }
     }
 
     @PostMapping("/link")
