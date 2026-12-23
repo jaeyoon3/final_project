@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { vueModule } from './vue-module.js'
 import { readFileSync } from 'node:fs'
 import { parse, compileScript } from '@vue/compiler-sfc'
-import { createRenderer, nextTick } from 'vue'
+import { createRenderer, nextTick, reactive } from 'vue'
 import { companyCache, maySelect, searchDelay } from '../src/domain/company/companyLookup.js'
 
 test('single complete syllables and corporate codes start immediately, incomplete jamo settle',()=>{
@@ -33,13 +34,17 @@ test('IME confirm and key repeats cannot open the first result',()=>{
 })
 
 // Mount the component with an in-memory host. Only network and logo assets are replaced.
-const file=new URL('../src/components/company/CompanySearch.vue',import.meta.url)
-const {descriptor}=parse(readFileSync(file,'utf8'),{filename:'CompanySearch.vue'})
-const script=compileScript(descriptor,{id:'search',inlineTemplate:true}).content
-  .replace(/import CompanyMark from [^\n]+/,'const CompanyMark = {render:()=>null}')
-  .replace(/from ['"]([^'"]+)['"]/g,(_,source)=>
-    'from "'+(source.startsWith('.')?new URL(source,file).href:import.meta.resolve(source))+'"')
-const {default:Dialog}=await import('data:text/javascript;base64,'+Buffer.from(script).toString('base64'))
+async function companyView(filename){
+  const file=new URL('../src/'+filename,import.meta.url)
+  const {descriptor}=parse(readFileSync(file,'utf8'),{filename})
+  const script=compileScript(descriptor,{id:'search',inlineTemplate:true}).content
+    .replace(/import CompanyMark from [^\n]+/,'const CompanyMark = {render:()=>null}')
+    .replace(/from ['"]([^'"]+)['"]/g,(_,source)=>
+      'from "'+(source.endsWith('.vue')?vueModule(new URL(source,file)):source.startsWith('.')?new URL(source,file).href:import.meta.resolve(source))+'"')
+  return (await import('data:text/javascript;base64,'+Buffer.from(script).toString('base64'))).default
+}
+const Dialog=await companyView('components/company/CompanySearch.vue')
+const Favorites=await companyView('pages/FavoritesPage.vue')
 function node(type) {
   return {type, props:{}, children:[], showModal(){}, close(){}, focus(){}}
 }
@@ -57,6 +62,53 @@ const renderer=createRenderer({
 })
 const walk=el=>[el,...el.children.flatMap(walk)]
 const redraw=async()=>{await new Promise(resolve=>setImmediate(resolve));await nextTick()}
+
+test('favorites render a page and keep duplicate company names distinct without API lookups',async t=>{
+  t.mock.method(globalThis,'fetch',()=>assert.fail('the favorites filter should be local'))
+  const root=node('root'),opened=[]
+  const favorites=[{companyId:10,name:'대원산업',corpCode:'00192365'},{companyId:11,name:'대원산업',corpCode:'00872063'}]
+  const app=renderer.createApp(Favorites,{favorites,mode:'api',allowMarket:true,onSelect:(item,mode)=>opened.push([item.companyId,mode])})
+  app.mount(root)
+  try{
+    assert.equal(root.children[0].type,'main')
+    assert.ok(!walk(root).some(e=>e.type==='dialog'))
+    const entries=()=>walk(root).filter(e=>e.props.class==='entry')
+    const input=walk(root).find(e=>e.type==='input')
+    input.props.onInput({target:{value:'대원 산업'}})
+    await nextTick()
+    assert.equal(entries().length,2)
+    input.props.onInput({target:{value:'00872063'}})
+    await nextTick()
+    assert.equal(entries().length,1)
+    entries()[0].props.onClick()
+    assert.deepEqual(opened,[[11,'api']])
+  }finally{app.unmount()}
+})
+
+test('removing a filtered favorite only affects that legal entity and never opens the detail',async ()=>{
+  const favorites=reactive([{companyId:10,name:'대원산업',corpCode:'00192365'},{companyId:11,name:'대원산업',corpCode:'00872063'}])
+  const root=node('root')
+  const app=renderer.createApp(Favorites,{favorites,mode:'api',allowMarket:true,
+    onSelect:()=>assert.fail('removal should not navigate'),
+    onRemove:company=>favorites.splice(favorites.indexOf(company),1)})
+  app.mount(root)
+  try{
+    const input=walk(root).find(e=>e.type==='input')
+    input.props.onInput({target:{value:'00872063'}})
+    await nextTick()
+    const remove=()=>walk(root).find(e=>e.props.class==='remove')
+    assert.match(remove().props['aria-label'],/00872063 관심 해제/)
+    assert.equal(remove().parent.type,'li')
+    await remove().props.onClick()
+    assert.deepEqual(favorites.map(c=>c.companyId),[10])
+    assert.equal(remove(),undefined)
+    input.props.onInput({target:{value:''}})
+    await nextTick()
+    await remove().props.onClick()
+    assert.equal(favorites.length,0)
+    assert.ok(walk(root).some(e=>e.text==='아직 관심 기업이 없어요.'))
+  }finally{app.unmount()}
+})
 
 test('composition input requests 삼 without waiting for blur, ignores the old response, and commits one click',async t=>{
   const pending=new Map()

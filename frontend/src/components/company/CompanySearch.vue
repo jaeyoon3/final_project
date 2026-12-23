@@ -2,14 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CompanyMark from './CompanyMark.vue'
 import { ChevronDown, ChevronRight, LoaderCircle, Search, Star, X } from 'lucide-vue-next'
-import { searchCompanies } from '../../api/api.js'
-import { lookupCache, maySelect, searchDelay } from '../../domain/company/companyLookup.js'
+import { useCompanySearch } from '../../composables/useCompanySearch.js'
+import { maySelect } from '../../domain/company/companyLookup.js'
 
 const props = defineProps({
   samples: { type: Array, required: true },
   initialMode: { type: String, default: 'sample' },
   favorites: { type: Array, default: () => [] },
-  onlyFavorites: Boolean,
 })
 const emit = defineEmits(['select', 'close'])
 
@@ -17,93 +16,23 @@ const dialog = ref(null)
 const input = ref(null)
 const list = ref(null)
 const keyword = ref('')
-const live = computed(() => !props.onlyFavorites && props.initialMode === 'api')
+const query = computed(() => keyword.value.trim())
+const live = computed(() => props.initialMode === 'api')
 const currentFavorites = computed(() => props.favorites.filter(item => !item.mode || item.mode === props.initialMode))
 const starred = computed(() => new Set(currentFavorites.value.map(item => item.companyId)))
-const rows = ref([])
-const nextCursor = ref(null)
-const loading = ref(false)
-const error = ref('')
-const query = computed(() => keyword.value.trim())
-const slow = ref(false)
-let indicator
-let timer
-let request
+const { rows, nextCursor, loading, slow, error, loadPage } = useCompanySearch(live, query)
 
 const results = computed(() => {
   if (live.value) return rows.value
-  const query = keyword.value.trim().toLowerCase()
-  const companies = props.onlyFavorites ? currentFavorites.value : props.samples
-  return companies.filter(company =>
-    [company.name, company.code, company.corpCode].some(value => String(value ?? '').toLowerCase().includes(query)),
+  const term = query.value.toLowerCase()
+  return props.samples.filter(company =>
+    [company.name, company.code, company.corpCode].some(value => String(value ?? '').toLowerCase().includes(term)),
   )
 })
 
-function cancelSearch() {
-  clearTimeout(timer)
-  clearTimeout(indicator)
-  slow.value = false
-  request?.abort()
-}
-
-function applyPage(page, cursor) {
-  rows.value = cursor ? [...rows.value, ...page.items] : page.items
-  nextCursor.value = page.hasNext ? page.nextCursor : null
-}
-
-function beginLoading() {
-  loading.value = true
-  clearTimeout(indicator)
-  indicator = setTimeout(() => { slow.value = true }, 150)
-}
-
-async function loadPage() {
-  if (!live.value) return
-  const controller = new AbortController()
-  request = controller
-  const key = query.value
-  const cursor = nextCursor.value
-  beginLoading()
-  error.value = ''
-  try {
-    const page = await searchCompanies(key, cursor, controller.signal)
-    if (controller.signal.aborted || query.value !== key) return
-    if (!cursor) lookupCache.save(key, page)
-    applyPage(page, cursor)
-  } catch (err) {
-    if (controller.signal.aborted) return
-    if (err.field === 'cursor') {
-      nextCursor.value = null
-      error.value = '검색 결과를 이어서 불러올 수 없습니다. 다시 시도하면 처음부터 검색합니다.'
-    } else {
-      error.value = err.status === 400 ? '검색어를 확인해 주세요.' : '기업을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
-    }
-  } finally {
-    if (!controller.signal.aborted) {
-      clearTimeout(indicator)
-      loading.value = slow.value = false
-    }
-  }
-}
-
 watch([live, query], () => {
-  cancelSearch()
-  rows.value = []
-  nextCursor.value = null
-  error.value = ''
-  loading.value = live.value
   if (list.value) list.value.scrollTop = 0
-  if (!live.value) return
-  const hit = lookupCache.read(query.value)
-  if (hit) {
-    applyPage(hit, null)
-    loading.value = false
-    return
-  }
-  const delay = searchDelay(query.value)
-  if (!delay) loadPage()
-  else timer = setTimeout(loadPage, delay)
-}, { immediate: true })
+})
 
 function firstResult(event) {
   if (!maySelect(event)) return
@@ -125,20 +54,17 @@ function details(company) {
 }
 
 onMounted(() => dialog.value.showModal())
-onBeforeUnmount(() => {
-  cancelSearch()
-  dialog.value.close()
-})
+onBeforeUnmount(() => dialog.value.close())
 </script>
 
 <template>
   <dialog ref="dialog" aria-labelledby="search-title" @cancel.prevent="emit('close')" @click.self="emit('close')">
-    <div class="sheet" :class="{directory: !onlyFavorites}">
+    <div class="sheet directory">
       <div class="heading">
-        <h2 id="search-title">{{ onlyFavorites ? '관심 기업' : '기업 검색' }}</h2>
+        <h2 id="search-title">기업 검색</h2>
         <button class="close" aria-label="닫기" @click="emit('close')"><X :size="20" /></button>
       </div>
-      <div v-if="!onlyFavorites || currentFavorites.length" class="field">
+      <div class="field">
         <Search :size="19" aria-hidden="true" />
         <!-- Track the displayed syllable during Korean IME composition, before blur. -->
         <input ref="input" :value="keyword" @input="keyword = $event.target.value" autofocus autocomplete="off" maxlength="200"
@@ -169,11 +95,6 @@ onBeforeUnmount(() => {
             {{ error }}
             <button class="retry" @click="loadPage">다시 시도</button>
           </div>
-          <p v-else-if="onlyFavorites && !currentFavorites.length" class="status empty">
-            <Star :size="24" aria-hidden="true" />
-            <strong>아직 등록한 관심 기업이 없습니다.</strong>
-            기업명 옆의 별을 눌러 관심 기업을 추가해 보세요.
-          </p>
           <p v-else-if="!results.length" class="status">일치하는 기업이 없습니다. 다른 이름으로 검색해 보세요.</p>
           <button v-else-if="nextCursor" class="more" @click="loadPage">더 보기 <ChevronDown :size="16" /></button>
         </div>
@@ -221,7 +142,6 @@ strong, small { display: block; overflow: hidden; white-space: nowrap; text-over
 strong { font-size: 15px; font-weight: 600; color: var(--ink); }
 small { font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 3px; }
 .starred { flex: none; color: #e9ab21; }
-.empty { flex-direction: column; word-break: keep-all; }
 .more, .status { justify-content: center; text-align: center; font-size: 14px; line-height: 1.6; }
 .more, .retry { font-weight: 600; color: var(--accent); }
 .more { width: 100%; padding: 10px; }
