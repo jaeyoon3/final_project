@@ -12,6 +12,7 @@ import GuideDocument from '../components/guide/GuideDocument.vue'
 import GuideDelete from '../components/application/GuideDelete.vue'
 import {vCompanyScroll as vScrollLine} from '../directives/companyScroll.js'
 import {savedReferences} from '../domain/application/preparation.js'
+import {hasIssueGuidance} from '../domain/guide/guideContext.js'
 
 const props=defineProps({company:String,role:String,record:Object,result:Object,pending:Boolean,
   library:Object,loading:Boolean,readOnly:Boolean,allowRetry:Boolean,error:String,document:Object})
@@ -91,7 +92,10 @@ onBeforeUnmount(()=>clearInterval(clock))
     </div>
     <p v-else-if="loading" role="status" class="status">분석 이력을 불러오는 중…</p>
     <p class="past" v-if="ai && (!current||ai.changeReasons?.length)">과거 분석을 보고 있어요.<template v-if="!readOnly"> 지원 수정은 현재 저장된 지원을 기준으로 열립니다.</template></p>
-    <p class="past" v-if="ai && !Array.isArray(ai.writingSuggestions) && allowRetry">문장 추천 기능을 추가하기 전에 만든 분석이에요. 문장을 다듬으려면 다시 분석해 주세요.</p>
+    <p class="past" v-if="ai && !pending && !hasIssueGuidance(ai)">
+      기업 이슈별 질문과 문장 피드백을 추가하기 전의 분석이에요.
+      <template v-if="allowRetry&&!readOnly">새 형식으로 보려면 ‘다시 분석’을 선택하세요. 크레딧이 사용돼요.</template>
+    </p>
     <div class="columns">
       <div v-if="pending" class="placeholder-list" aria-hidden="true">
         <div class="panel ghost" v-for="n in 3" :key="n"><i v-for="i in 5" :key="i"/></div>
