@@ -34,6 +34,8 @@
 
 ## 문제와 해결
 
+- 채용 공고의 정적 `placeholder`는 `\n`을 그대로 표시했다. Vue의 `:placeholder`로 문자열을 바인딩해 두 문장 사이를 줄바꿈했다. 좁은 화면에서는 안내 글자 크기를 조정하고 입력 영역 너비가 306px 이하면 네 줄 높이를 확보한다. 320~1280px 너비와 두 가지 높이를 조합한 32가지 화면에서 안내문이 잘리지 않았고, Enter로 공고 본문에 줄바꿈이 입력됐다.
+
 - 처음부터 공시·이슈·보관함 목록을 모두 펼치면 직무와 채용 공고 입력란이 멀어졌다. 공시 선택을 개수 버튼으로 줄이고 추천 내용은 접어도 유지한다. 상세에서 아래로 스크롤해도 상단에 접기 버튼이 남는다.
 - 이미 지원서에 연결한 파일을 교체할 때 새 파일을 다 읽기 전에 반영하면 읽기 실패 시 기존 첨부를 잃을 수 있다. 선택 창에서 별도로 편집하고, 새 문서를 모두 읽은 뒤에만 기존 선택을 교체한다. 변함없는 문서의 분석용 텍스트는 같은 지원 준비 화면에서 재사용한다.
 - 320px 화면에 PDF 두 개를 붙이면 스크롤바가 생기며 버튼 줄이 3px 넘쳤다. 370px 이하에서는 용량과 쪽수를 버튼 오른쪽에 두 줄로 나눠 표시하고 버튼 간격을 줄였다. 사용법과 보관 안내는 접지 않는다.
@@ -52,4 +54,4 @@
 
 “지원 준비를 열자마자 목록을 받던 요청을 보관함을 열 때로 옮겼습니다. 검색은 이미 받은 파일 이름으로 처리하고 새로 고른 PDF는 선택을 확정할 때 읽습니다. 새 파일을 올릴 때는 중복 확인을 위해 별도로 목록을 읽습니다. 회원별 문서 수가 더 늘면 서버 검색과 페이지별 조회도 검토하겠습니다.”
 
-[공시 선택](../frontend/src/ApplicationEvidence.vue) · [첨부 문서](../frontend/src/ApplicationFiles.vue) · [보관함 창](../frontend/src/DocumentPicker.vue) · [지원 입력](../frontend/src/Guide.vue) · [마이페이지 내 문서](55-my-documents.md)
+[공시 선택](../frontend/src/components/application/ApplicationEvidence.vue) · [첨부 문서](../frontend/src/components/application/ApplicationFiles.vue) · [보관함 창](../frontend/src/components/documents/DocumentPicker.vue) · [지원 입력](../frontend/src/components/application/Guide.vue) · [마이페이지 내 문서](55-my-documents.md)

@@ -49,4 +49,4 @@
 
 “지원서를 한 화면에서 수정하는 동안 다른 화면에 예전 문서 목록이 남아 있을 수 있습니다. 그래서 삭제 시점에 서버가 소유자와 사용 이력을 다시 확인합니다. 자기소개서를 포트폴리오로 교체해 본 뒤 두 파일을 각각 삭제해 봤습니다. 두 요청 모두 409가 왔고, 처음 지원할 때 제출한 파일도 다시 읽을 수 있었습니다.”
 
-[실행 안내](quickstart.md) · [API 대조표](50-api-coverage.md) · [마이페이지](../frontend/src/MyPage.vue) · [문서 목록](../frontend/src/MyDocuments.vue) · [PDF 미리보기](../frontend/src/DocumentPreview.vue) · [문서 관리 서비스](../backend/src/main/java/com/ssafy/enterprise/document/DocumentManagementService.java)
+[실행 안내](quickstart.md) · [API 대조표](50-api-coverage.md) · [마이페이지](../frontend/src/pages/MyPage.vue) · [문서 목록](../frontend/src/components/documents/MyDocuments.vue) · [PDF 미리보기](../frontend/src/components/documents/DocumentPreview.vue) · [문서 관리 서비스](../backend/src/main/java/com/ssafy/enterprise/document/DocumentManagementService.java)
