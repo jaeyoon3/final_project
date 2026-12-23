@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dayView, localPage, portalDay, officialDay, matchesPage, readDay } from '../src/dayList.js'
+import { dayView, localPage, portalDay, officialDay, matchesPage, readDay } from '../src/domain/market/dayList.js'
 
-import { createDayPrefetch } from '../src/dayPrefetch.js'
+import { createDayPrefetch } from '../src/domain/market/dayPrefetch.js'
 
 const date='2026-12-21'
 const rows=Array.from({length:83},(_,i)=>{

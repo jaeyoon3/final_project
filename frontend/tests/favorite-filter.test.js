@@ -4,7 +4,7 @@ import test from 'node:test'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import { shallowReactive } from 'vue'
 
-const file = new URL('../src/FavoriteFilter.vue', import.meta.url)
+const file = new URL('../src/components/market/FavoriteFilter.vue', import.meta.url)
 const {descriptor} = parse(readFileSync(file,'utf8'), {filename:'FavoriteFilter.vue'})
 const script = compileScript(descriptor, {id:'favorite-filter',inlineTemplate:true})
 const source = script.content.replace(/from ['"]vue['"]/g, 'from "' + import.meta.resolve('vue') + '"')

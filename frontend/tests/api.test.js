@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getCompany, originalLink, searchCompanies } from '../src/api.js'
+import { getCompany, originalLink, searchCompanies } from '../src/api/api.js'
 
 test('search encodes a Korean name and omits the first cursor, then uses the returned token', async t => {
   const first = { items: [{ companyId: 9, name: '한 & A+전기' }], hasNext: true, nextCursor: 'xY_-4' }

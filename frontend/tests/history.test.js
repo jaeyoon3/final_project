@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { archiveRows, collectActivity, mergeActivity, fillMissing } from '../src/history.js'
+import { archiveRows, collectActivity, mergeActivity, fillMissing } from '../src/domain/market/history.js'
 
 const dates = Array.from({length:365}, (_,i) =>
   new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10))

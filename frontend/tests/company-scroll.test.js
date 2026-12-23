@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { vCompanyScroll } from '../src/companyScroll.js'
+import { vCompanyScroll } from '../src/directives/companyScroll.js'
 
 function mount(t, width, textWidth) {
   const text = { offsetWidth: textWidth }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {addedFilings, verifiedChanges, applicationTime} from '../src/updates.js'
+import {addedFilings, verifiedChanges, applicationTime} from '../src/domain/company/updates.js'
 test('application and guide timestamps use Seoul time even across a UTC day boundary',()=>{
   assert.equal(applicationTime('2026-12-21T08:57:02'),'2026.12.21 17:57')
   assert.equal(applicationTime('2026-12-21T15:03:00Z'),'2026.12.22 00:03')

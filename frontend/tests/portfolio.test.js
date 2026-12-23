@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { extractPages, recommend } from '../src/portfolio.js'
+import { extractPages, recommend } from '../src/domain/documents/portfolio.js'
 
 const pages = [
   '백엔드 개발자 포트폴리오\nSpring Boot 결제 API에 멱등성 키를 적용했습니다.\n동시 재시도 테스트에서 중복 승인이 없는지 확인했습니다.',

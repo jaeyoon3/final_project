@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {verifiedWider, recentInterests} from '../src/updates.js'
+import {verifiedWider, recentInterests} from '../src/domain/company/updates.js'
 const doc=(no,publishedOn)=>({rceptNo:no,publishedOn,sourceUrl:'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+no})
 const a=doc('20261116001319','2026-11-16'), b=doc('20260814002448','2026-08-14'), c=doc('20260515001191','2026-05-15')
 const reports=[a,b,c].map(d=>({id:d.rceptNo}))

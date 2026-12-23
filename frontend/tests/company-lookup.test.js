@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { parse, compileScript } from '@vue/compiler-sfc'
 import { createRenderer, nextTick } from 'vue'
-import { companyCache, maySelect, searchDelay } from '../src/companyLookup.js'
+import { companyCache, maySelect, searchDelay } from '../src/domain/company/companyLookup.js'
 
 test('single complete syllables and corporate codes start immediately, incomplete jamo settle',()=>{
   for(const key of ['', '삼', '00126380']) assert.equal(searchDelay(key),0)
@@ -33,7 +33,7 @@ test('IME confirm and key repeats cannot open the first result',()=>{
 })
 
 // Mount the component with an in-memory host. Only network and logo assets are replaced.
-const file=new URL('../src/CompanySearch.vue',import.meta.url)
+const file=new URL('../src/components/company/CompanySearch.vue',import.meta.url)
 const {descriptor}=parse(readFileSync(file,'utf8'),{filename:'CompanySearch.vue'})
 const script=compileScript(descriptor,{id:'search',inlineTemplate:true}).content
   .replace(/import CompanyMark from [^\n]+/,'const CompanyMark = {render:()=>null}')

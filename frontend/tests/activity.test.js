@@ -19,7 +19,7 @@ function vueModule(file) {
   })
   return 'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
 }
-const { default: Activity } = await import(vueModule(new URL('../src/Activity.vue', import.meta.url)))
+const { default: Activity } = await import(vueModule(new URL('../src/components/company/Activity.vue', import.meta.url)))
 
 function render(rows, period, kind = '') {
   return renderToString(createSSRApp(Activity, { year: 2026, years: [2026], companyName: '기업', rows, period, kind }))

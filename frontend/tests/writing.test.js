@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {writingRows} from '../src/writing.js'
+import {writingRows} from '../src/domain/guide/writing.js'
 const paper={documentId:4,pages:['중복 요청을 검출했습니다.','잠금 검사']}
 const reference={validationStatus:'PDF_TEXT_MATCHED',type:'DOCUMENT',id:'D1',quote:'중복 요청을 검출했습니다.',page:1,documentId:4}
 const entry={kind:'COVER_LETTER',experienceRef:'E1',documentCitationId:'D1',reason:'역할 강조',suggestion:'중복 요청을 검출했습니다.'}

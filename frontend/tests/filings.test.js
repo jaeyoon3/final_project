@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { calendarMessage, fromApi, hasDartCode, types, withExcerpts } from '../src/filings.js'
-import { samples as serviceCompanies } from '../src/catalog.js'
+import { calendarMessage, fromApi, hasDartCode, types, withExcerpts } from '../src/domain/company/filings.js'
+import { samples as serviceCompanies } from '../src/config/catalog.js'
 import { sampleFilings, samples } from '../fixtures/catalog.js'
 
 test('service starts without a preselected fixture or a generated report', () => {

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {preparationInput,savedReferences,practiceGuide} from '../src/preparation.js'
-import {matchingGuide,existingGuide,unchangedApplication,verifyPage} from '../src/savedGuide.js'
+import {preparationInput,savedReferences,practiceGuide} from '../src/domain/application/preparation.js'
+import {matchingGuide,existingGuide,unchangedApplication,verifyPage} from '../src/domain/guide/savedGuide.js'
 
 const disclosures=[
   {rceptNo:'20260811000001',publishedOn:'2026-08-11',title:'반기보고서'},

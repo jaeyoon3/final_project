@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { findExistingPdf, loadStoredPdfs } from '../src/applicationFiles.js'
+import { findExistingPdf, loadStoredPdfs } from '../src/domain/application/applicationFiles.js'
 
 const rows = [
   { documentId:7, fileName:'포트폴리오.pdf' },

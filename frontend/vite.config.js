@@ -23,7 +23,7 @@ export default defineConfig(({mode, command, isPreview}) => {
   }
   return {
     resolve: { alias: { '@catalog': fileURLToPath(new URL(
-      fixtures ? './fixtures/catalog.js' : './src/catalog.js', import.meta.url,
+      fixtures ? './fixtures/catalog.js' : './src/config/catalog.js', import.meta.url,
     )) } },
     define: { __PAGES_DEMO__: JSON.stringify(pages) },
     build: { outDir: pages ? 'dist-pages' : 'dist' },

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {toggleTopic} from '../src/updates.js'
+import {toggleTopic} from '../src/domain/company/updates.js'
 
 test('opening another report topic preserves all previous selections',()=>{
   const expanded=new Set()

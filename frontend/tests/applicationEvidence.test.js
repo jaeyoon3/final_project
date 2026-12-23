@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {
   addFilings, editEntry, emptyRemovals, filingOptions, markRemoved, matchingFilings, refreshText,
   restoredRemovals, suggestedIds, suggestText,
-} from '../src/applicationEvidence.js'
-import {preparationInput} from '../src/preparation.js'
+} from '../src/domain/application/applicationEvidence.js'
+import {preparationInput} from '../src/domain/application/preparation.js'
 
 const current={id:'20261116001319',date:'2026-11-16',type:'정기보고서',title:'분기보고서 (2026.09)'}
 const previous={id:'20260814002448',date:'2026-08-14',type:'정기보고서',title:'반기보고서 (2026.06)'}

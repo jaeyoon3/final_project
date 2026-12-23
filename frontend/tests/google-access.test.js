@@ -5,11 +5,11 @@ import { createRenderer } from 'vue'
 import { compileScript, parse } from 'vue/compiler-sfc'
 
 // Exercise the actual SFC setup and unmount hooks without a browser, Google or a server.
-const filename = new URL('../src/GoogleAccess.vue', import.meta.url)
+const filename = new URL('../src/components/account/GoogleAccess.vue', import.meta.url)
 const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename: filename.pathname })
 const code = compileScript(descriptor, { id: 'google-test' }).content
-  .replace(/from ['"](vue|\.\/account\.js)['"]/g, (_, dep) =>
-    'from "' + (dep === 'vue' ? import.meta.resolve(dep) : new URL(dep, filename).href) + '"')
+  .replace(/from ['"]([^'"]+)['"]/g, (_, dep) =>
+    'from "' + (dep.startsWith('.') ? new URL(dep, filename).href : import.meta.resolve(dep)) + '"')
 const { default: component } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'))
 component.render = () => null
 const renderer = createRenderer({

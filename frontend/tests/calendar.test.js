@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {activitySummary, calendar, compatiblePeriod, monthTotals} from '../src/calendar.js'
+import {activitySummary, calendar, compatiblePeriod, monthTotals} from '../src/domain/company/calendar.js'
 
 test('two mobile halves match the full year including leap days',()=>{
   for(const year of [2024,2025,2026,2012]){

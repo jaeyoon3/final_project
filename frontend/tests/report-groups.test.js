@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {reportGroups} from '../src/updates.js'
+import {reportGroups} from '../src/domain/company/updates.js'
 
 test('new and omitted language stays visible alongside metrics',()=>{
   const current=[{kind:'CHANGED'},{kind:'ADDED'},{kind:'REMOVED'},{kind:'ADDED'}]

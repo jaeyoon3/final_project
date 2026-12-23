@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {jobYear,parseActivity,parsePage,favoriteDays,activityCountLabel} from '../src/jobcho.js'
-import {earlierHighlights} from '../src/updates.js'
+import {jobYear,parseActivity,parsePage,favoriteDays,activityCountLabel} from '../src/domain/market/jobcho.js'
+import {earlierHighlights} from '../src/domain/company/updates.js'
 const date='2026-12-21'
 const make=(publishedOn,n)=>({publishedOn,title:'사업보고서',rceptNo:n,sourceUrl:'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+n})
 const company={name:'기업',corpCode:'00126380'}

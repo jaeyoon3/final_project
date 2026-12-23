@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { marketDays, marketLevel, companyMatch, landingSummary } from '../src/market.js'
+import { marketDays, marketLevel, companyMatch, landingSummary } from '../src/domain/market/market.js'
 test('home skips favorite results and never treats an unknown day as zero',()=>{
   assert.equal(landingSummary(12,365,false,true),null)
   assert.deepEqual(landingSummary(0,0,true,false),{total:null,loading:true,partial:false,unavailable:false})

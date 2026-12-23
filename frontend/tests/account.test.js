@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canAuthenticate, createAccountSession } from '../src/account.js'
+import { canAuthenticate, createAccountSession } from '../src/api/account.js'
 
 const email = 'demo@example.invalid'
 const profile = { userId: 1, email, name: '테스트' }

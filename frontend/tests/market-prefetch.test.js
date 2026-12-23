@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { createRenderer, h, ref, nextTick } from 'vue'
 import { parse, compileScript } from 'vue/compiler-sfc'
 import { readFileSync } from 'node:fs'
-import { iso } from '../src/jobcho.js'
+import { iso } from '../src/domain/market/jobcho.js'
 
 // Run Market's real setup, watchers and API client without rendering its child controls.
-const filename = new URL('../src/Market.vue', import.meta.url)
+const filename = new URL('../src/components/market/Market.vue', import.meta.url)
 const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename: filename.pathname })
 const code = compileScript(descriptor, { id: 'market-test' }).content
   .replace(/import (\w+) from ['"].+\.vue['"]/g, 'const $1 = {}')

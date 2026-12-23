@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {careerFocus, writingPoint} from '../src/careerFocus.js'
-import {recommend} from '../src/portfolio.js'
-import {verifiedHighlights} from '../src/updates.js'
+import {careerFocus, writingPoint} from '../src/domain/application/careerFocus.js'
+import {recommend} from '../src/domain/documents/portfolio.js'
+import {verifiedHighlights} from '../src/domain/company/updates.js'
 const current={rceptNo:'20261116001482',sourceUrl:'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001482'}
 const previous={rceptNo:'20260814003699',sourceUrl:'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814003699'}
 const ssd={topic:'서버 SSD',description:'개발 → 양산',section:'연구개발',previousQuote:'개발',currentQuote:'양산',tags:['SSD','서버']}

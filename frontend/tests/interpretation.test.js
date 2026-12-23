@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {setImmediate as settle} from 'node:timers/promises'
 import {effectScope, reactive} from 'vue'
-import {interpretationPair,verifyInterpretation} from '../src/interpretation.js'
-import {useInterpretation} from '../src/useInterpretation.js'
+import {interpretationPair,verifyInterpretation} from '../src/domain/company/interpretation.js'
+import {useInterpretation} from '../src/composables/useInterpretation.js'
 
 const view={previous:{rceptNo:'20260814002448'},current:{rceptNo:'20261116001319'}}
 const row={topic:'GPUaaS',kind:'CHANGED',section:'연구개발',previousQuote:'학습 환경',currentQuote:'통합 플랫폼'}

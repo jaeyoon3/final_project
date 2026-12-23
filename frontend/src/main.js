@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import App from './App.vue'
-import './style.css'
-import './dashboard.css'
-import './motion.css'
+import './styles/style.css'
+import './styles/dashboard.css'
+import './styles/motion.css'
 
 createApp(App).mount('#app')

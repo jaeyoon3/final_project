@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { applicationLibrary } from '../src/applicationLibrary.js'
+import { applicationLibrary } from '../src/api/applicationLibrary.js'
 
 const doc = { documentId: 7, fileName: '포트폴리오.pdf' }
 
